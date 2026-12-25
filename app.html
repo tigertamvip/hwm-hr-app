@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1gt" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-07-29 -->
+<meta name="version" content="V0.7.1gu" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-07-37 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2726,7 +2726,7 @@ function togglePortalTips(){
   <div class="password-card" data-page-node-id="3astJbZl6G5Z5JgERgm6N7">
     <div class="lock-icon" data-page-node-id="3WlSclGLDMk0g8e7OpoEMd">🔐</div>
     <h2 id="portal-title" data-page-node-id="kANTi7HAuYHGi2NMDH12GM">团队目标计划协同助手</h2>
-    <div style="font-size:11px;color:#5f6368;letter-spacing:.3px;margin-top:2px">Team Goal &amp; Plan Collaboration Assistant</div>
+    <div style="font-size:11px;color:#5f6368;letter-spacing:.3px;margin-top:2px;text-align:center">Team Goal &amp; Plan Collaboration Assistant</div>
     <div class="sub" id="loginSub" data-page-node-id="zGUGsWtyQ4a4YFAqVIGEFV">请输入用户名和密码</div>
     <input type="text" id="loginUser" placeholder="用户名" autocomplete="off" style="margin-bottom:10px;letter-spacing:1px;-webkit-text-security:none;text-security:none" onkeydown="if(event.key==='Enter')document.getElementById('pwdInput').focus()" data-page-node-id="oUrmzprJCAjunz2L8JVx69">
     <input type="password" id="pwdInput" placeholder="密码" autocomplete="off" onkeydown="if(event.key==='Enter')verifyLogin()" data-page-node-id="Bc20suDwXwAzBiILXPFdVr">
@@ -2744,12 +2744,14 @@ function togglePortalTips(){
 .guide-logout-btn{padding:8px 20px;border:1px solid rgba(255,255,255,.55);border-radius:4px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;cursor:pointer;transition:background .15s}
 .guide-logout-btn:hover{background:rgba(255,255,255,.18)}
 .guide-center{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9vh}
-.guide-title-bar{padding:12px 44px;border-radius:6px;background:rgba(8,20,44,.72);color:#fff;font-size:20px;font-weight:500;letter-spacing:2px}
+.guide-title-bar{padding:12px 44px;border-radius:6px;background:rgba(8,20,44,.72);color:#fff;font-size:20px;font-weight:500;letter-spacing:2px;text-align:center}
 .guide-greet{margin-top:14px;min-height:20px;font-size:14px;color:rgba(255,255,255,.88);letter-spacing:.5px}
-.guide-panel{margin-top:26px;width:min(860px,92vw);padding:30px 34px;border-radius:6px;background:rgba(8,20,44,.55);display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.guide-panel{margin-top:48px;width:min(860px,92vw);padding:30px 34px;border-radius:6px;background:rgba(8,20,44,.55);display:grid;grid-template-columns:repeat(4,1fr);gap:30px 18px}
 .guide-btn{height:64px;border:none;border-radius:4px;background:#3B7DB4;color:#fff;font-size:16px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:background .15s,transform .1s}
 .guide-btn:hover{background:#2E6A9A}
 .guide-btn:active{transform:scale(.97)}
+.guide-btn--locked{background:#5A6B7D;color:rgba(255,255,255,.5)}
+.guide-btn--locked:hover{background:#4E5D6D}
 .guide-version{position:fixed;left:24px;bottom:max(24px,env(safe-area-inset-bottom));font-size:11px;color:#fff;font-family:'SF Mono',Menlo,Monaco,Consolas,monospace;pointer-events:none;user-select:none;line-height:1.4;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 @media(max-width:900px){.guide-panel{grid-template-columns:repeat(2,1fr);padding:22px;gap:14px}.guide-btn{height:56px;font-size:15px}.guide-title-bar{font-size:17px;padding:10px 28px;letter-spacing:1px}}
 </style>
@@ -2761,14 +2763,14 @@ function togglePortalTips(){
     <div class="guide-title-bar">团队目标计划协同助手<div style="font-size:11px;font-weight:400;letter-spacing:1px;opacity:.75;margin-top:4px">Team Goal &amp; Plan Collaboration Assistant</div></div>
     <div class="guide-greet" id="guideGreet"></div>
     <div class="guide-panel">
-      <button class="guide-btn" onclick="enterModule('kpi')">年度目标</button>
+      <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">年度目标</button>
       <button class="guide-btn" onclick="moduleBuilding()">本月计划</button>
-      <button class="guide-btn" onclick="enterModule('workplan')">本周任务</button>
-      <button class="guide-btn" onclick="enterModule('pm')">项目管理</button>
+      <button class="guide-btn" data-perm="mbo" onclick="enterModule('workplan')">本周任务</button>
+      <button class="guide-btn" data-perm="talent" onclick="enterModule('pm')">项目管理</button>
       <button class="guide-btn" onclick="moduleBuilding()">建言献策</button>
-      <button class="guide-btn" onclick="enterModule('hr')">员工档案</button>
-      <button class="guide-btn" onclick="enterModule('dashboard')">数据中心</button>
-      <button class="guide-btn" onclick="enterModule('system')">系统维护</button>
+      <button class="guide-btn" data-perm="hr" onclick="enterModule('hr')">员工档案</button>
+      <button class="guide-btn" data-perm="dashboard" onclick="enterModule('dashboard')">数据中心</button>
+      <button class="guide-btn" data-perm="system" onclick="enterModule('system')">系统维护</button>
     </div>
   </div>
   <div class="guide-version"><span id="guideVersionText"></span></div>
@@ -4197,8 +4199,8 @@ var currentUser=null;
     // ★ 自动登录时也要清除 WP 查看状态
     _wpViewingSubordinate=null;
     _wpViewingDeptMember=null;
-    // 同步收藏数据从云端
-    syncFavoritesFromCloud();
+    // 同步收藏数据从云端（★ V0.7.1gu: typeof 防御——policies.js 加载时序晚时不阻断登录）
+    if(typeof syncFavoritesFromCloud==='function')syncFavoritesFromCloud();
     // 兼容旧版登录：如果 uid 为空，通过 name 反查 USERS
     if(!uid&&u){for(var uk in USERS){if(USERS.hasOwnProperty(uk)&&USERS[uk].name===u){uid=uk;try{sessionStorage.setItem(AUTH_UID_KEY,uid);}catch(e){}break;}}}
     // 从 USERS 对象获取完整用户信息（含 dept/position）
@@ -4289,7 +4291,7 @@ function doLogin(username, user, pwdInput, err){
     currentUser={_uid:username,name:user.name,role:user.role,centerKeyword:user.centerKeyword||'',dept:user.dept||'',position:user.position||''};
     _wpViewingSubordinate=null;
     _wpViewingDeptMember=null;
-    syncFavoritesFromCloud();
+    if(typeof syncFavoritesFromCloud==='function')syncFavoritesFromCloud(); // ★ V0.7.1gu: typeof 防御，防 policies.js 加载时序中断 doLogin
     document.getElementById('passwordGate').style.display='none';
     document.getElementById('appView').style.display='none';
     document.getElementById('hrPoliciesView').style.display='none';
@@ -5031,6 +5033,14 @@ function renderGuideView(){
   }
   var vb=document.getElementById('guideVersionText');
   if(vb){var mv=document.querySelector('meta[name="version"]');if(mv)vb.textContent=mv.content;}
+  // ★ V0.7.1gu: 未授权模块按钮灰化（权限 key 与 enterModule 一致；点击仍走原有未授权提示）
+  var gb=document.querySelectorAll('#guideView .guide-btn[data-perm]');
+  for(var i=0;i<gb.length;i++){
+    var ok=false;
+    try{ok=(typeof hasPermission==='function')&&hasPermission(gb[i].getAttribute('data-perm'));}catch(e){}
+    if(ok){gb[i].classList.remove('guide-btn--locked');}
+    else{gb[i].classList.add('guide-btn--locked');}
+  }
 }
 
 function goHome(){
