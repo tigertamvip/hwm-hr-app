@@ -3322,15 +3322,13 @@ function renderWPTable(plan){
   if(plan.bossEvaluated){
       html+='<button onclick="viewBossEval()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></span> 查看上级评价</button>';
     }
-    html+='<button id="wpAiAssessBtn" class="wp-btn-ai" onclick="aiAssessWP()" style="margin-left:auto" title="点击生成本周 AI 综合分析"><span style="font-size:14px;font-weight:700">AI</span><span>建议</span></button>';
   }
   // 安全兜底
   if(html.indexOf('<button', html.lastIndexOf('wpToolbar')) < 0){
     html+='<button class="wp-btn-export" onclick="exportCurrentWP()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周行动项</button>';
   }
   html+='</div>';
-  // ★ V0.6.3b: AI 分析进度指示器（初始隐藏）
-  html+='<div class="wp-ai-progress" id="wpAiProgress"><div class="wp-ai-progress-step" id="wpAiStep1"><span class="wp-ai-step-dot"></span> 拉取历史</div><span style="color:#A5B4FC">→</span><div class="wp-ai-progress-step" id="wpAiStep2"><span class="wp-ai-step-dot"></span> 匹配计算</div><span style="color:#A5B4FC">→</span><div class="wp-ai-progress-step" id="wpAiStep3"><span class="wp-ai-step-dot"></span> 生成建议</div></div>';
+  // ★ V0.7.1gs: AI 建议功能已下线（按钮/面板/进度条均移除），aiAssessWP 等函数保留为死代码
 
   // 填写参考默认收纳，避免规则与统计信息抢占任务首屏。
   html+=_renderTimeManagementPanel(plan);
@@ -3523,17 +3521,7 @@ function renderWPTable(plan){
   var summaryContent = plan.weekSummary || '';
   var summaryUpdatedAt = plan.weekSummaryUpdatedAt || '';
   
-  html+='<div class="wp-feedback-section ai-section-collapsed" id="aiFeedbackSection">';
-  html+='<div class="ai-header-bar" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--card-alt);flex-wrap:wrap;gap:8px">';
-    html+='<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#0F2C4B"><span style="display:inline-flex;color:#3B7DB4"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg></span>AI 建议</div>';
-    html+='<button type="button" onclick="toggleAIAnalysis()" id="aiAnalysisToggleBtn" style="padding:3px 12px;border:1px solid var(--border);border-radius:4px;background:#fff;color:#3B7DB4;font-size:11px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:3px;transition:all .25s ease;white-space:nowrap"><span id="aiToggleIcon">▼</span><span id="aiToggleText">展开</span></button>';
-    html+='</div>';
-  if(plan.aiAnalysis && plan.aiAnalysis.trim()){
-    html+='<div class="wp-feedback-textarea" id="aiAnalysisContent" style="background:var(--card);border:1px solid var(--border);font-size:13px;line-height:1.8;white-space:pre-wrap;transition:max-height 0.6s cubic-bezier(.25,.1,.25,1),opacity 0.6s cubic-bezier(.25,.1,.25,1),padding 0.6s cubic-bezier(.25,.1,.25,1);overflow:hidden;max-height:0;opacity:0;padding:0;margin-top:0">'+_h(plan.aiAnalysis)+'</div>';
-  }else{
-    html+='<div class="wp-feedback-empty" id="aiAnalysisContent" style="background:var(--card-alt);border:1px dashed var(--border);transition:max-height 0.6s cubic-bezier(.25,.1,.25,1),opacity 0.6s cubic-bezier(.25,.1,.25,1),padding 0.6s cubic-bezier(.25,.1,.25,1);max-height:0;opacity:0;padding:0">点击上方「AI 建议」按钮，生成本周整体分析报告</div>';
-  }
-  html+='</div>';
+  // ★ V0.7.1gs: AI 建议面板已整体移除（历史 plan.aiAnalysis 数据保留，导出 Excel 的 AI 分析建议列不受影响）
 
   html+='<div class="wp-feedback-section">';
   html+='<div class="wp-feedback-header">';
