@@ -1,30 +1,49 @@
-// 周六 10:00 周报预警
+// 周报推送（周日 8:00 触发，法定假日顺延到假日后第一个工作日）
 import { isEmailEnabled, isExcluded, isPersonallyEmailEnabled, sendEmail, SUPABASE_ANON_KEY, SUPABASE_URL } from "../_shared/smtp.ts";
 
 Deno.serve(async (_req) => {
   const enabled = await isEmailEnabled();
   if (!enabled) return new Response(JSON.stringify({ status: "disabled" }), { status: 200 });
 
-  // 查询上周未提交计划的员工
+  // ★ 中国法定假日表（2026 年）—— 数组格式（和 daily-deadline 一致）
+  const holidays = ["2026-01-26","2026-01-27","2026-01-28","2026-01-29","2026-01-30","2026-01-31","2026-02-01",
+    "2026-04-04","2026-04-05","2026-04-06",
+    "2026-05-01","2026-05-02","2026-05-03","2026-05-04","2026-05-05",
+    "2026-05-31","2026-06-01","2026-06-02",
+    "2026-09-19","2026-09-20","2026-09-21",
+    "2026-10-01","2026-10-02","2026-10-03","2026-10-04","2026-10-05","2026-10-06","2026-10-07"];
+
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+
+  // 如果是法定假日，顺延到假日后第一个工作日（直接跳过）
+  if (holidays.includes(dateStr)) {
+    return new Response(JSON.stringify({ status: "holiday", date: dateStr }), { status: 200 });
+  }
+
+  // 只有周日才触发
+  const dayOfWeek = now.getDay(); // 0=周日, 1=周一, ..., 6=周六
+  if (dayOfWeek !== 0) {
+    return new Response(JSON.stringify({ status: "skipped", reason: "非周日" }), { status: 200 });
+  }
+
+  const year = now.getFullYear();
+  const weekNum = getISOWeek(now) - 1; // 上周
+  const weekId = `${year}_W${String(weekNum).padStart(2, "0")}`;
+
   const url = "https://xgysfujnhwgevmojzkbf.supabase.co/rest/v1/hwm_employees?select=name,email";
   const res = await fetch(url, {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
   });
   const employees = await res.json();
 
-  const now = new Date();
-  const year = now.getFullYear();
-  const weekNum = getISOWeek(now) - 1; // 上周
-
   const results: string[] = [];
   for (const emp of employees) {
     if (!emp.email || isExcluded(emp.name)) continue;
     if (!await isPersonallyEmailEnabled(emp.name)) continue;
-    const weekId = `${year}_W${String(weekNum).padStart(2, "0")}`;
 
-    // 查是否已提交
     const wpRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/hwm_workplans?select=plan_submitted,summary_submitted&username=eq.${encodeURIComponent(emp.name)}&week_id=eq.${weekId}`,
+      `https://xgysfujnhwgevmojzkbf.supabase.co/rest/v1/hwm_workplans?select=plan_submitted,summary_submitted&username=eq.${encodeURIComponent(emp.name)}&week_id=eq.${weekId}`,
       { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
     );
     const plans = await wpRes.json();
