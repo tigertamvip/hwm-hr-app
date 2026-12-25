@@ -1,8 +1,8 @@
 {
-  "name": "MBO+AI目标计划管理系统",
-  "short_name": "MBO+AI",
-  "description": "MBO+AI目标计划管理系统",
-  "start_url": "https://hwm.tiger-buddy.com/app.html?v=bb",
+  "name": "团队目标计划协同助手",
+  "short_name": "目标计划协同助手",
+  "description": "团队目标计划协同助手 Team Goal & Plan Collaboration Assistant",
+  "start_url": "https://hwm.tiger-buddy.com/app.html?v=71gt",
   "scope": "https://hwm.tiger-buddy.com/",
   "display": "standalone",
   "orientation": "any",
