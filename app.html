@@ -6,16 +6,16 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1gq" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-07-10 -->
+<meta name="version" content="V0.7.1gr" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-07-16 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=bc" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
 <meta name="apple-mobile-web-app-status-bar-style" content="default" data-page-node-id="4bAiJDcNchnuoDwsa1ffbi">
-<meta name="apple-mobile-web-app-title" content="MBO+AI" data-page-node-id="Folu5CxSzUPVxQtYX1X71c">
+<meta name="apple-mobile-web-app-title" content="团队工作目标协同助手" data-page-node-id="Folu5CxSzUPVxQtYX1X71c">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%2302314D' width='100' height='100' rx='20'/><text x='50' y='65' text-anchor='middle' fill='white' font-size='45' font-family='Arial'>HWM</text></svg>">
-<title>MBO+AI</title>
-<link rel="preload" as="image" href="bg-login.webp" type="image/webp" data-page-node-id="QEgCHD4nONsKxVPgLMe1lN">
+<title>团队工作目标协同助手</title>
+<link rel="preload" as="image" href="bg-guide.jpg" type="image/jpeg" data-page-node-id="QEgCHD4nONsKxVPgLMe1lN">
 <style>
 :root {
   --primary: #02314D;
@@ -831,7 +831,7 @@ body{
   position:fixed;
   inset:0;
   /* ★ V0.1.72: 登录页背景图片（与首页统一） */
-  background-image: linear-gradient(rgba(2,49,77,.55), rgba(4,92,148,.45)), url('bg-login.webp');
+  background-image: linear-gradient(rgba(2,49,77,.55), rgba(4,92,148,.45)), url('bg-guide.jpg'); /* ★ V0.7.1gr: 登录页背景与导引页统一 */
   background-size: cover;
   background-position: center;
   z-index:999;
@@ -2725,7 +2725,7 @@ function togglePortalTips(){
   <div class="login-right" data-page-node-id="iaRvwlshzxXqmqhKPDJIU4">
   <div class="password-card" data-page-node-id="3astJbZl6G5Z5JgERgm6N7">
     <div class="lock-icon" data-page-node-id="3WlSclGLDMk0g8e7OpoEMd">🔐</div>
-    <h2 id="portal-title" data-page-node-id="kANTi7HAuYHGi2NMDH12GM">MBO+AI团队目标计划管理系统</h2>
+    <h2 id="portal-title" data-page-node-id="kANTi7HAuYHGi2NMDH12GM">团队工作目标协同助手</h2>
     <div class="sub" id="loginSub" data-page-node-id="zGUGsWtyQ4a4YFAqVIGEFV">请输入用户名和密码</div>
     <input type="text" id="loginUser" placeholder="用户名" autocomplete="off" style="margin-bottom:10px;letter-spacing:1px;-webkit-text-security:none;text-security:none" onkeydown="if(event.key==='Enter')document.getElementById('pwdInput').focus()" data-page-node-id="oUrmzprJCAjunz2L8JVx69">
     <input type="password" id="pwdInput" placeholder="密码" autocomplete="off" onkeydown="if(event.key==='Enter')verifyLogin()" data-page-node-id="Bc20suDwXwAzBiILXPFdVr">
@@ -2757,7 +2757,7 @@ function togglePortalTips(){
     <button class="guide-logout-btn" onclick="logout()">退出登录</button>
   </div>
   <div class="guide-center">
-    <div class="guide-title-bar">MBO+AI目标计划管理系统</div>
+    <div class="guide-title-bar">团队工作目标协同助手</div>
     <div class="guide-greet" id="guideGreet"></div>
     <div class="guide-panel">
       <button class="guide-btn" onclick="enterModule('kpi')">年度目标</button>
@@ -3521,7 +3521,7 @@ function togglePortalTips(){
         </div>
         <div data-page-node-id="K2AIdTRWVqHOR9Fj4Bf6h1">
           <label style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:6px" data-page-node-id="NkGOcNxvFaHSc4wAsVQtS6">发件人显示名称(可选)</label>
-          <input type="text" id="ecSenderName" placeholder="如:MBO+AI 目标计划管理系统" value="MBO+AI 目标计划管理系统" style="width:100%;padding:10px 12px;border:1.5px solid #D1D5DB;border-radius:4px;font-size:14px" data-page-node-id="tVHvVCKK6Ktg8AcwjHupY6">
+          <input type="text" id="ecSenderName" placeholder="如:团队工作目标协同助手" value="团队工作目标协同助手" style="width:100%;padding:10px 12px;border:1.5px solid #D1D5DB;border-radius:4px;font-size:14px" data-page-node-id="tVHvVCKK6Ktg8AcwjHupY6">
         </div>
       </form>
     </div>
@@ -3601,7 +3601,7 @@ console.log('HWM HR v20260712-drawer-v6 loaded');
   var pb=document.getElementById('portal-topbar');
   if(pb)pb.textContent=b;
   var t=document.getElementById('portal-title');
-  if(t && !t.textContent)t.textContent='MBO+AI团队目标计划管理系统';
+  if(t && !t.textContent)t.textContent='团队工作目标协同助手';
   var f=document.getElementById('footer-copy');
   if(f)f.textContent='© '+c.copyright+' 版权所有';
 })();
