@@ -791,33 +791,32 @@ function showFormModal(html, title, okText, cancelText, onSubmit){
   if(oldOverlay && oldOverlay.parentElement) oldOverlay.parentElement.removeChild(oldOverlay);
   var overlay = document.createElement('div');
   overlay.id = 'pm-form-modal';
-  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:10000;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;';
-  var modal = '<div style="background:#fff;border-radius:4px;padding:0;width:576px;max-width:92%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2);">';
-  modal += '<div style="display:flex;align-items:center;gap:10px;padding:20px 24px;border-bottom:1px solid #E5E7EB;">';
-  modal += '<span style="font-size:18px">&#9888;</span>';
-  modal += '<span style="font-weight:700;font-size:16px;color:#111827;">' + esc(title||'') + '</span>';
-  modal += '</div>';
-  modal += '<div style="padding:20px 24px;">' + html + '</div>';
-  modal += '<div style="display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid #E5E7EB;">';
-  // ★ V0.6.4R: cancelText===null 时不渲染取消按钮（只读弹窗单按钮场景）
+  overlay.className = '_confirm-overlay';
+  overlay.style.zIndex = '10000';
+  overlay.setAttribute('role','dialog');
+  overlay.setAttribute('aria-modal','true');
+  var modal = '<div class="modal">';
+  modal += '<div class="modal-header hwm-dialog-head" data-eyebrow="填写信息 · FORM"><h2>' + esc(title||'') + '</h2><button type="button" id="pm-form-close" class="modal-close" aria-label="关闭">×</button></div>';
+  modal += '<div class="modal-body">' + html + '</div>';
+  modal += '<div class="hwm-dialog-footer">';
+  modal += '<button type="button" id="pm-form-ok" class="hwm-dialog-primary">' + esc(okText||'确定') + '</button>';
   if(cancelText!==null){
-    modal += '<button id="pm-form-cancel" style="padding:8px 16px;border:1px solid #D0D5DD;border-radius:4px;background:#fff;font-size:13px;cursor:pointer">' + esc(cancelText||'取消') + '</button>';
+    modal += '<button type="button" id="pm-form-cancel" class="hwm-dialog-secondary">' + esc(cancelText||'取消') + '</button>';
   }
-  modal += '<button id="pm-form-ok" style="padding:8px 16px;border:none;border-radius:4px;background:#3B82F6;color:#fff;font-size:13px;cursor:pointer">' + esc(okText||'确定') + '</button>';
   modal += '</div></div>';
   overlay.innerHTML = modal;
   document.body.appendChild(overlay);
   var close = function(){ var el = document.getElementById('pm-form-modal'); if(el && el.parentElement) el.parentElement.removeChild(el); };
   var cancelBtn = overlay.querySelector('#pm-form-cancel');
   if(cancelBtn) cancelBtn.onclick = close;
-  // ★ V0.6.4R: 回调异常兜底——任何提交错误必须可见提示，绝不让弹窗静默卡死（本次 createTask 未导出事故的根治防线）
+  overlay.querySelector('#pm-form-close').onclick = close;
   overlay.querySelector('#pm-form-ok').onclick = async function(){
     try{
       await onSubmit(close);
     }catch(e){
       var msg = (e&&e.message)?e.message:String(e);
       if(typeof _showAlert==='function') _showAlert('操作失败: '+msg);
-      else alert('操作失败: '+msg);
+      else if(typeof showToast==='function')showToast(msg);
       console.error('[showFormModal] submit error:', e);
     }
   };
@@ -826,13 +825,19 @@ function showFormModal(html, title, okText, cancelText, onSubmit){
 
 // ===== Task Management =====
 async function addTaskInline(pid, status){
-  var title = prompt('输入任务名称:');
-  if(!title||!title.trim()) return;
-  var t = await createTask(pid, {title:title.trim(), status:status||'待开始'});
-  if(t){
-    if(_pmCurrent&&_pmCurrent.tasks) _pmCurrent.tasks.push(t);
-    renderPMTaskBoard();
-  }
+  var html='<label for="pm-inline-task-title" style="display:block;margin-bottom:6px;font-size:12px;color:#526577">任务名称</label><input id="pm-inline-task-title" type="text" placeholder="请输入任务名称" style="width:100%;padding:10px 12px">';
+  showFormModal(html,'新建任务 / New Task','创建 / Create','取消 / Cancel',async function(close){
+    var input=document.getElementById('pm-inline-task-title');
+    var title=input?input.value.trim():'';
+    if(!title){_showAlert('请输入任务名称');return;}
+    var t=await createTask(pid,{title:title,status:status||'待开始'});
+    if(t){
+      if(_pmCurrent&&_pmCurrent.tasks)_pmCurrent.tasks.push(t);
+      renderPMTaskBoard();
+      close();
+    }
+  });
+  setTimeout(function(){var input=document.getElementById('pm-inline-task-title');if(input)input.focus();},0);
 }
 
 async function openTaskEdit(pid, tid){

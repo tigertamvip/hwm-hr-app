@@ -7682,13 +7682,16 @@ function _showDemogUnmatched(type){
 function editStatsMonth(e){
   e.stopPropagation();
   if(currentUser.role!=='admin'&&currentUser.role!=='data_admin')return;
-  var current=localStorage.getItem('stats_month_label')||(Y+'年'+(M+1)+'月');
-  var input=prompt('请输入月份（格式：2026年5月）：',current);
-  if(!input)return;
-  input=input.trim();
-  if(!/^\d{4}年\d{1,2}月$/.test(input)){_showAlert('格式不正确，请使用「2026年5月」格式');return;}
-  localStorage.setItem('stats_month_label',input);
-  updateStats();
+  var now=new Date();
+  var current=localStorage.getItem('stats_month_label')||(now.getFullYear()+'年'+(now.getMonth()+1)+'月');
+  var html='<label for="statsMonthInput" style="display:block;margin-bottom:6px;font-size:12px;color:#526577">月份（格式：2026年5月）</label><input id="statsMonthInput" type="text" value="'+esc(current)+'" style="width:100%;padding:10px 12px">';
+  showFormModal(html,'编辑统计月份','保存','取消',function(close){
+    var input=document.getElementById('statsMonthInput').value.trim();
+    if(!/^\d{4}年\d{1,2}月$/.test(input)){_showAlert('格式不正确，请使用「2026年5月」格式');return;}
+    localStorage.setItem('stats_month_label',input);
+    updateStats();
+    close();
+  });
 }
 
 function showDetail(empId){
@@ -8131,13 +8134,21 @@ function _showConfirm(message,title){
   return new Promise(function(resolve){
     var overlay=document.createElement('div');
     overlay.className='_confirm-overlay';
-    overlay.innerHTML='<div class="_confirm-card"><div class="_confirm-title">⚠️ '+(title||'请注意：')+'</div><div class="_confirm-body">'+message+'</div><div class="_confirm-actions"><button class="_confirm-btn-cancel">取消</button><button class="_confirm-btn-ok">确定</button></div></div>';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.innerHTML='<div class="_confirm-card"><div class="_confirm-title hwm-dialog-head" data-eyebrow="操作确认 · CONFIRM"><h2>'+(title||'请注意')+'</h2><button type="button" class="_confirm-close" aria-label="关闭">×</button></div><div class="_confirm-body">'+message+'</div><div class="_confirm-actions hwm-dialog-footer"><button type="button" class="_confirm-btn-ok hwm-dialog-primary">确定</button><button type="button" class="_confirm-btn-cancel hwm-dialog-secondary">取消</button></div></div>';
     document.body.appendChild(overlay);
     var okBtn=overlay.querySelector('._confirm-btn-ok');
     var cancelBtn=overlay.querySelector('._confirm-btn-cancel');
-    function cleanup(){document.body.removeChild(overlay);}
+    var closeBtn=overlay.querySelector('._confirm-close');
+    function cleanup(){document.removeEventListener('keydown',onKey);if(overlay.parentNode)overlay.parentNode.removeChild(overlay);}
+    function onKey(event){if(event.key==='Escape'){cleanup();resolve(false);}}
+    document.addEventListener('keydown',onKey);
     okBtn.addEventListener('click',function(){cleanup();resolve(true);});
     cancelBtn.addEventListener('click',function(){cleanup();resolve(false);});
+    closeBtn.addEventListener('click',function(){cleanup();resolve(false);});
+    overlay.addEventListener('click',function(event){if(event.target===overlay){cleanup();resolve(false);}});
+    okBtn.focus();
   });
 }
 
@@ -8146,23 +8157,29 @@ function _showConfirm(message,title){
 function _showAlert(message,title,autoCloseMs){
   var ms=typeof autoCloseMs==='number'?autoCloseMs:(autoCloseMs===true?5000:0);
   return new Promise(function(resolve){
-    // ★ V0.6.4S: 单例化——先清理所有未关闭的 alert 遮罩，防止连续触发时叠加变暗
-    // （仅清 alert 专用层，不动 _showConfirm 的决策层，避免 Promise 悬决）
+    // 单例提示层，避免连续触发时遮罩叠加。
     document.querySelectorAll('._alert-overlay').forEach(function(el){ if(el.parentNode) el.parentNode.removeChild(el); });
     var overlay=document.createElement('div');
     overlay.className='_confirm-overlay _alert-overlay';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
     overlay.style.transition='opacity .5s ease';
+    var head='<div class="_confirm-title hwm-dialog-head" data-eyebrow="提示信息 · INFO"><h2>'+(title||'提示')+'</h2><button type="button" class="_confirm-close" aria-label="关闭">×</button></div>';
     if(ms>0){
-      // 无按钮模式：纯提示，自动渐隐
-      overlay.innerHTML='<div class="_confirm-card"><div class="_confirm-title">'+(title||'提示')+'</div><div class="_confirm-body">'+message+'</div></div>';
+      overlay.innerHTML='<div class="_confirm-card">'+head+'<div class="_confirm-body">'+message+'</div></div>';
     }else{
-      overlay.innerHTML='<div class="_confirm-card"><div class="_confirm-title">'+(title||'提示')+'</div><div class="_confirm-body">'+message+'</div><div class="_confirm-actions" style="justify-content:center"><button class="_confirm-btn-ok">确定</button></div></div>';
+      overlay.innerHTML='<div class="_confirm-card">'+head+'<div class="_confirm-body">'+message+'</div><div class="_confirm-actions hwm-dialog-footer"><button type="button" class="_confirm-btn-ok hwm-dialog-primary">确定</button></div></div>';
     }
     document.body.appendChild(overlay);
+    function onKey(event){if(event.key==='Escape')cleanup();}
+    document.addEventListener('keydown',onKey);
     function cleanup(){
-      if(overlay.parentNode)document.body.removeChild(overlay);
+      document.removeEventListener('keydown',onKey);
+      if(overlay.parentNode)overlay.parentNode.removeChild(overlay);
       resolve();
     }
+    overlay.querySelector('._confirm-close').addEventListener('click',cleanup);
+    overlay.addEventListener('click',function(event){if(event.target===overlay)cleanup();});
     if(ms>0){
       setTimeout(function(){
         overlay.style.opacity='0';
@@ -8170,7 +8187,7 @@ function _showAlert(message,title,autoCloseMs){
       },ms);
     }else{
       var okBtn=overlay.querySelector('._confirm-btn-ok');
-      if(okBtn)okBtn.addEventListener('click',cleanup);
+      if(okBtn){okBtn.addEventListener('click',cleanup);okBtn.focus();}
     }
   });
 }
@@ -8224,12 +8241,6 @@ async function doClearWithPwd(){
 
 // ★ V0.6.1.hs: 一键清空（统一设计警告弹窗）
 function clearAllEmployeesConfirm(){
-  if(typeof _showConfirm!=='function'){
-    if(confirm('确定要删除所有员工信息吗？此操作不可撤销！')){
-      clearAllEmployeesExecute();
-    }
-    return;
-  }
   _showConfirm(
     '⚠️ 确定要删除所有员工信息吗？\n\n此操作将清空本地浏览器与云端所有员工数据，且不可撤销。\n\n删除后，你可以：\n• 手动重新输入员工\n• 通过花名册 Excel 重新导入\n\n请确认是否继续？',
     '⚠️ 危险操作确认'
@@ -8596,5 +8607,117 @@ window.toggleSoonNav=toggleSoonNav;
     </div>
   </div>
 </div>
+<style>
+/* HWM 统一轻量专注弹窗：背景虚化、清晰卡片、单一主动作 */
+._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal{background:rgba(2,19,33,.32)!important;backdrop-filter:blur(4px) saturate(.88)!important;-webkit-backdrop-filter:blur(4px) saturate(.88)!important}
+.modal,._confirm-card,.wp-eval-card,.ds-rating-modal-card,.import-panel,#pm-form-modal>div{background:#FFF!important;border:1px solid #E5ECF2!important;border-radius:6px!important;box-shadow:0 18px 48px rgba(2,49,77,.16)!important;overflow:hidden!important;max-height:88vh!important}
+.modal-overlay>.modal{max-width:min(92vw,560px)!important}
+#modalOverlay .modal,#sysSubPanel .modal{max-width:min(92vw,760px)!important}
+#sysUserModal .modal,#newsViewModal .modal{max-width:min(92vw,720px)!important}
+#exportModal .modal,#clearPwdModal .modal,._confirm-card{max-width:min(92vw,420px)!important;padding:0!important}
+.ds-rating-modal-card{max-width:min(92vw,720px)!important}
+.import-panel{max-width:min(92vw,640px)!important}
+#pm-form-modal>div{max-width:min(92vw,576px)!important}
+._confirm-card{width:420px;background:#FFF!important;backdrop-filter:none!important}
+.modal-handle{display:none!important}
+.hwm-dialog-card{animation:hwmDialogIn .16s ease-out}
+@keyframes hwmDialogIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 22px 10px!important;border:0!important;background:#FFF!important;min-height:0!important}
+.hwm-dialog-head::before{content:attr(data-eyebrow);display:block;position:absolute;top:4px;left:22px;color:#7B93A4;font-size:10px;letter-spacing:.35px;line-height:1.2}
+.modal-header h2,.modal-header h3,.wp-eval-header h3,.ds-rating-modal-head h3,.import-header h3,._confirm-title h2{margin:0!important;padding-top:8px;color:#17324D!important;font-size:15px!important;font-weight:500!important;line-height:1.45!important}
+._confirm-title{position:relative}
+._confirm-title h2{flex:1}
+.modal-close,.wp-eval-close,.ds-rating-modal-close,.import-close,.hwm-dialog-close{display:inline-flex;align-items:center;justify-content:center;width:28px!important;height:28px!important;flex:0 0 28px;padding:0!important;border:0!important;border-radius:4px!important;background:transparent!important;color:#8A98A6!important;font-size:18px!important;font-weight:400!important;line-height:1!important;cursor:pointer}
+.modal-close:hover,.wp-eval-close:hover,.ds-rating-modal-close:hover,.import-close:hover,.hwm-dialog-close:hover{background:#F0F5F8!important;color:#405D74!important;box-shadow:none!important;transform:none!important}
+.modal-body,.wp-eval-body{padding:10px 22px 18px!important;background:#FFF!important;color:#526577!important;font-size:13px!important;line-height:1.75!important;overflow-y:auto!important}
+.ds-rating-detail-list{padding:8px 22px 18px!important;background:#FFF!important}
+.import-body{padding:10px 22px 18px!important;background:#FFF!important;color:#526577!important;font-size:13px!important;line-height:1.75!important}
+.hwm-dialog-card input[type="text"],.hwm-dialog-card input[type="password"],.hwm-dialog-card input[type="email"],.hwm-dialog-card input[type="number"],.hwm-dialog-card input[type="date"],.hwm-dialog-card textarea,.hwm-dialog-card select,.hwm-dialog-card .form-input,.hwm-dialog-card .news-input,.hwm-dialog-card .news-textarea,.hwm-dialog-card .pwd-input{border:1px solid #D7E2EA!important;border-radius:4px!important;background:#FAFCFD!important;color:#2C465C!important;font-size:13px!important;outline:none!important;box-shadow:none!important}
+.hwm-dialog-card input:focus,.hwm-dialog-card textarea:focus,.hwm-dialog-card select:focus{border-color:#7FA6C2!important;box-shadow:0 0 0 3px rgba(47,100,143,.08)!important;background:#FFF!important}
+.hwm-dialog-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;margin:0!important;padding:0 22px 18px!important;border:0!important;background:#FFF!important}
+.hwm-dialog-footer .hwm-dialog-primary{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;flex:1 0 100%!important;order:-1!important;min-width:0!important;min-height:40px!important;padding:9px 16px!important;border:0!important;border-radius:4px!important;background:#2F648F!important;color:#FFF!important;font-size:13px!important;font-weight:500!important;line-height:1.2!important;box-shadow:none!important;cursor:pointer}
+.hwm-dialog-footer .hwm-dialog-primary:hover{background:#285476!important;box-shadow:none!important;transform:none!important}
+.hwm-dialog-footer .hwm-dialog-primary.hwm-dialog-danger{background:#A6535B!important;color:#FFF!important}
+.hwm-dialog-footer .hwm-dialog-primary.hwm-dialog-danger:hover{background:#913F48!important}
+.hwm-dialog-footer .hwm-dialog-secondary{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:24px!important;padding:3px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#7B8B9B!important;font-size:12px!important;font-weight:400!important;box-shadow:none!important;cursor:pointer}
+.hwm-dialog-footer .hwm-dialog-secondary:hover{background:transparent!important;color:#405D74!important;box-shadow:none!important;transform:none!important}
+.hwm-dialog-footer .modal-header-btn,.hwm-dialog-footer .wp-eval-cancel,.hwm-dialog-footer .wp-eval-submit,.hwm-dialog-footer .ds-rating-modal-done,.hwm-dialog-footer .import-btn-apply,.hwm-dialog-footer .import-cancel-btn{margin:0!important}
+.hwm-dialog-card .wp-eval-actions{display:flex!important}
+.hwm-dialog-card .news-confirm-message{padding:4px 22px 18px!important;color:#526577!important;font-size:13px!important;line-height:1.75!important}
+.hwm-dialog-card .news-confirm-title{padding:18px 22px 4px!important;color:#17324D!important;font-size:15px!important;font-weight:500!important;text-align:left!important}
+.hwm-dialog-card .news-confirm-icon{margin-top:16px!important}
+.hwm-dialog-card .news-modal-footer{padding:0 22px 18px!important}
+.hwm-dialog-card .btn-primary{background:#2F648F!important;border-color:#2F648F!important}
+.hwm-dialog-card .btn{border-radius:4px!important}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal{background:rgba(2,19,33,.46)!important}}
+@media(max-width:640px){
+  .modal-overlay>.modal,#modalOverlay .modal,#sysUserModal .modal,#sysSubPanel .modal,#newsViewModal .modal,.ds-rating-modal-card,.import-panel,#pm-form-modal>div{max-width:92vw!important;max-height:88dvh!important;border-radius:6px!important}
+  .modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{padding:16px 16px 8px!important}
+  .hwm-dialog-head::before{left:16px}
+  .modal-body,.wp-eval-body,.ds-rating-detail-list,.import-body{padding:8px 16px 16px!important}
+  .hwm-dialog-footer{padding:0 16px 16px!important}
+}
+@media(prefers-reduced-motion:reduce){.hwm-dialog-card{animation:none!important}._confirm-overlay{transition:none!important}}
+</style>
+<script>
+(function(){
+  var overlaySelector='._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal';
+  var cardSelector=':scope > .modal,:scope > ._confirm-card,:scope > .wp-eval-card,:scope > .ds-rating-modal-card,:scope > .import-panel,:scope > div';
+  function enhance(overlay){
+    if(!overlay||overlay.nodeType!==1)return;
+    overlay.dataset.hwmDialogEnhanced='1';
+    overlay.classList.add('hwm-dialog-overlay');
+    var card=overlay.querySelector(cardSelector);
+    if(!card)return;
+    card.classList.add('hwm-dialog-card');
+    var head=card.querySelector('.modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header');
+    if(head){
+      head.classList.add('hwm-dialog-head');
+      if(!head.dataset.eyebrow)head.dataset.eyebrow=overlay.id==='dsRatingModal'?'评价记录 · REVIEW':(overlay.classList.contains('import-overlay')?'导入内容 · IMPORT':'操作处理 · DIALOG');
+      var actions=[];
+      head.querySelectorAll('.modal-header-actions,.wp-eval-header-actions,#modalHeaderActions,#sysModalHeaderActions').forEach(function(group){
+        Array.from(group.children).forEach(function(child){if(child.tagName==='BUTTON')actions.push(child);});
+      });
+      head.querySelectorAll(':scope > .modal-header-btn').forEach(function(btn){actions.push(btn);});
+      if(actions.length){
+        var footer=card.querySelector(':scope > .hwm-dialog-footer');
+        if(!footer){
+          footer=document.createElement('div');
+          footer.className='hwm-dialog-footer';
+          var body=card.querySelector('.modal-body,.wp-eval-body,.ds-rating-detail-list,.import-body');
+          if(body)body.parentNode.insertBefore(footer,body.nextSibling);
+          else card.appendChild(footer);
+        }
+        actions.forEach(function(btn){footer.appendChild(btn);});
+      }
+    }
+    card.querySelectorAll('.news-modal-footer,.news-confirm-actions,.ds-rating-modal-foot,.import-footer,.wp-eval-actions,.pwd-actions').forEach(function(footer){footer.classList.add('hwm-dialog-footer');});
+    card.querySelectorAll('button').forEach(function(btn){
+      if(btn.classList.contains('modal-close')||btn.classList.contains('wp-eval-close')||btn.classList.contains('ds-rating-modal-close')||btn.classList.contains('import-close')||btn.classList.contains('_confirm-close')){btn.classList.add('hwm-dialog-close');return;}
+      if(btn.classList.contains('modal-header-btn--save')||btn.id==='pm-form-ok'||btn.id==='newsConfirmOkBtn'||btn.classList.contains('ds-rating-modal-done')||btn.classList.contains('import-btn-apply')||btn.classList.contains('wp-eval-submit')||btn.classList.contains('_confirm-btn-ok'))btn.classList.add('hwm-dialog-primary');
+      else if(btn.classList.contains('modal-header-btn--delete')||btn.classList.contains('pwd-btn-confirm'))btn.classList.add('hwm-dialog-primary','hwm-dialog-danger');
+      else if(btn.classList.contains('modal-header-btn--cancel')||btn.id==='pm-form-cancel'||btn.classList.contains('wp-eval-cancel')||btn.classList.contains('import-cancel-btn')||btn.classList.contains('_confirm-btn-cancel')||btn.classList.contains('pwd-btn-cancel'))btn.classList.add('hwm-dialog-secondary');
+      if(btn.id==='newsConfirmOkBtn')btn.classList.add('hwm-dialog-danger');
+    });
+  }
+  function scan(node){
+    if(!node||node.nodeType!==1)return;
+    var owner=node.closest?node.closest(overlaySelector):null;
+    if(owner)enhance(owner);
+    if(node.matches(overlaySelector))enhance(node);
+    node.querySelectorAll(overlaySelector).forEach(enhance);
+  }
+  scan(document.body);
+  var observer=new MutationObserver(function(mutations){
+    observer.disconnect();
+    mutations.forEach(function(mutation){
+      if(mutation.type==='childList')mutation.addedNodes.forEach(scan);
+      else if(mutation.type==='attributes')scan(mutation.target);
+    });
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+  });
+  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+})();
+</script>
 </body>
 </html>
