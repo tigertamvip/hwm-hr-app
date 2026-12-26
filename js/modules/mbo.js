@@ -4749,7 +4749,7 @@ function _renderTimeManagementPanel(plan){
   }
   var _statOwner=(uid===((currentUser&&currentUser.name)||''))?'我':uid;
   html+='<div class="wp-card wp-card--submissions">';
-  html+='<div class="wp-card-title">计划与小结按时提交情况</div>';
+  html+='<div class="wp-card-title">计划与小结及时性</div>';
   html+='<div>';
   html+='<table class="wp-card-table">';
   html+='<tr><td><span style="color:#059669;margin-right:6px">✓</span>计划按时提交次数</td><td class="td-val" style="color:#059669;font-weight:600">'+_statPlanOn+' 次</td></tr>';
@@ -4763,7 +4763,7 @@ function _renderTimeManagementPanel(plan){
 
   // ★ Card 2: 评分标准（V0.4.91 新分值）
   html+='<div class="wp-card wp-card--rules">';
-  html+='<div class="wp-card-title">MBO计分规则</div>';
+  html+='<div class="wp-card-title">积分规则</div>';
   html+='<div>';
   html+='<table class="wp-card-table">';
   html+='<tr><td></td><td class="td-val" style="color:#6b7280;font-weight:400;font-size:10px">按时</td><td class="td-val" style="color:#6b7280;font-weight:400;font-size:10px">逾期</td><td class="td-val" style="color:#6b7280;font-weight:400;font-size:10px">未做</td></tr>';
@@ -4780,7 +4780,7 @@ function _renderTimeManagementPanel(plan){
   var _ytdCats=_calcYTDScoreByCategory(year);
   var _ytdNet=(_ytdCats['重要紧急']||0)+(_ytdCats['重要不急']||0)+(_ytdCats['日常紧急']||0)+(_ytdCats['日常事项']||0);
   html+='<div class="wp-card wp-card--score">';
-  html+='<div class="wp-card-title">YTD-MBO得分（本年度）</div>';
+  html+='<div class="wp-card-title">计划完成积分（本年）</div>';
   html+='<div>';
   var _ytdCatNames=['重要紧急','重要不急','日常紧急','日常事项'];
   for(var _yci=0;_yci<_ytdCatNames.length;_yci++){
@@ -4794,11 +4794,11 @@ function _renderTimeManagementPanel(plan){
   html+='</div>';
   html+='</div>';
 
-  // ★ Card 3: 小便签（V0.7.1et 取代原"完成状态"卡 — 随手备忘，输入即自动保存到本周计划，跟随云端同步）
+  // ★ Card 3: 随手记（V0.7.1et 取代原"完成状态"卡 — 随手备忘，输入即自动保存到本周计划，跟随云端同步）
   var _memoVal=plan.memo||'';
   var _memoEditable=!!(currentUser&&currentUser.name&&plan.name===currentUser.name);
   html+='<div class="wp-card wp-card--memo">';
-  html+='<div class="wp-card-title"><span style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>小便签</span></div>';
+  html+='<div class="wp-card-title"><span style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>随手记</span></div>';
   html+='<div>';
   html+='<textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'" style="width:100%;min-height:118px;box-sizing:border-box;border:1px solid #EDE3C0;background:#FFFDF7;border-radius:4px;padding:8px 10px;font-size:12px;line-height:1.7;color:#5B5340;resize:vertical;outline:none;font-family:inherit">'+_h(_memoVal)+'</textarea>';
   if(_memoEditable)html+='<div style="font-size:10px;color:#C4B586;margin-top:3px;text-align:right">输入即自动保存</div>';
@@ -5142,7 +5142,7 @@ function saveWPFeedback(field, value) {
     p.skipLevelSuggestion.reviewerName = (currentUser && currentUser.name) || '未知';
     p.skipLevelSuggestion.updatedAt = new Date().toISOString().split('T')[0];
   } else if (field === 'memo') {
-    // ★ V0.7.1et: 小便签内容（存本周计划内，随 saveWP 云端同步）
+    // ★ V0.7.1et: 随手记内容（存本周计划内，随 saveWP 云端同步）
     p.memo = value;
   }
   
@@ -5150,7 +5150,7 @@ function saveWPFeedback(field, value) {
   saveWP(p.year, p.month, p.week, p);
 }
 
-// ★ V0.7.1et: 小便签输入 — 600ms 防抖实时保存（输入停顿后自动落盘+云端同步）
+// ★ V0.7.1et: 随手记输入 — 600ms 防抖实时保存（输入停顿后自动落盘+云端同步）
 var _wpMemoTimer=null;
 function wpMemoInput(el){
   if(_wpMemoTimer)clearTimeout(_wpMemoTimer);
