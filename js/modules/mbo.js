@@ -4877,8 +4877,7 @@ function _renderTimeManagementPanel(plan){
   var _memoEditable=!!(currentUser&&currentUser.name&&plan.name===currentUser.name);
   var html='';
   html+='<section class="wp-overview" id="wpTimeMgmtPanel" onmouseenter="_cancelWPOverviewAutoCollapse()" onmouseleave="_scheduleWPOverviewAutoCollapse()" onfocusin="_cancelWPOverviewAutoCollapse()" onfocusout="_scheduleWPOverviewAutoCollapse()">';
-  html+='<button type="button" class="wp-overview-toggle" onclick="toggleWPOverview()" aria-expanded="'+(_wpOverviewExpanded?'true':'false')+'"><span class="wp-overview-title">本周概览</span><span class="wp-overview-hint">规则、积分与进度</span><span class="wp-overview-icon" id="wpOverviewIcon">'+(_wpOverviewExpanded?'收起 ▲':'展开 ▼')+'</span></button>';
-  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
+  html+='<button type="button" class="wp-overview-toggle" onclick="toggleWPOverview()" aria-expanded="'+(_wpOverviewExpanded?'true':'false')+'"><span class="wp-overview-title">本周概览</span><span class="wp-overview-hint">规则、积分与进度</span><span class="wp-overview-icon" id="wpOverviewIcon">'+(_wpOverviewExpanded?'收起明细 ▲':'展开明细 ▼')+'</span></button>';
   html+='<div class="wp-overview-cockpit">';
   html+='<div class="wp-overview-metrics">';
   html+='<div class="wp-overview-metric wp-overview-metric--score"><small>本年度净积分</small><strong>'+(_ytdNet>=0?'+':'')+_ytdNet+'</strong></div>';
@@ -4886,6 +4885,7 @@ function _renderTimeManagementPanel(plan){
   html+='<div class="wp-overview-metric"><small>小结提交</small><strong>按时 '+_statSumOn+' · 延迟 '+_statSumLate+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>本周任务</small><strong>'+_overviewTasks.length+' 项</strong></div>';
   html+='</div>';
+  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
   html+='<div class="wp-overview-tabs" role="tablist">';
   var tabs=[{key:'matrix',label:'任务分布'},{key:'scores',label:'积分明细'},{key:'rules',label:'规则说明'}];
   for(var ti=0;ti<tabs.length;ti++){
@@ -5543,7 +5543,7 @@ function toggleWPOverview(forceState){
     content.style.maxHeight=content.scrollHeight+'px';
     requestAnimationFrame(function(){content.style.maxHeight='0';content.style.opacity='0';});
   }
-  if(icon)icon.textContent=_wpOverviewExpanded?'收起 ▲':'展开 ▼';
+  if(icon)icon.textContent=_wpOverviewExpanded?'收起明细 ▲':'展开明细 ▼';
   if(toggle)toggle.setAttribute('aria-expanded',_wpOverviewExpanded?'true':'false');
   if(!_wpOverviewExpanded)_cancelWPOverviewAutoCollapse();
 }
