@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ha" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-09-00 -->
+<meta name="version" content="V0.7.1hb" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-09-12 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -864,7 +864,7 @@ body{
 #hrPoliciesView .policies-topbar{top:32px}
 #hrPoliciesView .policies-layout{height:calc(100vh - 88px - 45px)}
 @media(max-width:768px){
-  .module-datebar{font-size:12px;letter-spacing:.5px}
+  .module-datebar{padding:0 6px;font-size:clamp(9px,2.8vw,12px);letter-spacing:.2px}
   #kpiView .kpi-sidebar{height:auto}
 }
 /* ★ V0.1.96: 登录页左侧内容区 */
@@ -2895,7 +2895,7 @@ function togglePortalTips(){
 <!-- ===== 导引页 · V0.7.1gq：登录后的新落地页（取代原工作台首页 portalView） ===== -->
 <style>
 #guideView{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;background-image:linear-gradient(rgba(2,49,77,.55),rgba(4,92,148,.45)),url('bg-guide.jpg?v=71gs');background-size:cover;background-position:center;overflow:hidden} /* ★ V0.7.1gw: 蒙版与登录页完全一致 */
-.guide-topbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:flex-end;padding:20px 28px}
+.guide-topbar{position:absolute;top:32px;left:0;right:0;display:flex;justify-content:flex-end;padding:20px 28px}
 .guide-logout-btn{padding:8px 20px;border:1px solid rgba(255,255,255,.55);border-radius:4px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;cursor:pointer;transition:background .15s}
 .guide-logout-btn:hover{background:rgba(255,255,255,.18)}
 .guide-center{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9vh}
@@ -3755,10 +3755,20 @@ function formatDateWithWeekday(d){
   var weekdays=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
   return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+weekdays[d.getDay()];
 }
-// ★ V0.7.1gx: 为全部功能模块注入同款日期行；员工档案/系统维护并入原有吸顶页眉
+// ★ V0.7.1gx: 登录前仅显示日期与星期；登录后追加当前员工姓名和部门
+function formatDateBarLabel(d,user){
+  var label=formatDateWithWeekday(d);
+  if(user&&user.name){
+    label+=' · '+user.name;
+    if(user.dept)label+=' · '+user.dept;
+  }
+  return label;
+}
+// ★ V0.7.1gx: 为导引页及全部功能模块注入同款日期行；员工档案/系统维护并入原有吸顶页眉
 function renderModuleDateBars(){
-  var viewIds=['appView','hrPoliciesView','kpiView','dashboardView','workPlanView','pmView','sysMaintenanceView'];
-  var label=formatDateWithWeekday(new Date());
+  var viewIds=['guideView','appView','hrPoliciesView','kpiView','dashboardView','workPlanView','pmView','sysMaintenanceView'];
+  var user=(typeof currentUser!=='undefined'&&currentUser)?currentUser:null;
+  var label=formatDateBarLabel(new Date(),user);
   for(var i=0;i<viewIds.length;i++){
     var id=viewIds[i],view=document.getElementById(id);
     if(!view)continue;
@@ -5206,6 +5216,7 @@ function closeNewsDrafts(){document.getElementById('newsDraftModal').style.displ
 
 // ★ V0.7.1gq: 渲染导引页问候语（时段 + 姓名 + 职务/部门）与版本号
 function renderGuideView(){
+  renderModuleDateBars();
   var g=document.getElementById('guideGreet');
   if(g){
     var h=new Date().getHours();
@@ -5790,6 +5801,7 @@ function logout(){
   } catch(e) {}
   window.__HWM_AUTH = null;
   currentUser=null;
+  renderModuleDateBars();
   document.getElementById('passwordGate').style.display='flex';
   document.getElementById('portalView').style.display='none';
   document.getElementById('guideView').style.display='none'; // ★ V0.7.1gq: 退出时隐藏导引页
@@ -8279,7 +8291,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71ha"></script>
+<script src="js/modules/mbo.js?v=71hb"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
