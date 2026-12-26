@@ -1210,7 +1210,7 @@ function _getWPSubSelectMarkup(){
       '</div>'+
       '<div class="wp-custom-dropdown" id="wpSubDropdown" style="display:none"></div>'+
     '</div>'+
-    '<button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周行动项可见性">分享我的周行动项</button>'+
+    '<button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周任务可见性">共享周任务</button>'+
     '<button class="wp-btn-myplan" id="wpBtnMyPlan" onclick="switchToMyWP()" title="回到我的计划" style="display:none">回到我的计划</button>'+
   '</div>';
 }
@@ -3297,7 +3297,7 @@ function _arrangeWPToolbar(){
   var marked=[];
   for(var j=0;j<stepButtons.length;j++){
     var button=stepButtons[j],text=button.textContent.replace(/\s+/g,'');
-    var step=text.indexOf('周行动项')>=0?1:text.indexOf('周小结')>=0?2:0;
+    var step=/周任务|周行动项/.test(text)?1:text.indexOf('周小结')>=0?2:0;
     if(!step)continue;
     button.classList.add('wp-workflow-step');
     button.setAttribute('data-step',/已提交|撤回/.test(text)?'✓':String(step));
@@ -3397,16 +3397,16 @@ function renderWPTable(plan){
     var isLockedByBoss=plan.frozen && plan.frozenBy && plan.frozenBy!==myName;
     if(plan.firstSubmittedAt){
       if(plan.bossEvaluated){
-        html+='<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒</span> 周行动项已提交</button>';
+        html+='<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒</span> 周任务已提交</button>';
       }else if(plan.summarySubmittedAt){
-        html+='<button disabled class="wp-btn-toggle-locked" title="请先撤回周小结"><span>🔒</span> 周行动项已提交</button>';
+        html+='<button disabled class="wp-btn-toggle-locked" title="请先撤回周小结"><span>🔒</span> 周任务已提交</button>';
       }else if(isLockedByBoss){
-        html+='<button disabled class="wp-btn-toggle-locked" title="上级已锁定周计划，请联系上级解除锁定"><span>🔒</span> 周行动项已提交</button>';
+        html+='<button disabled class="wp-btn-toggle-locked" title="上级已锁定周计划，请联系上级解除锁定"><span>🔒</span> 周任务已提交</button>';
       }else{
-        html+='<button onclick="undoWPSubmit()" class="wp-btn-toggle-submitted"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 2.97L3 13"/></svg></span> 撤回周行动项</button>';
+        html+='<button onclick="undoWPSubmit()" class="wp-btn-toggle-submitted"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 2.97L3 13"/></svg></span> 撤回周任务</button>';
       }
     }else{
-      html+='<button onclick="submitWPPlan()" class="wp-btn-primary"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> 提交周行动项</button>';
+      html+='<button onclick="submitWPPlan()" class="wp-btn-primary"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> 提交周任务</button>';
     }
     if(plan.summarySubmittedAt){
       if(plan.bossEvaluated){
@@ -4292,7 +4292,7 @@ async function submitWPPlan(){
     var removed=beforeCount-p.tasks.length;
     if(removed>0){console.log('[submitWPPlan] 自动删除空行: '+removed+' 行');}
   }
-  var ok=await _showConfirm('确认提交本周行动项？\n\n提交后将记录提交时间，可随时继续编辑。'+'\n\n—\n\nConfirm submission?\n\nSubmission time will be recorded. You can continue editing at any time.','注意 / Attention');
+  var ok=await _showConfirm('确认提交周任务？\n\n提交后将记录提交时间，可随时继续编辑。'+'\n\n—\n\nConfirm submission?\n\nSubmission time will be recorded. You can continue editing at any time.','注意 / Attention');
   if(!ok)return;
   p.firstSubmittedAt=new Date().toISOString();
   // ★ V0.1.57: 提交即自动锁定三列（员工自己不能改），等同上级锁定效果
@@ -4314,9 +4314,9 @@ async function submitWPPlan(){
 async function undoWPSubmit(){
   var p=_wpCurrent.plan;if(!p){return;}
   // ★ V0.6.1ad: 运行时守卫 — 上级已评价不能撤回
-  if(p.bossEvaluated){_showAlert('上级已完成评价，无法撤回周行动项。');return;}
+  if(p.bossEvaluated){_showAlert('上级已完成评价，无法撤回周任务。');return;}
   // ★ V0.6.1ad: 运行时守卫 — 需先撤回周小结
-  if(p.summarySubmittedAt){_showAlert('请先撤回周小结，再撤回周行动项。');return;}
+  if(p.summarySubmittedAt){_showAlert('请先撤回周小结，再撤回周任务。');return;}
   // ★ V0.6.1ad: 运行时守卫 — 上级已锁定不能撤回
   var myName=(currentUser&&currentUser.name)||'';
   if(p.frozen && p.frozenBy && p.frozenBy!==myName){_showAlert('上级已锁定周计划，请联系上级解除锁定后再撤回。');return;}
