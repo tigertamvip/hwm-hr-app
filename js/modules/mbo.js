@@ -1142,7 +1142,7 @@ function renderWPUserInfo(){
       var moodCls={happy:'mood-happy',calm:'mood-calm',tired:'mood-tired',pain:'mood-pain',silent:'mood-silent'}[subMood]||'';
       moodDot=' <span class="wp-mood-dot '+moodCls+'" title="本周状态：'+( {happy:'开心',calm:'还好',tired:'难过',aggrieved:'委屈',pain:'痛苦',silent:'沉默'}[subMood]||'')+'"></span>';
     }
-    div.innerHTML='查看直属下属：'+_h(subName)+' | '+_h(subDept)+' | '+_h(subPos)+moodDot;
+    div.innerHTML='查看直接下属：'+_h(subName)+' | '+_h(subDept)+' | '+_h(subPos)+moodDot;
   }else if(_wpViewingDeptMember){
     var memName=_wpViewingDeptMember;
     var memDept='', memPos='', memMood='';
@@ -1156,7 +1156,7 @@ function renderWPUserInfo(){
       var moodCls2={happy:'mood-happy',calm:'mood-calm',tired:'mood-tired',pain:'mood-pain',silent:'mood-silent'}[memMood]||'';
       moodDot2=' <span class="wp-mood-dot '+moodCls2+'" title="本周状态：'+( {happy:'开心',calm:'还好',tired:'难过',aggrieved:'委屈',pain:'痛苦',silent:'沉默'}[memMood]||'')+'"></span>';
     }
-    div.innerHTML='查看更多下属：'+_h(memName)+' | '+_h(memDept)+' | '+_h(memPos)+moodDot2;
+    div.innerHTML='查看间接下属：'+_h(memName)+' | '+_h(memDept)+' | '+_h(memPos)+moodDot2;
   }else{
     var emp=getCurrentEmployee();
     var displayName=emp.name, displayDept=emp.dept, displayPos=emp.position;
@@ -1171,7 +1171,7 @@ function renderWPUserInfo(){
 }
 
 
-// 递归获取所有间接下属（下属的下属，排除直属下属和当前用户）
+// 递归获取所有间接下属（下属的下属，排除直接下属和当前用户）
 function getAllIndirectSubordinates(uid){
   var direct=getSubordinates(uid);
   if(!direct||direct.length===0)return[];
@@ -1191,7 +1191,7 @@ function getAllIndirectSubordinates(uid){
     if(!subUid)continue;
     var subs=getSubordinates(subUid);
     if(subs)for(var i=0;i<subs.length;i++){
-      if(allDirect[subs[i]])continue; // 排除直属下属
+      if(allDirect[subs[i]])continue; // 排除直接下属
       if(!seen[subs[i]]){
         seen[subs[i]]=true; // ★ V0.7.1eo: 入队即标记去重（原在出队时标记，被多个下属同时引用的人会重复入队，如宋珊珊出现两次）
         indirect.push(subs[i]);
@@ -1221,9 +1221,8 @@ function renderWPSubSelect(){
   if(!div)return;
   var myName=(currentUser&&currentUser.name)||'';
 
-  // 收集直属下属（★ V0.7.1en: 渲染时过滤已离职者 — 通用兜底机制）
+  // 收集直接下属（★ V0.7.1en: 渲染时过滤已离职者 — 通用兜底机制）
   var subs=getWPSubordinates().filter(function(s){return s!==myName&&!_isResignedByName(s);});
-  var subsDetail=getSubordinatesDetail(currentUser._uid);
 
   // 收集间接下属（排除直属和当前用户）
   var deptMembers=getAllIndirectSubordinates(currentUser._uid);
@@ -1255,9 +1254,9 @@ function renderWPSubSelect(){
   _wpSubData.options=[];
   _wpSubData.details={};
   for(var i=0;i<subs.length;i++){
-    var rel=subsDetail[subs[i]]||'direct';
-    _wpSubData.options.push({name:subs[i],rel:rel});
-    _wpSubData.details[subs[i]]=rel;
+    // 当前主管名下配置的人员均为直接下属；历史 rel 标记不改变层级归属。
+    _wpSubData.options.push({name:subs[i],rel:'direct'});
+    _wpSubData.details[subs[i]]='direct';
   }
   for(var i=0;i<nonDirect.length;i++){
     _wpSubData.options.push({name:nonDirect[i],rel:'indirect'});
@@ -1293,20 +1292,10 @@ function renderWPSubSelect(){
     var ddHtml='';
     // ★ V0.6.1do: 先计算分组（避免后面引用未定义的变量）
     var directOpts=_wpSubData.options.filter(function(o){return o.rel==='direct';});
-    // ★ V0.6.1dh: 下属重急事项放最前面（关注优先）
-    if(subs.length>0){
-      ddHtml+='<div class="wp-custom-option'+(_wpViewingMergedUrgent?' active':'')+'" onclick="selectWPSubOption(\'__merged_urgent_direct__\',\'直接下属重急项\',\'merged-urgent\')"><span style="margin-right:8px">⚠️</span>直接下属重急项</div>';
-    }
-    // ★ V0.6.1do: 间接下属重急项
-    if(nonDirect.length>0){
-      ddHtml+='<div class="wp-custom-option" onclick="selectWPSubOption(\'__merged_urgent_indirect__\',\'间接下属重急项\',\'merged-urgent-indirect\')"><span style="margin-right:8px">⚡</span>间接下属重急项</div>';
-    }
-    if(subs.length>0||nonDirect.length>0){
-      ddHtml+='<div style="border-top:1px solid #e5e7eb;margin:6px 0"></div>';
-    }
-    // 直属下属组
+    // 下拉仅按人员关系分组，不再显示重急项入口。
+    // 直接下属组
     if(directOpts.length>0){
-      ddHtml+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">直属下属</div>';
+      ddHtml+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">直接下属</div>';
       for(var i=0;i<directOpts.length;i++){
         var o=directOpts[i];
         var isActive=(o.name===_wpViewingSubordinate)?' active':'';
@@ -1551,7 +1540,7 @@ async function _renderMergedUrgentView(){
     return;
   }
 
-  // 收集所有直属下属当前周的重要紧急事项
+  // 收集所有直接下属当前周的重要紧急事项
   var allTasks=[];
   var now=new Date();now.setHours(0,0,0,0);
   var cy=_wpCurrent.year||now.getFullYear();
@@ -3284,8 +3273,8 @@ function renderWPTable(plan){
   var viewingOtherPlan=_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember;
   if(viewingOtherPlan){
     html+='<div class="wp-info-bar"><div class="wp-user-context"><span class="wp-info-eyebrow">计划所属员工</span><strong>'+_h(plan.name)+'</strong><span class="wp-user-meta">'+_h(plan.dept)+' · '+_h(plan.position)+'</span></div><span class="wp-week-pill">'+weekLabel+'</span>';
-    if(_wpViewingSubordinate)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看直属下属周计划）</span>';
-    else if(_wpViewingDeptMember)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看更多下属周计划）</span>';
+    if(_wpViewingSubordinate)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看直接下属周计划）</span>';
+    else if(_wpViewingDeptMember)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看间接下属周计划）</span>';
     if(plan.bossEvaluated)html+='<span style="color:#059669;margin-left:8px">✓ 上级已评价</span>';
     html+='</div>';
   }
@@ -3297,7 +3286,7 @@ function renderWPTable(plan){
     html+='<span style="color:#3B7DB4;font-weight:600">📖 只读模式 — 您正在查看 '+esc(_wpViewingShared)+' 分享的周计划</span>';
     html+='<button class="wp-btn-export" onclick="exportCurrentWP()" style="margin-left:auto"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周行动项</button>';
   }else if(_wpViewingDeptMember){
-    // 部门成员视图：审核锁定 + 上级评价（同直属下属）
+    // 部门成员视图：审核锁定 + 上级评价（同直接下属）
     // ★ V0.6.1af: 上级锁定按钮只反映上级自己锁定的状态，员工提交锁定不显示为已锁定
     var myName=(currentUser&&currentUser.name)||'';
     var isFrozen = _wpCurrent.plan && _wpCurrent.plan.frozen && _wpCurrent.plan.frozenBy===myName;
@@ -3319,7 +3308,7 @@ function renderWPTable(plan){
     html+='<button class="'+(isFrozen?'wp-btn-freeze':'')+'" onclick="toggleWPFreeze()" title="锁定后下属不能修改本周重点、优先级、计划完成日期">';
     html+=isFrozen?'<span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg></span> 解除锁定':'<span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> 锁定周计划';
     html+='</button>';
-    // ★ V0.6.1ad: 完成评价 Toggle（直属下属视图）
+    // ★ V0.6.1ad: 完成评价 Toggle（直接下属视图）
     if(_wpCurrent.plan && _wpCurrent.plan.bossEvaluated){
       html+='<button onclick="revokeBossEval()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 2.97L3 13"/></svg></span> 撤销评价</button>';
     }else{
@@ -5101,7 +5090,7 @@ function viewBossEval(){
 // ========== 上级评价 ==========
 function openBossEval(){
   var p=_wpCurrent.plan;if(!p){_showAlert('请先选择一个周计划');return;}
-  var sub=_wpViewingSubordinate;
+  var sub=_wpViewingSubordinate||_wpViewingDeptMember;
   if(!sub){_showAlert('请先从顶部选择下属查看其周计划，再填写评价');return;}
 
   var m=document.getElementById('wpEvalModal');
