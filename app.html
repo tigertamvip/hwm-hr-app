@@ -2781,6 +2781,43 @@ table.collab-table tbody tr:hover{background:#fffdf5}
   #wpToolbar .wp-sub-select>.wp-btn-visibility,#wpToolbar .wp-sub-select>.wp-btn-myplan{flex:1 1 calc(50% - 8px);width:auto;height:36px;padding:0 10px;font-size:12px}
 }
 
+/* 周计划对称三段式工作流工具栏 */
+#wpToolbar.wp-toolbar--workflow{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px 16px;overflow:visible!important}
+.wp-toolbar-group{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.wp-toolbar-group:empty{display:none}
+.wp-toolbar-group--view{justify-content:flex-start}
+.wp-toolbar-group--workflow{justify-content:center}
+.wp-toolbar-group--tools{justify-content:flex-end}
+#wpToolbar.wp-toolbar--workflow button{height:36px!important;padding:0 13px!important;min-width:0;border-radius:4px;font-size:12px;font-weight:500;box-shadow:none;white-space:nowrap}
+#wpToolbar.wp-toolbar--workflow button:hover{transform:none;box-shadow:none}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary{background:#2F648F;border-color:#2F648F;color:#FFF}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-summary{background:#E8F1F7;border-color:#C4D6E4;color:#2C6089}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-export{background:transparent;border-color:transparent;color:#60778B}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-export:hover{background:#F0F5F8;color:#405D74}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-delete{background:transparent;border-color:transparent;color:#A6535B}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-delete:hover{background:#FBF4F4;color:#913F48}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-delete.wp-btn-disabled{background:transparent;color:#A6AEB4}
+#wpToolbar .wp-toolbar-group--tools .wp-toolbar-divider{width:1px;height:20px;margin:0 2px;background:#E1E8ED}
+#wpToolbar .wp-workflow-step{display:inline-flex;align-items:center;gap:6px}
+#wpToolbar .wp-workflow-step::before{content:attr(data-step);display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:0 0 18px;border-radius:50%;background:#F0F5F8;color:#52778A;font-size:10px;font-weight:500;line-height:1}
+#wpToolbar .wp-workflow-step.wp-btn-primary::before{background:#FFF;color:#2F648F}
+#wpToolbar .wp-workflow-step.wp-btn-toggle-submitted::before,#wpToolbar .wp-workflow-step.wp-btn-toggle-locked::before{background:#E8F1F7;color:#52778A}
+.wp-workflow-connector{width:22px;height:1px;flex:0 0 22px;background:#DFE7ED}
+#wpToolbar .wp-toolbar-group--workflow>span:not(.wp-workflow-connector):not(.wp-toolbar-divider){color:#6E8192;font-size:12px;font-weight:400}
+@media(max-width:900px){
+  #wpToolbar.wp-toolbar--workflow{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+  #wpToolbar .wp-toolbar-group--workflow{grid-column:1/-1;grid-row:1}
+  #wpToolbar .wp-toolbar-group--view{grid-column:1;grid-row:2}
+  #wpToolbar .wp-toolbar-group--tools{grid-column:2;grid-row:2}
+}
+@media(max-width:560px){
+  #wpToolbar.wp-toolbar--workflow{gap:10px 8px}
+  #wpToolbar.wp-toolbar--workflow button{height:34px!important;padding:0 10px!important;font-size:11px}
+  #wpToolbar .wp-toolbar-group{gap:6px}
+  .wp-workflow-connector{width:12px;flex-basis:12px}
+  #wpToolbar .wp-workflow-step::before{width:16px;height:16px;flex-basis:16px;font-size:9px}
+}
+
 /* ─── 系统维护模块 ─── */
 .sys-main-content{padding:24px;max-width:1400px;margin:0 auto}
 .sys-toolbar{display:flex;align-items:center;margin-bottom:20px;gap:8px}

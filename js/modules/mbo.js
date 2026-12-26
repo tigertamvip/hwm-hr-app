@@ -3273,6 +3273,47 @@ function _bindWPStickyTableHeader(content){
   requestSync();
 }
 
+function _arrangeWPToolbar(){
+  var toolbar=document.getElementById('wpToolbar');
+  if(!toolbar||toolbar.querySelector('.wp-toolbar-group'))return;
+  toolbar.classList.add('wp-toolbar--workflow');
+  var view=document.createElement('div');
+  view.className='wp-toolbar-group wp-toolbar-group--view';
+  var workflow=document.createElement('div');
+  workflow.className='wp-toolbar-group wp-toolbar-group--workflow';
+  var tools=document.createElement('div');
+  tools.className='wp-toolbar-group wp-toolbar-group--tools';
+  var sub=toolbar.querySelector('#wpSubSelect');
+  if(sub)view.appendChild(sub);
+  var nodes=Array.from(toolbar.children);
+  for(var i=0;i<nodes.length;i++){
+    var node=nodes[i];
+    if(node===sub)continue;
+    var action=node.getAttribute('onclick')||'';
+    if(/exportCurrentWP|deleteCurrentWPPlan|viewBossEval/.test(action)||node.classList.contains('wp-toolbar-divider'))tools.appendChild(node);
+    else workflow.appendChild(node);
+  }
+  var stepButtons=Array.from(workflow.querySelectorAll('button'));
+  var marked=[];
+  for(var j=0;j<stepButtons.length;j++){
+    var button=stepButtons[j],text=button.textContent.replace(/\s+/g,'');
+    var step=text.indexOf('周行动项')>=0?1:text.indexOf('周小结')>=0?2:0;
+    if(!step)continue;
+    button.classList.add('wp-workflow-step');
+    button.setAttribute('data-step',/已提交|撤回/.test(text)?'✓':String(step));
+    marked.push(button);
+  }
+  if(marked.length>1){
+    var connector=document.createElement('span');
+    connector.className='wp-workflow-connector';
+    connector.setAttribute('aria-hidden','true');
+    workflow.insertBefore(connector,marked[1]);
+  }
+  toolbar.appendChild(view);
+  toolbar.appendChild(workflow);
+  toolbar.appendChild(tools);
+}
+
 function renderWPTable(plan){
   if(!plan)return;
   var content=document.getElementById('wpContent');
@@ -3678,6 +3719,7 @@ function renderWPTable(plan){
 
   content.insertAdjacentHTML('beforeend',html);
   renderWPSubSelect();
+  _arrangeWPToolbar();
 
   // V0.6.3a: 编辑单元格会重绘周计划表。连续两帧锁定滚动位置，避免旧容器移除后浏览器
   // 滚动锚点与 smooth scroll 介入，造成页面上下跳动或横向回弹。
