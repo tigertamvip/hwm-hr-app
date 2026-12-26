@@ -3214,6 +3214,8 @@ function _bindWPStickyTableHeader(content){
   sticky.setAttribute('aria-hidden','true');
   // ★ V0.7.1fd: clone 也加 wp-main-table，使动态冻结列 left 偏移同步生效
   sticky.innerHTML='<div class="wp-table-wrap"><table class="wp-table wp-main-table">'+(sourceTable.querySelector('colgroup')?sourceTable.querySelector('colgroup').outerHTML:'')+'<thead>'+sourceHead.innerHTML+'</thead></table></div>';
+  var cloneWrap=sticky.querySelector('.wp-table-wrap');
+  var cloneTable=sticky.querySelector('.wp-table');
   content.appendChild(sticky);
 
   // table-layout:fixed + colgroup 已能保证列宽比例一致；
@@ -3224,7 +3226,10 @@ function _bindWPStickyTableHeader(content){
     ticking=false;
     var datebar=document.getElementById('moduleDatebar_workPlanView');
     var datebarRect=datebar?datebar.getBoundingClientRect():null;
-    var fixedTop=datebarRect?Math.round(datebarRect.bottom):32;
+    var fixedTop=datebarRect?Math.max(0,Math.round(datebarRect.bottom)):32;
+    var sourceTableWidth=Math.round(sourceTable.getBoundingClientRect().width);
+    cloneWrap.style.width=sourceTableWidth+'px';
+    cloneTable.style.width=sourceTableWidth+'px';
     var tableRect=tableScroll.getBoundingClientRect();
     var headRect=sourceHead.getBoundingClientRect();
     var canStick=headRect.top<=fixedTop && tableRect.bottom>fixedTop+headRect.height;
@@ -3248,10 +3253,12 @@ function _bindWPStickyTableHeader(content){
   function onWinResize(){_syncWPFrozenColOffsets(sourceTable);requestSync();}
   pageScroll.addEventListener('scroll',requestSync,{passive:true});
   tableScroll.addEventListener('scroll',onTableScroll,{passive:true});
+  window.addEventListener('scroll',requestSync,{passive:true});
   window.addEventListener('resize',onWinResize,{passive:true});
   content._wpStickyHeaderCleanup=function(){
     pageScroll.removeEventListener('scroll',requestSync);
     tableScroll.removeEventListener('scroll',onTableScroll);
+    window.removeEventListener('scroll',requestSync);
     window.removeEventListener('resize',onWinResize);
     content._wpStickyHeaderCleanup=null;
   };

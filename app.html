@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hl" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-11-53 -->
+<meta name="version" content="V0.7.1hm" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-12-18 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -1975,11 +1975,11 @@ body{
 .wp-sticky-table-header{position:fixed;z-index:40;display:none;overflow-x:auto;overflow-y:hidden;background:#E8EAED;border-top:1px solid var(--border);border-bottom:2px solid #C5C9CE;box-shadow:0 3px 8px rgba(15,44,75,.12);pointer-events:none;scrollbar-width:none;-ms-overflow-style:none}
 .wp-sticky-table-header::-webkit-scrollbar{display:none}
 .wp-sticky-table-header.is-visible{display:block}
-.wp-sticky-table-header .wp-table-wrap{min-width:max-content;border:0;background:#E8EAED}
+.wp-sticky-table-header .wp-table-wrap{min-width:0;border:0;background:#E8EAED}
 .wp-sticky-table-header .wp-table{margin:0;background:#E8EAED}
 .wp-sticky-table-header .wp-table th{top:0;box-sizing:border-box}
 .wp-sticky-table-header .wp-table th:nth-child(-n+6){z-index:46}
-@media(max-width:768px){.wp-sticky-table-header{display:none!important}}
+/* 各宽度均允许吸顶表头显示，窄屏与桌面使用同一滚动同步机制。 */
 /* 兼容合并重急视图使用的历史容器。 */
 .wp-scroll-area{flex:1;overflow:auto;padding:0 24px 16px;display:block;min-width:0;background:#f6f8fc}
 /* ★ V0.6.1dl: 下属重急事项合并视图 — 标题/工具栏左让侧栏2字距离 */
@@ -2525,8 +2525,8 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-card--submissions{grid-column:span 4;order:1}
 .wp-card--score{grid-column:span 4;order:3}
 .wp-card--rules{grid-column:span 4;order:2}
-.wp-card--matrix{grid-column:span 7;order:4}
-.wp-card--memo{grid-column:span 5;order:5}
+.wp-card--matrix{grid-column:span 6;order:4}
+.wp-card--memo{grid-column:span 6;order:5}
 .wp-card-table{font-size:12px;line-height:1.65}
 .wp-card-table td{padding:5px 3px;color:#526577}
 .wp-card-table tr+tr td{border-top:1px solid #F0F3F6}
@@ -2565,7 +2565,7 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-em-quad-label{color:#6E8192;font-size:11px;font-weight:500;white-space:nowrap}
 .wp-em-quad-value{color:#294B68;font-size:22px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .wp-card--matrix .wp-em-legend{margin-top:10px;font-size:10px}
-@media(max-width:700px){
+@media(max-width:900px){
   .wp-em-main{flex-direction:column;align-items:stretch;gap:12px}
   .wp-em-chart{width:210px;flex-basis:auto}
   .wp-em-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -2592,8 +2592,8 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 @media(max-width:1200px){
   .wp-card--submissions,.wp-card--rules{grid-column:span 6}
   .wp-card--score{grid-column:span 12}
-  .wp-card--matrix{grid-column:span 7}
-  .wp-card--memo{grid-column:span 5}
+  .wp-card--matrix{grid-column:span 6}
+  .wp-card--memo{grid-column:span 6}
   .wp-progress-card > div:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:700px){
@@ -8316,7 +8316,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hl"></script>
+<script src="js/modules/mbo.js?v=71hm"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
