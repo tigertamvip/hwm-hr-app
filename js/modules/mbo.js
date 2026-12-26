@@ -3424,7 +3424,7 @@ function renderWPTable(plan){
   html+='<th class="col-goal wp-sortable" ondblclick="toggleWPSort(\'priority\')" title="💡 双击表头切换排序" style="cursor:pointer">优先级 <span style="opacity:.75;font-size:9px;color:#3B7DB4">⇅</span>'+_sPri+'</th>';
   html+='<th class="col-hours wp-sortable" ondblclick="toggleWPSort(\'startDate\')" title="💡 双击表头切换排序" style="cursor:pointer">启动日 <span style="opacity:.75;font-size:9px;color:#3B7DB4">⇅</span>'+_sSd+'</th>';
   html+='<th class="col-hours wp-sortable" ondblclick="toggleWPSort(\'plannedDate\')" title="💡 双击表头切换排序" style="cursor:pointer">交付日 <span style="opacity:.75;font-size:9px;color:#3B7DB4">⇅</span>'+_sPd+'</th>';
-  html+='<th class="col-remaining wp-sortable" ondblclick="toggleWPSort(\'remainingDays\')" title="💡 双击表头切换排序" style="cursor:pointer;min-width:80px">作业日 <span style="opacity:.75;font-size:9px;color:#3B7DB4">⇅</span>'+_sRd+'</th>';
+  html+='<th class="col-remaining wp-sortable" ondblclick="toggleWPSort(\'remainingDays\')" title="💡 双击表头切换排序" style="cursor:pointer;min-width:80px">剩余日 <span style="opacity:.75;font-size:9px;color:#3B7DB4">⇅</span>'+_sRd+'</th>';
   html+='<th class="col-hours wp-sortable" ondblclick="toggleWPSort(\'actualDate\')" title="双击排序" style="cursor:pointer">实际完成日'+_sAd+'</th>';
   // ★ V0.7.1eo: "用时(工作日)"列已删除（Tiger 2026-09-02 指令）
   html+='<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级阅评</th>';
@@ -3548,7 +3548,7 @@ function renderWPTable(plan){
   html+='<td style="background:#f6f8fc"></td>'; // 优先级
   html+='<td style="background:#f6f8fc"></td>'; // 启动日
   html+='<td style="background:#f6f8fc"></td>'; // 交付日
-  html+='<td style="background:#f6f8fc"></td>'; // 作业日
+  html+='<td style="background:#f6f8fc"></td>'; // 剩余日
   html+='<td class="wp-total-score-label" style="text-align:right;padding-right:10px;background:#f6f8fc;color:#2A476A">积分合计</td>'; // 实际完成日
   html+='<td class="wp-total-score-value" style="text-align:center;background:#f6f8fc;font-weight:600;font-size:12px;color:#2A476A">'+taskScoreDisplay+'</td>'; // 积分
   html+='<td colspan="2" style="background:#f6f8fc"></td>'; // 协同人+协同状态
