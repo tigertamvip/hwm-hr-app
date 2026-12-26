@@ -2758,6 +2758,8 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-custom-select{/* position:relative removed — breaks position:fixed in child dropdown */}
 .wp-custom-trigger{padding:8px 16px 8px 14px;border-radius:4px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:space-between;user-select:none;transition:transform .15s cubic-bezier(.23,1,.32,1),box-shadow .15s ease,background-color .15s ease,border-color .15s ease;width:160px}
 .wp-custom-trigger:hover{background:rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.4);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+/* 下属下拉弹窗与统一毛玻璃一致 */
+#wpSubDropdown{background:rgba(255,255,255,.75)!important;backdrop-filter:blur(14px) saturate(1.15)!important;-webkit-backdrop-filter:blur(14px) saturate(1.15)!important;border:1px solid #E5ECF2!important;box-shadow:0 12px 32px rgba(2,49,77,.12)!important}
 .wp-custom-dropdown{position:fixed;background:rgba(252,252,253,.55);border:1px solid rgba(200,205,212,.4);border-radius:4px;box-shadow:0 4px 6px rgba(0,0,0,.04),0 10px 24px rgba(0,0,0,.08),0 24px 64px rgba(0,0,0,.06);overflow-y:auto;z-index:9999;padding:12px 16px;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
 .wp-dropdown-scroll-hint{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 0 4px;color:#9ca3af;font-size:11px;pointer-events:none;animation:scrollHintPulse 1.5s ease-in-out infinite}
 @keyframes scrollHintPulse{0%,100%{opacity:.5;transform:translateY(0)}50%{opacity:1;transform:translateY(2px)}}
@@ -2795,12 +2797,12 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 }
 
 /* 周计划对称三段式工作流工具栏 */
-#wpToolbar.wp-toolbar--workflow{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px 16px;overflow:visible!important}
-.wp-toolbar-group{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+#wpToolbar.wp-toolbar--workflow{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px 10px!important;overflow:visible!important}
+.wp-toolbar-group{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
 .wp-toolbar-group:empty{display:none}
-.wp-toolbar-group--view{justify-content:flex-start}
+.wp-toolbar-group--view{justify-content:flex-end}
 .wp-toolbar-group--workflow{justify-content:center}
-.wp-toolbar-group--tools{justify-content:flex-end}
+.wp-toolbar-group--tools{justify-content:flex-start}
 #wpToolbar.wp-toolbar--workflow button{height:36px!important;padding:0 13px!important;min-width:0;border-radius:4px;font-size:12px;font-weight:500;box-shadow:none;white-space:nowrap}
 #wpToolbar.wp-toolbar--workflow button:hover{transform:none;box-shadow:none}
 #wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary{background:#2F648F;border-color:#2F648F;color:#FFF}
@@ -2820,8 +2822,8 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 @media(max-width:900px){
   #wpToolbar.wp-toolbar--workflow{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
   #wpToolbar .wp-toolbar-group--workflow{grid-column:1/-1;grid-row:1}
-  #wpToolbar .wp-toolbar-group--view{grid-column:1;grid-row:2}
-  #wpToolbar .wp-toolbar-group--tools{grid-column:2;grid-row:2}
+  #wpToolbar .wp-toolbar-group--view{grid-column:1;grid-row:2;justify-content:flex-start}
+  #wpToolbar .wp-toolbar-group--tools{grid-column:2;grid-row:2;justify-content:flex-end}
 }
 @media(max-width:560px){
   #wpToolbar.wp-toolbar--workflow{gap:10px 8px}
