@@ -2295,6 +2295,12 @@ function renderWPCellValue(plan, fieldKey, originalValue){
   return _h(originalValue||'');
 }
 
+function _renderWPPriorityValue(raw, rendered){
+  if(!raw)return '';
+  var cls=raw==='重要紧急'?'pri-urgent':raw==='重要不急'?'pri-important':raw==='日常紧急'?'pri-daily-urgent':'pri-daily-routine';
+  return '<span class="wp-priority-tag '+cls+'"><span class="wp-priority-dot" aria-hidden="true"></span>'+rendered+'</span>';
+}
+
 // ===== 渲染协同任务独立区域 =====
 function _renderCollabTasksSection(plan){
   var weekId=_collabWeekId(plan.year,plan.month,plan.week);
@@ -3451,7 +3457,7 @@ function renderWPTable(plan){
       var __goalRaw=tt.goal||'';
       var __goalVal=renderWPCellValue(plan,'tasks.'+jj+'.goal',tt.goal);
       var __goalPriClass=__goalRaw==='重要紧急'?'pri-urgent':__goalRaw==='重要不急'?'pri-important':__goalRaw==='日常紧急'?'pri-daily-urgent':__goalRaw==='日常事项'?'pri-daily-routine':'';
-      html+='<td class="'+edCls+' col-goal '+__goalPriClass+'" data-field="tasks.'+jj+'.goal" data-type="select" data-opts="'+WP_GOAL_OPTIONS.join(',')+'"'+edClick+'>'+(__goalVal||'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
+      html+='<td class="'+edCls+' col-goal '+__goalPriClass+'" data-field="tasks.'+jj+'.goal" data-type="select" data-opts="'+WP_GOAL_OPTIONS.join(',')+'"'+edClick+'>'+(__goalVal?_renderWPPriorityValue(__goalRaw,__goalVal):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
       var _sd=renderWPCellValue(plan,'tasks.'+jj+'.startDate',tt.startDate||'');
       html+='<td class="'+edCls+' col-hours" data-field="tasks.'+jj+'.startDate" data-type="date"'+edClick+'>'+(_sd?_sd:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
       var _pd=renderWPCellValue(plan,'tasks.'+jj+'.plannedDate',tt.plannedDate||'');
@@ -3493,7 +3499,7 @@ function renderWPTable(plan){
     var _goalRaw=t.goal||'';
     var _goalVal=renderWPCellValue(plan,'tasks.'+j+'.goal',t.goal);
     var _goalPriClass=_goalRaw==='重要紧急'?'pri-urgent':_goalRaw==='重要不急'?'pri-important':_goalRaw==='日常紧急'?'pri-daily-urgent':_goalRaw==='日常事项'?'pri-daily-routine':'';
-    html+='<td class="editable col-goal '+_goalPriClass+_frozenCls+'" data-field="tasks.'+j+'.goal" data-type="select" data-opts="'+WP_GOAL_OPTIONS.join(',')+'" onclick="startEditCell(this)">'+(_goalVal||'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
+    html+='<td class="editable col-goal '+_goalPriClass+_frozenCls+'" data-field="tasks.'+j+'.goal" data-type="select" data-opts="'+WP_GOAL_OPTIONS.join(',')+'" onclick="startEditCell(this)">'+(_goalVal?_renderWPPriorityValue(_goalRaw,_goalVal):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
     var startDateDisplay=renderWPCellValue(plan,'tasks.'+j+'.startDate',t.startDate||'');
     html+='<td class="editable col-hours'+_frozenCls+'" data-field="tasks.'+j+'.startDate" data-type="date" onclick="startEditCell(this)">'+(startDateDisplay?startDateDisplay:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
     var plannedDateDisplay=renderWPCellValue(plan,'tasks.'+j+'.plannedDate',t.plannedDate||'');

@@ -2119,12 +2119,19 @@ body{
 .wp-row-dragging{opacity:.4;background:#E8F4FE!important}
 .wp-row-drag-over td{border-top:3px solid var(--brand-accent)!important}
 .wp-table td.col-work{text-align:left;min-width:180px;font-weight:600;color:#1F2937}
-.wp-table td.col-goal{text-align:center;min-width:80px;font-size:12px;font-weight:600}
-/* ★ V0.3.101: 优先级纯文字标签 — 去彩色底色 */
-.wp-table td.col-goal.pri-urgent{background:#f6f8fc;color:#FF3B30;font-weight:600;box-shadow:inset 3px 0 0 0 #FF3B30}
-.wp-table td.col-goal.pri-important{background:#f6f8fc;color:#4984AC;font-weight:500;box-shadow:inset 3px 0 0 0 #4984AC}
-.wp-table td.col-goal.pri-daily-urgent{background:#f6f8fc;color:#FF9500;font-weight:500;box-shadow:inset 3px 0 0 0 #FF9500}
-.wp-table td.col-goal.pri-daily-routine{background:#f6f8fc;color:#5E7080;font-weight:400;box-shadow:inset 3px 0 0 0 rgba(94,112,128,.25)}
+.wp-table td.col-goal{text-align:center;min-width:80px;font-size:12px;font-weight:400}
+/* 优先级分级弱强调：小圆点、低饱和文字与轻量浅底，不使用整条色条。 */
+.wp-table td.col-goal.pri-urgent,.wp-table td.col-goal.pri-important,.wp-table td.col-goal.pri-daily-urgent,.wp-table td.col-goal.pri-daily-routine{background:#f6f8fc;box-shadow:none}
+.wp-priority-tag{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:24px;padding:2px 7px;border-radius:4px;font-size:12px;font-weight:400;line-height:1.4;white-space:nowrap}
+.wp-priority-dot{width:5px;height:5px;border-radius:50%;flex:0 0 5px}
+.wp-priority-tag.pri-urgent{background:#FBEFED;color:#B55650;font-weight:500}
+.wp-priority-tag.pri-urgent .wp-priority-dot{background:#C96A62}
+.wp-priority-tag.pri-daily-urgent{background:transparent;color:#A77835}
+.wp-priority-tag.pri-daily-urgent .wp-priority-dot{background:#D2A353}
+.wp-priority-tag.pri-important{background:#F0F5F8;color:#52778A}
+.wp-priority-tag.pri-important .wp-priority-dot{background:#6F96A8}
+.wp-priority-tag.pri-daily-routine{background:transparent;color:#7C838A}
+.wp-priority-tag.pri-daily-routine .wp-priority-dot{background:#C0C5CA}
 /* ★ V0.6.1ct: 冻结前6列 — 无边框/阴影，用背景色区分 */
 .wp-table th:nth-child(1),.wp-table td:nth-child(1){position:sticky;left:0;z-index:2;border-left:1px solid var(--border)}
 .wp-table th:nth-child(2),.wp-table td:nth-child(2){position:sticky;left:56px;z-index:2}
