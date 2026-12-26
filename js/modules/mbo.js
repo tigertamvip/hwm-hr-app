@@ -4773,9 +4773,26 @@ function _overviewGroupTasks(tasks){
   return quads;
 }
 
+function _collectCurrentWeekTasks(plan){
+  var tasks=[];
+  if(!plan||!plan.tasks)return tasks;
+  for(var i=0;i<plan.tasks.length;i++){
+    var task=plan.tasks[i];
+    if(!task||!task.work)continue;
+    var work=_stripCarriedFromLabels(task.work);
+    if(!work)continue;
+    tasks.push({work:work,goal:task.goal||'',status:task.status||'',year:plan.year,month:plan.month,week:plan.week,startDate:task.startDate||'',actualDate:task.actualDate||''});
+  }
+  return tasks;
+}
+
 function _overviewStatusName(status){
   var map={'✓完成':'按时完成','⚙推进中':'进行中','⏸暂停':'暂停中','❌未完成':'未做'};
   return map[status]||status||'进行中';
+}
+
+function _overviewSubmissionText(status){
+  return status==='on_time'?'按时':status==='late'?'延迟':status==='exempted'?'已豁免':'待提交';
 }
 
 function _renderOverviewMatrix(year,tasks){
@@ -4787,13 +4804,13 @@ function _renderOverviewMatrix(year,tasks){
     html+='<button type="button" class="wp-overview-quad wp-quad-'+i+(active?' active':'')+'" data-quad="'+goal+'" onclick="toggleWPOverviewQuadrant(\''+goal+'\')" aria-expanded="'+(active?'true':'false')+'"><span>'+goal+'</span><strong>'+quads[goal].length+'</strong></button>';
   }
   html+='</div>';
-  html+='<div id="wpOverviewQuadrantDetail" class="wp-overview-quad-detail">'+(_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,year):'')+'</div>';
-  html+='<details class="wp-overview-annual"><summary>年度完成概览</summary>'+_renderAnnualProgress(year)+'</details>';
+  html+='<div id="wpOverviewQuadrantDetail" class="wp-overview-quad-detail">'+(_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,tasks):'')+'</div>';
+  html+='<details class="wp-overview-annual"><summary>年度完成概览（全年）</summary>'+_renderAnnualProgress(year)+'</details>';
   return html;
 }
 
-function _renderWPQuadrantDetails(goal,year){
-  var tasks=_overviewGroupTasks(_collectYearTasks(year))[goal]||[];
+function _renderWPQuadrantDetails(goal,currentTasks){
+  var tasks=_overviewGroupTasks(currentTasks)[goal]||[];
   if(!tasks.length)return '';
   var counts={};
   for(var i=0;i<tasks.length;i++){
@@ -4839,7 +4856,7 @@ function toggleWPOverviewQuadrant(goal){
     btn.setAttribute('aria-expanded',active?'true':'false');
   });
   var detail=document.getElementById('wpOverviewQuadrantDetail');
-  if(detail)detail.innerHTML=_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,_wpCurrent.plan.year):'';
+  if(detail)detail.innerHTML=_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,_collectCurrentWeekTasks(_wpCurrent.plan)):'';
 }
 
 function openWPOverviewTask(year,month,week){
@@ -4859,20 +4876,12 @@ function _expandWPMemo(expanded){
 function _renderTimeManagementPanel(plan){
   if(!plan)return'';
   _calcWeekScore(plan);
-  var uid=getViewedUserEmp().name||(currentUser&&currentUser.name)||'';
   var year=plan.year;
-  var scores=_getAnnualScores(uid,year);
-  var _statPlanOn=0,_statPlanLate=0,_statSumOn=0,_statSumLate=0;
-  for(var _swid in scores.weeks){
-    var _sws=scores.weeks[_swid];
-    if(_sws.submittedStatus==='on_time')_statPlanOn++;
-    else if(_sws.submittedStatus==='late')_statPlanLate++;
-    if(_sws.summaryStatus==='on_time')_statSumOn++;
-    else if(_sws.summaryStatus==='late')_statSumLate++;
-  }
+  var _planSubmitText=_overviewSubmissionText(_checkSubmissionStatus(plan,'submit'));
+  var _summarySubmitText=_overviewSubmissionText(_checkSummarySubmissionStatus(plan));
   var _ytdCats=_calcYTDScoreByCategory(year);
   var _ytdNet=(_ytdCats['重要紧急']||0)+(_ytdCats['重要不急']||0)+(_ytdCats['日常紧急']||0)+(_ytdCats['日常事项']||0);
-  var _overviewTasks=_collectYearTasks(year);
+  var _overviewTasks=_collectCurrentWeekTasks(plan);
   var _memoVal=plan.memo||'';
   var _memoEditable=!!(currentUser&&currentUser.name&&plan.name===currentUser.name);
   var html='';
@@ -4881,8 +4890,8 @@ function _renderTimeManagementPanel(plan){
   html+='<div class="wp-overview-cockpit">';
   html+='<div class="wp-overview-metrics">';
   html+='<div class="wp-overview-metric wp-overview-metric--score"><small>本年度净积分</small><strong>'+(_ytdNet>=0?'+':'')+_ytdNet+'</strong></div>';
-  html+='<div class="wp-overview-metric"><small>计划提交</small><strong>按时 '+_statPlanOn+' · 延迟 '+_statPlanLate+'</strong></div>';
-  html+='<div class="wp-overview-metric"><small>小结提交</small><strong>按时 '+_statSumOn+' · 延迟 '+_statSumLate+'</strong></div>';
+  html+='<div class="wp-overview-metric"><small>计划提交</small><strong>'+_planSubmitText+'</strong></div>';
+  html+='<div class="wp-overview-metric"><small>小结提交</small><strong>'+_summarySubmitText+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>本周任务</small><strong>'+_overviewTasks.length+' 项</strong></div>';
   html+='</div>';
   html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
