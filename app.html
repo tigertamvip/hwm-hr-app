@@ -855,7 +855,7 @@ body{
   box-sizing:border-box;width:100%;height:32px;min-height:32px;flex:0 0 32px;
   background:#02314D;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   display:flex;align-items:center;justify-content:center;padding:0 12px;
-  color:#fff;font-size:14px;font-weight:400;letter-spacing:1px;white-space:nowrap;
+  color:#fff;font-size:13px;font-weight:300;letter-spacing:.6px;white-space:nowrap;
   z-index:1001;box-shadow:0 2px 12px rgba(0,0,0,.22);
 }
 .sticky-header .module-datebar{position:relative}
@@ -864,7 +864,7 @@ body{
 #hrPoliciesView .policies-topbar{top:32px}
 #hrPoliciesView .policies-layout{height:calc(100vh - 88px - 45px)}
 @media(max-width:768px){
-  .module-datebar{padding:0 6px;font-size:clamp(9px,2.8vw,12px);letter-spacing:.2px}
+  .module-datebar{padding:0 6px;font-size:clamp(9px,2.6vw,11px);font-weight:300;letter-spacing:.2px}
   #kpiView .kpi-sidebar{height:auto}
 }
 /* ★ V0.1.96: 登录页左侧内容区 */
@@ -2851,9 +2851,21 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 #wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{background:#E1E6EA!important;color:#8A98A6!important;border-color:transparent!important;box-shadow:none!important;cursor:not-allowed}
 #wpToolbar.wp-toolbar--workflow button:disabled:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled:hover{transform:none;box-shadow:none;background:#E1E6EA!important;color:#8A98A6!important}
 
-/* 六个工具菜单全视口等宽，窄屏自动换行 */
-#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:clamp(110px,12vw,150px)!important;min-width:0!important;flex:0 0 auto!important}
+/* 六列等宽等距网格：六个菜单同宽、同距，窄屏自动换行 */
+#wpToolbar.wp-toolbar--workflow{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important;align-items:center}
+#wpToolbar .wp-toolbar-group,#wpToolbar .wp-sub-select{display:contents!important}
+#wpToolbar .wp-workflow-connector,#wpToolbar .wp-toolbar-divider{display:none!important}
+#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:auto!important;min-width:0!important;flex:none!important;overflow:hidden;text-overflow:ellipsis}
 #wpToolbar .wp-custom-select .wp-custom-trigger{width:100%!important}
+@media(max-width:900px){
+  #wpToolbar.wp-toolbar--workflow{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #wpToolbar .wp-custom-select{order:3}
+  #wpToolbar .wp-btn-visibility{order:4}
+  #wpToolbar .wp-btn-primary{order:1}
+  #wpToolbar .wp-btn-summary{order:2}
+  #wpToolbar .wp-btn-export{order:5}
+  #wpToolbar .wp-btn-delete{order:6}
+}
 
 /* ─── 系统维护模块 ─── */
 .sys-main-content{padding:24px;max-width:1400px;margin:0 auto}
