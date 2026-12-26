@@ -3624,8 +3624,19 @@ function renderWPTable(plan){
   html+='<span class="wp-feedback-meta">（必填，员工填写）</span>';
   if(summaryUpdatedAt) html+='<span class="wp-feedback-reviewer">更新于：'+summaryUpdatedAt+'</span>';
   html+='</div>';
+  var summaryParts=_parseWPSummaryParts(summaryContent);
+  var summaryFields=[
+    {key:'achievements',id:'wpSummaryAchievements',label:'主要成果与收获',placeholder:'本周主要完成了哪些工作，取得了哪些成果与收获…'},
+    {key:'improvements',id:'wpSummaryImprovements',label:'存在不足与值得改进之处',placeholder:'有哪些不足，以及准备如何改进…'},
+    {key:'reflections',id:'wpSummaryReflections',label:'主要习得与感悟',placeholder:'本周有哪些新的习得、思考与感悟…'}
+  ];
   if(isEmployee){
-    html+='<textarea class="wp-feedback-textarea" id="wpWeekSummary" placeholder="请总结本周工作完成情况、主要产出、遇到的问题及下周计划..." onblur="saveWPFeedback(\'weekSummary\',this.value)">'+_h(summaryContent)+'</textarea>';
+    html+='<div class="wp-summary-grid">';
+    for(var sfi=0;sfi<summaryFields.length;sfi++){
+      var sf=summaryFields[sfi];
+      html+='<div class="wp-summary-field"><label for="'+sf.id+'">'+sf.label+'</label><textarea id="'+sf.id+'" class="wp-summary-input" placeholder="'+sf.placeholder+'" onblur="saveWPSummaryParts()">'+_h(summaryParts[sf.key]||'')+'</textarea></div>';
+    }
+    html+='</div>';
     // ★ V0.6.1.hd: 心情选择器 — 员工点击选择本周真实感受（最多2种）
     var currentMoods=[];
     if(Array.isArray(plan.moods)) currentMoods=plan.moods;
@@ -3639,7 +3650,12 @@ function renderWPTable(plan){
     }
     html+='</div>';
   }else if(summaryContent){
-    html+='<div class="wp-feedback-textarea" style="background:var(--card-alt);cursor:default">'+_h(summaryContent)+'</div>';
+    html+='<div class="wp-summary-grid">';
+    for(var sri=0;sri<summaryFields.length;sri++){
+      var sr=summaryFields[sri];
+      html+='<div class="wp-summary-field"><label>'+sr.label+'</label><div class="wp-summary-input wp-summary-readonly">'+_h(summaryParts[sr.key]||'（未填写）')+'</div></div>';
+    }
+    html+='</div>';
     // 上级看下属时显示其心情
     var moodRead=plan.mood||'';
     if(moodRead){
@@ -5274,6 +5290,39 @@ async function revokeBossEval(){
   saveWP(p.year,p.month,p.week,p);
   renderWPTable(p);
   showToast('↩️ 已撤销评价，该下属周计划恢复可编辑');
+}
+
+function _parseWPSummaryParts(text){
+  var parts={achievements:'',improvements:'',reflections:''};
+  if(!text)return parts;
+  var regex=/【(主要成果与收获|存在不足与值得改进之处|主要习得与感悟)】/g;
+  var matches=[],match;
+  while((match=regex.exec(text))!==null){matches.push({label:match[1],start:match.index,end:regex.lastIndex});}
+  if(!matches.length){parts.achievements=text;return parts;}
+  var keyByLabel={'主要成果与收获':'achievements','存在不足与值得改进之处':'improvements','主要习得与感悟':'reflections'};
+  for(var i=0;i<matches.length;i++){
+    var current=matches[i],nextStart=i+1<matches.length?matches[i+1].start:text.length;
+    parts[keyByLabel[current.label]]=text.slice(current.end,nextStart).trim();
+  }
+  return parts;
+}
+
+function _composeWPSummaryParts(parts){
+  var definitions=[['achievements','主要成果与收获'],['improvements','存在不足与值得改进之处'],['reflections','主要习得与感悟']];
+  var chunks=[];
+  for(var i=0;i<definitions.length;i++){
+    var key=definitions[i][0],label=definitions[i][1],value=(parts[key]||'').trim();
+    if(value)chunks.push('【'+label+'】\n'+value);
+  }
+  return chunks.join('\n\n');
+}
+
+function saveWPSummaryParts(){
+  saveWPFeedback('weekSummary',_composeWPSummaryParts({
+    achievements:document.getElementById('wpSummaryAchievements').value,
+    improvements:document.getElementById('wpSummaryImprovements').value,
+    reflections:document.getElementById('wpSummaryReflections').value
+  }));
 }
 
 // ========== 周计划评价反馈保存 ==========
