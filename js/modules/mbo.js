@@ -3626,17 +3626,22 @@ function renderWPTable(plan){
   html+='</div>';
   var summaryParts=_parseWPSummaryParts(summaryContent);
   var summaryFields=[
-    {key:'achievements',id:'wpSummaryAchievements',label:'主要成果与收获',placeholder:'本周主要完成了哪些工作，取得了哪些成果与收获…'},
-    {key:'improvements',id:'wpSummaryImprovements',label:'存在不足与值得改进之处',placeholder:'有哪些不足，以及准备如何改进…'},
-    {key:'reflections',id:'wpSummaryReflections',label:'主要习得与感悟',placeholder:'本周有哪些新的习得、思考与感悟…'}
+    {key:'achievements',id:'wpSummaryAchievements',label:'成果与收获：做成了什么？',placeholder:'本周主要完成了哪些工作，取得了哪些成果与收获…'},
+    {key:'improvements',id:'wpSummaryImprovements',label:'不足与改进：哪里需要精进？',placeholder:'有哪些不足，以及准备如何改进…'},
+    {key:'reflections',id:'wpSummaryReflections',label:'习得与感悟：你学到了什么？',placeholder:'本周有哪些新的习得、思考与感悟…'},
+    {key:'innovation',id:'wpSummaryInnovation',label:'创新与合理化建议：你有哪些好的创新思考及建议？',placeholder:'有哪些创新做法、流程优化或合理化建议…'}
   ];
+  var innovationOpen=_wpSummaryInnovationOpen||!!summaryParts.innovation;
   if(isEmployee){
-    html+='<div class="wp-summary-grid">';
+    html+='<div class="wp-summary-grid'+(innovationOpen?' has-innovation':'')+'">';
     for(var sfi=0;sfi<summaryFields.length;sfi++){
       var sf=summaryFields[sfi];
+      if(sf.key==='innovation')continue;
       html+='<div class="wp-summary-field"><label for="'+sf.id+'">'+sf.label+'</label><textarea id="'+sf.id+'" class="wp-summary-input" placeholder="'+sf.placeholder+'" onblur="saveWPSummaryParts()">'+_h(summaryParts[sf.key]||'')+'</textarea></div>';
     }
+    html+='<div class="wp-summary-field" id="wpInnovationField" style="display:'+(innovationOpen?'block':'none')+'"><label for="wpSummaryInnovation">创新与合理化建议：你有哪些好的创新思考及建议？</label><textarea id="wpSummaryInnovation" class="wp-summary-input" placeholder="有哪些创新做法、流程优化或合理化建议…" onblur="saveWPSummaryParts()">'+_h(summaryParts.innovation||'')+'</textarea></div>';
     html+='</div>';
+    html+='<div class="wp-summary-innovation-toggle"><button type="button" id="wpInnovationToggle" onclick="toggleWPSummaryInnovation()" aria-expanded="'+(innovationOpen?'true':'false')+'">'+(innovationOpen?'− 收起创新与合理化建议':'＋ 添加创新与合理化建议')+'</button></div>';
     // ★ V0.6.1.hd: 心情选择器 — 员工点击选择本周真实感受（最多2种）
     var currentMoods=[];
     if(Array.isArray(plan.moods)) currentMoods=plan.moods;
@@ -3653,6 +3658,7 @@ function renderWPTable(plan){
     html+='<div class="wp-summary-grid">';
     for(var sri=0;sri<summaryFields.length;sri++){
       var sr=summaryFields[sri];
+      if(sr.key==='innovation'&&!summaryParts.innovation)continue;
       html+='<div class="wp-summary-field"><label>'+sr.label+'</label><div class="wp-summary-input wp-summary-readonly">'+_h(summaryParts[sr.key]||'（未填写）')+'</div></div>';
     }
     html+='</div>';
@@ -5292,14 +5298,15 @@ async function revokeBossEval(){
   showToast('↩️ 已撤销评价，该下属周计划恢复可编辑');
 }
 
+var _wpSummaryInnovationOpen=false;
 function _parseWPSummaryParts(text){
-  var parts={achievements:'',improvements:'',reflections:''};
+  var parts={achievements:'',improvements:'',reflections:'',innovation:''};
   if(!text)return parts;
-  var regex=/【(主要成果与收获|存在不足与值得改进之处|主要习得与感悟)】/g;
+  var regex=/【(主要成果与收获|存在不足与值得改进之处|主要习得与感悟|创新与合理化建议)】/g;
   var matches=[],match;
   while((match=regex.exec(text))!==null){matches.push({label:match[1],start:match.index,end:regex.lastIndex});}
   if(!matches.length){parts.achievements=text;return parts;}
-  var keyByLabel={'主要成果与收获':'achievements','存在不足与值得改进之处':'improvements','主要习得与感悟':'reflections'};
+  var keyByLabel={'主要成果与收获':'achievements','存在不足与值得改进之处':'improvements','主要习得与感悟':'reflections','创新与合理化建议':'innovation'};
   for(var i=0;i<matches.length;i++){
     var current=matches[i],nextStart=i+1<matches.length?matches[i+1].start:text.length;
     parts[keyByLabel[current.label]]=text.slice(current.end,nextStart).trim();
@@ -5308,7 +5315,7 @@ function _parseWPSummaryParts(text){
 }
 
 function _composeWPSummaryParts(parts){
-  var definitions=[['achievements','主要成果与收获'],['improvements','存在不足与值得改进之处'],['reflections','主要习得与感悟']];
+  var definitions=[['achievements','主要成果与收获'],['improvements','存在不足与值得改进之处'],['reflections','主要习得与感悟'],['innovation','创新与合理化建议']];
   var chunks=[];
   for(var i=0;i<definitions.length;i++){
     var key=definitions[i][0],label=definitions[i][1],value=(parts[key]||'').trim();
@@ -5318,11 +5325,26 @@ function _composeWPSummaryParts(parts){
 }
 
 function saveWPSummaryParts(){
+  var innovation=document.getElementById('wpSummaryInnovation');
   saveWPFeedback('weekSummary',_composeWPSummaryParts({
     achievements:document.getElementById('wpSummaryAchievements').value,
     improvements:document.getElementById('wpSummaryImprovements').value,
-    reflections:document.getElementById('wpSummaryReflections').value
+    reflections:document.getElementById('wpSummaryReflections').value,
+    innovation:innovation?innovation.value:''
   }));
+}
+
+function toggleWPSummaryInnovation(){
+  var field=document.getElementById('wpInnovationField');
+  var grid=document.querySelector('.wp-summary-grid');
+  var button=document.getElementById('wpInnovationToggle');
+  if(!field||!grid||!button)return;
+  _wpSummaryInnovationOpen=!_wpSummaryInnovationOpen;
+  field.style.display=_wpSummaryInnovationOpen?'block':'none';
+  grid.classList.toggle('has-innovation',_wpSummaryInnovationOpen);
+  button.textContent=_wpSummaryInnovationOpen?'− 收起创新与合理化建议':'＋ 添加创新与合理化建议';
+  button.setAttribute('aria-expanded',_wpSummaryInnovationOpen?'true':'false');
+  if(_wpSummaryInnovationOpen){var input=document.getElementById('wpSummaryInnovation');if(input)input.focus();}
 }
 
 // ========== 周计划评价反馈保存 ==========
