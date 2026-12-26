@@ -2851,6 +2851,12 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 #wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{background:#E1E6EA!important;color:#8A98A6!important;border-color:transparent!important;box-shadow:none!important;cursor:not-allowed}
 #wpToolbar.wp-toolbar--workflow button:disabled:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled:hover{transform:none;box-shadow:none;background:#E1E6EA!important;color:#8A98A6!important}
 
+/* 桌面端六个工具菜单等宽，窄屏继续自适应 */
+@media(min-width:901px){
+  #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:150px!important;min-width:150px!important;flex:0 0 150px!important}
+  #wpToolbar .wp-custom-select .wp-custom-trigger{width:100%!important}
+}
+
 /* ─── 系统维护模块 ─── */
 .sys-main-content{padding:24px;max-width:1400px;margin:0 auto}
 .sys-toolbar{display:flex;align-items:center;margin-bottom:20px;gap:8px}

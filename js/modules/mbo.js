@@ -1205,7 +1205,7 @@ function _getWPSubSelectMarkup(){
   return '<div class="wp-sub-select" id="wpSubSelect" style="display:none">'+
     '<div class="wp-custom-select" id="wpSubCustom">'+
       '<div class="wp-custom-trigger" id="wpSubTrigger" onclick="toggleWPSubDropdown()">'+
-        '<span id="wpSubTriggerText">审阅下属目标计划</span>'+
+        '<span id="wpSubTriggerText">审阅下属周计划</span>'+
         '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'+
       '</div>'+
       '<div class="wp-custom-dropdown" id="wpSubDropdown" style="display:none"></div>'+
@@ -1285,7 +1285,7 @@ function renderWPSubSelect(){
       triggerText.textContent=_wpViewingShared;
       _wpSubData.selected=_wpViewingShared;
     }else{
-      triggerText.textContent='审阅下属目标计划';triggerText.style.color='';
+      triggerText.textContent='审阅下属周计划';triggerText.style.color='';
       _wpSubData.selected='';
     }
   }
@@ -1349,7 +1349,7 @@ function switchToMyWP(){
   _wpSubData.selected='';
   _wpCurrent.mergedTasks=null;
   var triggerText=document.getElementById('wpSubTriggerText');
-  if(triggerText){triggerText.textContent='审阅下属目标计划';triggerText.style.color='';}
+  if(triggerText){triggerText.textContent='审阅下属周计划';triggerText.style.color='';}
   var sharedTriggerText=document.getElementById('wpSharedTriggerText');
   if(sharedTriggerText)sharedTriggerText.textContent='📖 查看授权我阅览其周计划的同事';
   // ★ V0.6.1dg: 清理合并视图的残留 DOM
@@ -1449,7 +1449,7 @@ function selectWPSubOption(val,name,rel){
   _wpSubData.selected=val;
   var triggerText=document.getElementById('wpSubTriggerText');
   if(triggerText){
-    if(!val){triggerText.textContent='审阅下属目标计划';triggerText.style.color='';}
+    if(!val){triggerText.textContent='审阅下属周计划';triggerText.style.color='';}
     else{triggerText.textContent=name||val;triggerText.style.color='';}
   }
   // ★ V0.6.1j: 根据 rel 分流到直属、间接或共享处理
