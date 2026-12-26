@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hm" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-12-18 -->
+<meta name="version" content="V0.7.1hn" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-12-50 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2008,7 +2008,7 @@ body{
 
 .wp-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;margin-bottom:4px;border-bottom:1px solid var(--border);flex-shrink:0}
 /* ★ V0.6.1.j90: 工具栏按钮精致化 — 统一圆角/间距/层次 */
-.wp-toolbar button{box-sizing:border-box;min-width:138px;height:38px;padding:0 14px;border:1px solid transparent;border-radius:4px;background:transparent;color:#374151;font-size:12px;cursor:pointer;transition:all .18s cubic-bezier(.4,0,.2,1);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;line-height:1.2;box-shadow:0 1px 2px rgba(15,44,75,.04)}
+.wp-toolbar button{box-sizing:border-box;min-width:138px;height:38px;padding:0 14px;border:1px solid transparent;border-radius:4px;background:transparent;color:#374151;font-size:12px;cursor:pointer;transition:background-color .18s cubic-bezier(.4,0,.2,1),border-color .18s cubic-bezier(.4,0,.2,1),color .18s cubic-bezier(.4,0,.2,1),box-shadow .18s cubic-bezier(.4,0,.2,1),transform .18s cubic-bezier(.4,0,.2,1);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;line-height:1.2;box-shadow:0 1px 2px rgba(15,44,75,.04)}
 .wp-toolbar button:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(15,44,75,.1)}
 .wp-toolbar button:active{transform:translateY(0) scale(.97);box-shadow:0 1px 2px rgba(15,44,75,.06)}
 /* 主操作：实心绿 — 提交周行动项 */
@@ -2037,7 +2037,7 @@ body{
 .wp-toolbar button.wp-btn-accent:hover{background:#E8F4FE;border-color:#1B6EC4;color:#003472;box-shadow:0 4px 10px rgba(27,110,196,.18)}
 .wp-toolbar button.wp-btn-accent:active{background:#D0E8FD}
 /* ★ V0.6.1z: Toggle 已提交可撤回状态 */
-.wp-toolbar button.wp-btn-toggle-submitted{background:#fff;color:#3B7DB4;border:1px solid #3B7DB4;font-weight:600;padding:8px 18px;border-radius:4px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s}
+.wp-toolbar button.wp-btn-toggle-submitted{background:#fff;color:#3B7DB4;border:1px solid #3B7DB4;font-weight:600;padding:8px 18px;border-radius:4px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s}
 .wp-toolbar button.wp-btn-toggle-submitted:hover{background:#E8F4FE;border-color:#2A6A9A;color:#2A6A9A;box-shadow:0 2px 8px rgba(59,125,180,.15)}
 /* ★ V0.6.1aa: Toggle 已提交但锁定（上级已评价/需先撤小结） */
 .wp-toolbar button.wp-btn-toggle-locked{background:#F1F5F9;color:#94A3B8;border:1px solid #CBD5E1;cursor:not-allowed;font-weight:500}
@@ -2494,17 +2494,30 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 }
 .wp-toolbar button{
   min-width:0;height:36px;padding:0 14px;border-radius:4px;
-  font-size:12px;font-weight:500;letter-spacing:.1px;box-shadow:none;
+  border-color:#D4E0E9;background:#F6F9FB;color:#405D74;
+  font-size:12px;font-weight:600;letter-spacing:.1px;
+  box-shadow:0 1px 2px rgba(26,55,82,.05);
 }
-.wp-toolbar button:hover{transform:none;box-shadow:none}
-.wp-toolbar button.wp-btn-primary{background:#356F9F;border-color:#356F9F;box-shadow:none}
-.wp-toolbar button.wp-btn-primary:hover{background:#2B5F89;border-color:#2B5F89;box-shadow:none}
-.wp-toolbar button.wp-btn-summary{background:#F0F5F9;color:#356F9F;border-color:#DCE7F0}
-.wp-toolbar button.wp-btn-summary:hover{background:#E6F0F7;color:#285C84;border-color:#C8DBE9;box-shadow:none}
-.wp-toolbar button.wp-btn-delete{background:transparent;color:#B76A70;border-color:transparent}
-.wp-toolbar button.wp-btn-delete:hover{background:#FBF3F3;color:#A34E55;border-color:transparent;box-shadow:none}
-.wp-toolbar button.wp-btn-export{color:#718295}
-.wp-toolbar-divider{height:20px;margin:0 4px 0 auto;background:#E5EBF0}
+.wp-toolbar button:hover{transform:none;background:#EDF3F7;border-color:#B9CCDB;color:#294F6C;box-shadow:0 3px 8px rgba(26,55,82,.09)}
+.wp-toolbar button:focus-visible{outline:2px solid #739DBE;outline-offset:2px}
+.wp-toolbar button.wp-btn-primary{background:#2F648F;border-color:#2F648F;color:#FFF;box-shadow:0 3px 8px rgba(47,100,143,.2)}
+.wp-toolbar button.wp-btn-primary:hover{background:#285476;border-color:#285476;color:#FFF;box-shadow:0 4px 10px rgba(47,100,143,.26)}
+.wp-toolbar button.wp-btn-primary:active{background:#234964;border-color:#234964}
+.wp-toolbar button.wp-btn-summary{background:#E8F1F7;color:#2C6089;border-color:#B9CFDF}
+.wp-toolbar button.wp-btn-summary:hover{background:#DDEAF3;color:#244F70;border-color:#97B7CD;box-shadow:0 3px 8px rgba(44,96,137,.12)}
+.wp-toolbar button.wp-btn-summary:active{background:#D2E2ED}
+.wp-toolbar button.wp-btn-export{background:#F2F6F9;color:#506C82;border-color:#D3DFE8}
+.wp-toolbar button.wp-btn-export:hover{background:#E7EFF5;color:#315774;border-color:#B6C9D8;box-shadow:0 3px 8px rgba(38,68,92,.09)}
+.wp-toolbar button.wp-btn-export:active{background:#DCE7EE}
+.wp-toolbar button.wp-btn-delete{background:#FBF4F4;color:#A6535B;border-color:#E9D2D4}
+.wp-toolbar button.wp-btn-delete:hover{background:#F7E8E9;color:#913F48;border-color:#DDB9BD;box-shadow:0 3px 8px rgba(143,64,73,.1)}
+.wp-toolbar button.wp-btn-delete:active{background:#F1DCDD}
+.wp-toolbar button.wp-btn-accent{background:#F2F7FA;color:#2D6088;border-color:#B7CDDC}
+.wp-toolbar button.wp-btn-accent:hover{background:#E5EFF5;color:#234E6E;border-color:#91AEC3;box-shadow:0 3px 8px rgba(45,96,136,.12)}
+.wp-toolbar button.wp-btn-accent:active{background:#D9E6EF}
+.wp-toolbar button.wp-btn-delete.wp-btn-disabled{background:#F5F6F7;color:#A6AEB4;border-color:#E2E6E9;box-shadow:none}
+.wp-toolbar button.wp-btn-delete.wp-btn-disabled:hover{background:#F0F2F3;color:#969FA6;border-color:#D9DEE2;box-shadow:none}
+.wp-toolbar-divider{height:20px;margin:0 4px 0 auto;background:#DFE7ED}
 .wp-overview{margin:0 0 20px;border:0;background:transparent;border-radius:0}
 .wp-overview-toggle{padding:0 0 14px;gap:10px;color:#17324D}
 .wp-overview-title{font-size:15px;font-weight:600;letter-spacing:.2px}
@@ -8316,7 +8329,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hm"></script>
+<script src="js/modules/mbo.js?v=71hn"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>

@@ -3392,24 +3392,12 @@ function renderWPTable(plan){
   // 填写参考默认收纳，避免规则与统计信息抢占任务首屏。
   html+=_renderTimeManagementPanel(plan);
 
-  // 任务表合计行仍需使用这些统计值；不再渲染独立状态摘要栏。
-  var hasPlan=0,hasActual=0,overdue=0;
-  var todayStr=_getTodayStr();
-  for(var i=0;i<plan.tasks.length;i++){
-    var summaryTask=plan.tasks[i]||{};
-    var plannedDate=summaryTask.plannedDate||'';
-    if(plannedDate){
-      hasPlan++;
-      if(plannedDate<todayStr&&summaryTask.status!=='✓完成'&&summaryTask.status!=='按时完成')overdue++;
-    }
-    if(summaryTask.actualDate)hasActual++;
-  }
+  // 合计行仅显示积分合计，沿用原任务积分净额。
   var _taskTotal=0;
   if(plan._taskScores){
     for(var tsi=0;tsi<plan._taskScores.length;tsi++)_taskTotal+=plan._taskScores[tsi]||0;
   }
-  var taskScoreDisplay='';
-  if(_taskTotal!==0||plan.bossEvaluated)taskScoreDisplay=(_taskTotal>0?'+':'')+_taskTotal;
+  var taskScoreDisplay=(_taskTotal>0?'+':'')+_taskTotal;
 
   // ★ V0.6.1cd: 表头双击排序 — 临时替换plan.tasks为排序副本
   var _wpOrigTasks=null;
@@ -3555,16 +3543,16 @@ function renderWPTable(plan){
   html+=_blankAddHtml;
 
   html+='<tr class="wp-total-row">';
-  html+='<td colspan="3" style="text-align:right;padding-right:12px;background:#f6f8fc">📊 本周合计</td>';
+  html+='<td colspan="3" style="background:#f6f8fc"></td>'; // 序号+状态+任务项
   html+='<td style="background:#f6f8fc"></td>'; // 优先级
   html+='<td style="background:#f6f8fc"></td>'; // 启动日
-  html+='<td class="wp-total-num">'+hasPlan+' 项排期</td>'; // 交付日
+  html+='<td style="background:#f6f8fc"></td>'; // 交付日
   html+='<td style="background:#f6f8fc"></td>'; // 作业日
-  html+='<td class="wp-total-num">'+hasActual+' 项完成</td>'; // 实际完成日
-  html+='<td style="text-align:center;background:#f6f8fc;font-weight:600;font-size:12px;color:#2A476A">'+(taskScoreDisplay||'')+'</td>'; // 积分
-  html+='<td colspan="2" style="text-align:right;padding-right:12px;background:#f6f8fc">逾期任务</td>'; // 协同人+协同状态
-  html+='<td class="wp-total-num" style="color:'+(overdue>0?'var(--danger)':'var(--success)')+'">'+overdue+' 项</td>'; // 所需支持
-  html+='<td colspan="1" style="background:#f6f8fc"></td>'; // 上级阅评
+  html+='<td class="wp-total-score-label" style="text-align:right;padding-right:10px;background:#f6f8fc;color:#2A476A">积分合计</td>'; // 实际完成日
+  html+='<td class="wp-total-score-value" style="text-align:center;background:#f6f8fc;font-weight:600;font-size:12px;color:#2A476A">'+taskScoreDisplay+'</td>'; // 积分
+  html+='<td colspan="2" style="background:#f6f8fc"></td>'; // 协同人+协同状态
+  html+='<td style="background:#f6f8fc"></td>'; // 所需支持
+  html+='<td style="background:#f6f8fc"></td>'; // 上级阅评
   html+='</tr>';
   html+='</tbody></table></div></div></div>';
 
