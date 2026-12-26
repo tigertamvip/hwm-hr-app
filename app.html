@@ -1992,11 +1992,11 @@ body{
 .wp-table-x-scroll::-webkit-scrollbar-thumb{background:#D6DEE8;border-radius:999px}
 .wp-table-x-scroll::-webkit-scrollbar-thumb:hover{background:#B7C6D6}
 /* 周计划表头吸顶：纵向浏览时在模块页眉下持续显示，横向位置与原表同步。 */
-.wp-sticky-table-header{position:fixed;z-index:40;display:none;overflow-x:auto;overflow-y:hidden;background:#E8EAED;border-top:1px solid var(--border);border-bottom:2px solid #C5C9CE;box-shadow:0 3px 8px rgba(15,44,75,.12);pointer-events:none;scrollbar-width:none;-ms-overflow-style:none}
+.wp-sticky-table-header{position:fixed;z-index:40;display:none;overflow-x:auto;overflow-y:hidden;background:#F3F6F8;border-top:0;border-bottom:1px solid #DFE6EB;box-shadow:0 2px 6px rgba(15,44,75,.06);pointer-events:none;scrollbar-width:none;-ms-overflow-style:none}
 .wp-sticky-table-header::-webkit-scrollbar{display:none}
 .wp-sticky-table-header.is-visible{display:block}
-.wp-sticky-table-header .wp-table-wrap{min-width:0;border:0;background:#E8EAED}
-.wp-sticky-table-header .wp-table{margin:0;background:#E8EAED}
+.wp-sticky-table-header .wp-table-wrap{min-width:0;border:0;background:#F3F6F8}
+.wp-sticky-table-header .wp-table{margin:0;background:#F3F6F8}
 .wp-sticky-table-header .wp-table th{top:0;box-sizing:border-box}
 .wp-sticky-table-header .wp-table th:nth-child(-n+6){z-index:46}
 /* 各宽度均允许吸顶表头显示，窄屏与桌面使用同一滚动同步机制。 */
@@ -2008,12 +2008,12 @@ body{
 /* ★ V0.6.1dl: 合并视图导出按钮 — 垂直对齐 Save & Back 按钮中心线 */
 .wp-toolbar.merged-urgent .wp-btn-export{align-self:flex-start;margin-top:-8px}
 /* ★ V0.6.1dm: 合并视图冻结列扩展 — 解决标题行色块断裂问题 */
-.wp-table.merged-urgent thead th:nth-child(1){position:sticky;left:0;z-index:6;background:#E8EAED;border-left:1px solid var(--border);min-width:56px}
-.wp-table.merged-urgent thead th:nth-child(2){position:sticky;left:56px;z-index:6;min-width:70px;background:#E8EAED}
-.wp-table.merged-urgent thead th:nth-child(3){position:sticky;left:126px;z-index:6;min-width:180px;background:#E8EAED}
-.wp-table.merged-urgent thead th:nth-child(4){position:sticky;left:306px;z-index:6;min-width:80px;background:#E8EAED}
-.wp-table.merged-urgent thead th:nth-child(5){position:sticky;left:386px;z-index:6;min-width:80px;background:#E8EAED}
-.wp-table.merged-urgent thead th:nth-child(6){position:sticky;left:466px;z-index:6;min-width:80px;background:#E8EAED}
+.wp-table.merged-urgent thead th:nth-child(1){position:sticky;left:0;z-index:6;background:#F3F6F8;border-left:1px solid var(--border);min-width:56px}
+.wp-table.merged-urgent thead th:nth-child(2){position:sticky;left:56px;z-index:6;min-width:70px;background:#F3F6F8}
+.wp-table.merged-urgent thead th:nth-child(3){position:sticky;left:126px;z-index:6;min-width:180px;background:#F3F6F8}
+.wp-table.merged-urgent thead th:nth-child(4){position:sticky;left:306px;z-index:6;min-width:80px;background:#F3F6F8}
+.wp-table.merged-urgent thead th:nth-child(5){position:sticky;left:386px;z-index:6;min-width:80px;background:#F3F6F8}
+.wp-table.merged-urgent thead th:nth-child(6){position:sticky;left:466px;z-index:6;min-width:80px;background:#F3F6F8}
 /* 合并视图数据行同步 */
 .wp-table.merged-urgent tbody td:nth-child(1){position:sticky;left:0;z-index:2;background:#f6f8fc;border-left:1px solid var(--border);min-width:56px}
 .wp-table.merged-urgent tbody td:nth-child(2){position:sticky;left:56px;z-index:2;background:#f6f8fc;min-width:70px}
@@ -2093,11 +2093,11 @@ body{
 .wp-main-table{min-width:1320px}
 /* ★ V0.7.1ez: table-layout 改 fixed — colgroup 宽度变为等比比例，任何屏宽下列宽自适应填满（修复 Safari/大屏下表格定格不伸展）；前6列冻结偏移由 JS 实测同步（wpFrozenColStyle） */
 .wp-table tbody tr{min-height:38px}
-.wp-table th{background:#E8EAED;color:#1F2937;font-weight:600;padding:8px 6px;border-top:1px solid var(--border);border-bottom:2px solid #C5C9CE;white-space:nowrap;position:sticky;top:0;z-index:5;font-size:11px;text-align:center;line-height:1;letter-spacing:0.3px}
+.wp-table th{background:#F3F6F8;color:#526573;font-weight:500;padding:10px 6px;border-top:0;border-bottom:1px solid #DFE6EB;white-space:nowrap;position:sticky;top:0;z-index:5;font-size:11px;text-align:center;line-height:1.2;letter-spacing:.2px}
 .wp-table th.col-fixed{background:#d5d8db}
 /* 冻结列表头高于冻结列内容(z-index:2) */
-.wp-table thead th:nth-child(-n+5){background:#E8EAED;z-index:6}
-.wp-table thead th:nth-child(6){background:#E8EAED;z-index:6}
+.wp-table thead th:nth-child(-n+5){background:#F3F6F8;z-index:6}
+.wp-table thead th:nth-child(6){background:#F3F6F8;z-index:6}
 .wp-table td{padding:6px 6px;border-bottom:1px solid #E2E4E7;vertical-align:middle;text-align:center;color:#0F2C4B;min-height:36px;height:36px;background:#f6f8fc}
 .wp-table td.editable{cursor:pointer;transition:background .15s;position:relative}
 .wp-table td.editable:hover{background:#EAF3FC}
@@ -2142,7 +2142,7 @@ body{
 .wp-table td:nth-child(-n+6){background:#f6f8fc}
 /* ★ V0.6.1cz: 所有列统一浅黄，无边框/阴影，无列间竖线 */
 .wp-table td:nth-child(n+7){background:#f6f8fc}
-.wp-table th:nth-child(n+7){background:#E8EAED}
+.wp-table th:nth-child(n+7){background:#F3F6F8}
 .wp-table td.col-remaining{text-align:center;font-size:12px;min-width:80px}
 /* ★ V0.6.1cr: 合计行和标题行也冻结前3列 */
 .wp-table .wp-total-row td:nth-child(1){position:sticky;left:0;z-index:2;background:#f6f8fc}
