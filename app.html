@@ -8624,7 +8624,7 @@ window.toggleSoonNav=toggleSoonNav;
 <style>
 /* HWM 统一轻量专注弹窗：背景虚化、清晰卡片、单一主动作 */
 ._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal{background:rgba(2,19,33,.32)!important;backdrop-filter:blur(4px) saturate(.88)!important;-webkit-backdrop-filter:blur(4px) saturate(.88)!important}
-.modal,._confirm-card,.wp-eval-card,.ds-rating-modal-card,.import-panel,#pm-form-modal>div{background:#FFF!important;border:1px solid #E5ECF2!important;border-radius:6px!important;box-shadow:0 18px 48px rgba(2,49,77,.16)!important;overflow:hidden!important;max-height:88vh!important}
+.modal,._confirm-card,.wp-eval-card,.ds-rating-modal-card,.import-panel,#pm-form-modal>div{background:rgba(255,255,255,.9)!important;backdrop-filter:blur(14px) saturate(1.15)!important;-webkit-backdrop-filter:blur(14px) saturate(1.15)!important;border:1px solid #E5ECF2!important;border-radius:6px!important;box-shadow:0 18px 48px rgba(2,49,77,.16)!important;overflow:hidden!important;max-height:88vh!important}
 .modal-overlay>.modal{max-width:min(92vw,560px)!important}
 #modalOverlay .modal,#sysSubPanel .modal{max-width:min(92vw,760px)!important}
 #sysUserModal .modal,#newsViewModal .modal{max-width:min(92vw,720px)!important}
@@ -8632,23 +8632,23 @@ window.toggleSoonNav=toggleSoonNav;
 .ds-rating-modal-card{max-width:min(92vw,720px)!important}
 .import-panel{max-width:min(92vw,640px)!important}
 #pm-form-modal>div{max-width:min(92vw,576px)!important}
-._confirm-card{width:420px;background:#FFF!important;backdrop-filter:none!important}
+._confirm-card{width:420px;background:rgba(255,255,255,.9)!important}
 .modal-handle{display:none!important}
 .hwm-dialog-card{animation:hwmDialogIn .16s ease-out}
 @keyframes hwmDialogIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-.modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:26px 22px 12px!important;border:0!important;background:#FFF!important;min-height:0!important}
-.hwm-dialog-head::before{content:attr(data-eyebrow);display:block;position:absolute;top:12px;left:22px;color:#7B93A4;font-size:10px;letter-spacing:.35px;line-height:1.2}
+.modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:44px 22px 12px!important;border:0!important;background:transparent!important;min-height:0!important}
+.hwm-dialog-head::before{content:attr(data-eyebrow);display:block;position:absolute;top:30px;left:22px;color:#7B93A4;font-size:10px;letter-spacing:.35px;line-height:1.2}
 .modal-header h2,.modal-header h3,.wp-eval-header h3,.ds-rating-modal-head h3,.import-header h3,._confirm-title h2{margin:0!important;padding-top:8px;color:#17324D!important;font-size:15px!important;font-weight:500!important;line-height:1.45!important}
 ._confirm-title{position:relative}
 ._confirm-title h2{flex:1}
 .modal-close,.wp-eval-close,.ds-rating-modal-close,.import-close,.hwm-dialog-close{display:inline-flex;align-items:center;justify-content:center;width:28px!important;height:28px!important;flex:0 0 28px;padding:0!important;border:0!important;border-radius:4px!important;background:transparent!important;color:#8A98A6!important;font-size:18px!important;font-weight:400!important;line-height:1!important;cursor:pointer}
 .modal-close:hover,.wp-eval-close:hover,.ds-rating-modal-close:hover,.import-close:hover,.hwm-dialog-close:hover{background:#F0F5F8!important;color:#405D74!important;box-shadow:none!important;transform:none!important}
-.modal-body,.wp-eval-body{padding:10px 22px 18px!important;background:#FFF!important;color:#526577!important;font-size:13px!important;line-height:1.75!important;overflow-y:auto!important}
-.ds-rating-detail-list{padding:8px 22px 18px!important;background:#FFF!important}
-.import-body{padding:10px 22px 18px!important;background:#FFF!important;color:#526577!important;font-size:13px!important;line-height:1.75!important}
+.modal-body,.wp-eval-body{padding:10px 22px 18px!important;background:transparent!important;color:#526577!important;font-size:13px!important;line-height:1.75!important;overflow-y:auto!important}
+.ds-rating-detail-list{padding:8px 22px 18px!important;background:transparent!important}
+.import-body{padding:10px 22px 18px!important;background:transparent!important;color:#526577!important;font-size:13px!important;line-height:1.75!important}
 .hwm-dialog-card input[type="text"],.hwm-dialog-card input[type="password"],.hwm-dialog-card input[type="email"],.hwm-dialog-card input[type="number"],.hwm-dialog-card input[type="date"],.hwm-dialog-card textarea,.hwm-dialog-card select,.hwm-dialog-card .form-input,.hwm-dialog-card .news-input,.hwm-dialog-card .news-textarea,.hwm-dialog-card .pwd-input{border:1px solid #D7E2EA!important;border-radius:4px!important;background:#FAFCFD!important;color:#2C465C!important;font-size:13px!important;outline:none!important;box-shadow:none!important}
 .hwm-dialog-card input:focus,.hwm-dialog-card textarea:focus,.hwm-dialog-card select:focus{border-color:#7FA6C2!important;box-shadow:0 0 0 3px rgba(47,100,143,.08)!important;background:#FFF!important}
-.hwm-dialog-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;margin:0!important;padding:0 22px 18px!important;border:0!important;background:#FFF!important}
+.hwm-dialog-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px!important;margin:0!important;padding:0 22px 18px!important;border:0!important;background:transparent!important}
 .hwm-dialog-footer .hwm-dialog-primary{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;flex:1 0 100%!important;order:-1!important;min-width:0!important;min-height:40px!important;padding:9px 16px!important;border:0!important;border-radius:4px!important;background:#2F648F!important;color:#FFF!important;font-size:13px!important;font-weight:500!important;line-height:1.2!important;box-shadow:none!important;cursor:pointer}
 .hwm-dialog-footer .hwm-dialog-primary:hover{background:#285476!important;box-shadow:none!important;transform:none!important}
 .hwm-dialog-footer .hwm-dialog-primary.hwm-dialog-danger{background:#A6535B!important;color:#FFF!important}
@@ -8663,11 +8663,11 @@ window.toggleSoonNav=toggleSoonNav;
 .hwm-dialog-card .news-modal-footer{padding:0 22px 18px!important}
 .hwm-dialog-card .btn-primary{background:#2F648F!important;border-color:#2F648F!important}
 .hwm-dialog-card .btn{border-radius:4px!important}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal{background:rgba(2,19,33,.46)!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal{background:rgba(2,19,33,.46)!important}.modal,._confirm-card,.wp-eval-card,.ds-rating-modal-card,.import-panel,#pm-form-modal>div{background:rgba(255,255,255,.96)!important}}
 @media(max-width:640px){
   .modal-overlay>.modal,#modalOverlay .modal,#sysUserModal .modal,#sysSubPanel .modal,#newsViewModal .modal,.ds-rating-modal-card,.import-panel,#pm-form-modal>div{max-width:92vw!important;max-height:88dvh!important;border-radius:6px!important}
-  .modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{padding:22px 16px 10px!important}
-  .hwm-dialog-head::before{top:10px;left:16px}
+  .modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{padding:34px 16px 10px!important}
+  .hwm-dialog-head::before{top:22px;left:16px}
   .modal-body,.wp-eval-body,.ds-rating-detail-list,.import-body{padding:8px 16px 16px!important}
   .hwm-dialog-footer{padding:0 16px 16px!important}
 }
