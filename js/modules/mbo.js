@@ -2921,18 +2921,32 @@ async function _collabRespond(btn){
   }catch(e){showToast('协同状态同步失败，请重试');console.warn('[Collab V0.6.4] 响应失败:',e.message);}
   finally{btn.disabled=false;_loadCollabRequests();}
 }
-function _renderSupportersCell(plan,taskIndex,rawSupporters){
+function _getTaskSupportersForDisplay(plan,taskIndex,rawSupporters){
   var fieldKey='tasks.'+taskIndex+'.supporters', displayVal=rawSupporters;
   if(plan._revisions&&plan._revisions[fieldKey]&&plan._revisions[fieldKey].value)displayVal=plan._revisions[fieldKey].value;
   displayVal=_cleanPlaceholderText(displayVal);
-  if(!displayVal)return '<span style="color:#C0C0C0;font-style:italic;pointer-events:none;user-select:none">协同人</span>';
-  var supporters=_parseSupporters(displayVal), weekId=_collabWeekId(plan.year,plan.month,plan.week), ownerUid=_getWPPlanOwnerUid(plan), task=plan.tasks&&plan.tasks[taskIndex], taskId=task&&task.task_id;
-  var html='<div style="display:flex;flex-direction:column;gap:2px;width:100%;min-width:0">';
+  return displayVal?_parseSupporters(displayVal):[];
+}
+function _renderSupportersCell(plan,taskIndex,rawSupporters){
+  var supporters=_getTaskSupportersForDisplay(plan,taskIndex,rawSupporters);
+  if(!supporters.length)return '<span style="color:#C0C0C0;font-style:italic;pointer-events:none;user-select:none">协同人</span>';
+  var html='<div class="wp-supporter-list">';
   for(var i=0;i<supporters.length;i++){
-    var s=supporters[i], st=taskId?_collabStatusFor(ownerUid,weekId,taskId,s.uid):'pending';
-    var color=st==='accepted'?'#16a34a':st==='rejected'?'#dc2626':'#9ca3af';
+    var s=supporters[i];
+    html+='<div class="wp-supporter-row" data-supporter-index="'+i+'" data-supporter-uid="'+_h(s.uid)+'" title="'+_h(s.name)+'">'+_h(s.name)+'</div>';
+  }
+  return html+'</div>';
+}
+function _renderCollabStatusCell(plan,taskIndex,rawSupporters){
+  var supporters=_getTaskSupportersForDisplay(plan,taskIndex,rawSupporters);
+  if(!supporters.length)return '<span class="wp-collab-status-empty">—</span>';
+  var weekId=_collabWeekId(plan.year,plan.month,plan.week), ownerUid=_getWPPlanOwnerUid(plan), task=plan.tasks&&plan.tasks[taskIndex], taskId=task&&task.task_id;
+  var html='<div class="wp-collab-status-list">';
+  for(var i=0;i<supporters.length;i++){
+    var s=supporters[i], rawStatus=taskId?_collabStatusFor(ownerUid,weekId,taskId,s.uid):'pending';
+    var st=rawStatus==='accepted'||rawStatus==='rejected'?rawStatus:'pending';
     var text=st==='accepted'?'已接受':st==='rejected'?'已拒绝':'待响应';
-    html+='<div style="display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0" title="'+_h(s.name)+' '+text+'"><span style="font-weight:500;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0">'+_h(s.name)+'</span><span style="font-size:9px;padding:1px 5px;border-radius:4px;background:'+color+';color:#fff;font-weight:600;line-height:1.4;white-space:nowrap;flex-shrink:0">'+text+'</span></div>';
+    html+='<div class="wp-collab-status-row" data-supporter-index="'+i+'" data-supporter-uid="'+_h(s.uid)+'"><span class="wp-collab-status-badge wp-collab-status--'+st+'" data-status="'+st+'" title="'+_h(s.name)+' '+text+'">'+text+'</span></div>';
   }
   return html+'</div>';
 }
@@ -3403,7 +3417,7 @@ function renderWPTable(plan){
     else newTasks.push(j);
   }
 
-  html+='<div class="wp-table-x-scroll"><div class="wp-table-area"><div class="wp-table-wrap"><table class="wp-table wp-main-table"><colgroup><col style="width:56px"><col style="width:180px"><col style="width:80px"><col style="width:115px"><col style="width:115px"><col style="width:80px"><col style="width:115px"><col style="width:90px"><col style="width:48px"><col style="width:110px"><col style="width:90px"><col style="width:150px"></colgroup><thead><tr>';
+  html+='<div class="wp-table-x-scroll"><div class="wp-table-area"><div class="wp-table-wrap"><table class="wp-table wp-main-table"><colgroup><col style="width:56px"><col style="width:180px"><col style="width:80px"><col style="width:115px"><col style="width:115px"><col style="width:80px"><col style="width:115px"><col style="width:90px"><col style="width:48px"><col style="width:110px"><col style="width:90px"><col style="width:90px"><col style="width:150px"></colgroup><thead><tr>';
   var _sPri='',_sSd='',_sPd='',_sRd='',_sAd='',_sSt='';
   if(_wpSort && _wpSort.col && _wpSort.dir){
     var _arr=_wpSort.dir==='asc'?' ↑':' ↓';
@@ -3417,14 +3431,14 @@ function renderWPTable(plan){
   html+='<th class="col-hours wp-sortable" ondblclick="toggleWPSort(\'actualDate\')" title="双击排序" style="cursor:pointer">实际完成日'+_sAd+'</th>';
   // ★ V0.7.1eo: "用时(工作日)"列已删除（Tiger 2026-09-02 指令）
   html+='<th class="col-status wp-sortable" ondblclick="toggleWPSort(\'status\')" title="双击排序" style="cursor:pointer">状态'+_sSt+'</th>';
-  html+='<th class="col-score">积分</th><th class="col-supporters">协同人 \| 状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级阅评</th>';
+  html+='<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级阅评</th>';
   html+='</tr></thead><tbody>';
 
   var seq=0;
 
   // 上周转入区块
   if(carriedTasks.length>0){
-    html+='<tr class="wp-section-header" style="background:#E8F4FE"><td colspan="12" style="padding:6px 12px;font-size:12px;font-weight:600;color:#3B7DB4;border-bottom:2px solid #B7D6F0"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>上周转入（'+carriedTasks.length+'项）</td></tr>';
+    html+='<tr class="wp-section-header" style="background:#E8F4FE"><td colspan="13" style="padding:6px 12px;font-size:12px;font-weight:600;color:#3B7DB4;border-bottom:2px solid #B7D6F0"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>上周转入（'+carriedTasks.length+'项）</td></tr>';
     for(var ci=0;ci<carriedTasks.length;ci++){
       var jj=carriedTasks[ci]; seq++;
       var tt=plan.tasks[jj];
@@ -3453,6 +3467,7 @@ function renderWPTable(plan){
       html+='<td class="'+edCls+' col-status" data-field="tasks.'+jj+'.status" data-type="select" data-opts="'+WP_STATUS_OPTIONS.join(',')+'"'+edClick+'>'+(tt.status?_renderStatusDot(tt.status):'<span style="color:#C0C0C0;font-style:italic;pointer-events:none;user-select:none">选择</span>')+'</td>';
       html+=_renderTaskScoreCell(plan,jj);
       html+='<td class="'+edCls+' col-supporters" data-field="tasks.'+jj+'.supporters" data-type="text"'+edClick+'>'+_renderSupportersCell(plan,jj,tt.supporters)+'</td>';
+      html+='<td class="col-collab-status">'+_renderCollabStatusCell(plan,jj,tt.supporters)+'</td>';
       // ★ V0.7.1ew: "问题与挑战"列已删除（Tiger 2026-09-02 指令；problems 数据保留，Excel 导出不变）
       // ★ V0.7.1bz: 问题类型 + 需上级介入 列已删除
       // ★ j83: 清洗 col-remarks 脏数据
@@ -3469,7 +3484,7 @@ function renderWPTable(plan){
   // 本周新增区块（标题行总是渲染）
   // ★ V0.7.1cq: 计算 afterIdx — 在最后一行 carriedTask 后插入；若没 carriedTask 则插入到开头（-1）
   var _addAfterIdx=carriedTasks.length>0?carriedTasks[carriedTasks.length-1]:-1;
-  html+='<tr class="wp-section-header" style="background:#F0F9FF"><td colspan="12" style="padding:6px 12px;font-size:12px;font-weight:600;color:#3B7DB4;border-bottom:2px solid #BAE6FD"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#3B7DB4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M12 5v14M5 12h14"/></svg>本周新增（'+newTasks.length+'项）</td></tr>';
+  html+='<tr class="wp-section-header" style="background:#F0F9FF"><td colspan="13" style="padding:6px 12px;font-size:12px;font-weight:600;color:#3B7DB4;border-bottom:2px solid #BAE6FD"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#3B7DB4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M12 5v14M5 12h14"/></svg>本周新增（'+newTasks.length+'项）</td></tr>';
   for(var ni=0;ni<newTasks.length;ni++){
     var j=newTasks[ni]; seq++;
     var t=plan.tasks[j];
@@ -3501,6 +3516,7 @@ function renderWPTable(plan){
     html+='<td class="editable col-status" data-field="tasks.'+j+'.status" data-type="select" data-opts="'+WP_STATUS_OPTIONS.join(',')+'" onclick="startEditCell(this)">'+(t.status?_renderStatusDot(t.status):'<span style="color:#C0C0C0;font-style:italic;pointer-events:none;user-select:none">选择</span>')+'</td>';
     html+=_renderTaskScoreCell(plan,j);
     html+='<td class="editable col-supporters" data-field="tasks.'+j+'.supporters" data-type="text" onclick="startEditCell(this)">'+_renderSupportersCell(plan,j,t.supporters)+'</td>';
+    html+='<td class="col-collab-status">'+_renderCollabStatusCell(plan,j,t.supporters)+'</td>';
     // ★ V0.7.1ew: "问题与挑战"列已删除（数据保留，Excel 导出不变）
     // ★ V0.7.1bz: 问题类型 + 需上级介入 列已删除
     // ★ V0.3.36: 备注说明(员工自填，新列)
@@ -3527,6 +3543,7 @@ function renderWPTable(plan){
   _blankAddHtml+='<td class="col-status" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>选择</td>';
   _blankAddHtml+='<td style="text-align:center;color:#9CA3AF">—</td>';
   _blankAddHtml+='<td class="col-supporters" style="color:#C0C0C0;cursor:pointer" '+_blankRowClick+'>协同人</td>';
+  _blankAddHtml+='<td class="col-collab-status" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>—</td>';
   _blankAddHtml+='<td class="col-remarks" style="color:#C0C0C0;cursor:pointer" '+_blankRowClick+'>所需支持</td>';
   _blankAddHtml+='<td class="col-boss" style="color:#C0C0C0;cursor:pointer" '+_blankRowClick+'>上级建议</td>';
   _blankAddHtml+='</tr>';
@@ -3540,9 +3557,9 @@ function renderWPTable(plan){
   html+='<td class="wp-total-num">'+hasActual+' 项完成</td>'; // 实际完成日期
   html+='<td style="text-align:center;background:#f6f8fc"></td>'; // 状态
   html+='<td style="text-align:center;background:#f6f8fc;font-weight:600;font-size:12px;color:#2A476A">'+(taskScoreDisplay||'')+'</td>'; // 积分
-  html+='<td colspan="1" style="text-align:right;padding-right:12px;background:#f6f8fc">逾期任务</td>'; // 协同（★ V0.7.1ew: 问题列已删，colspan 2→1）
+  html+='<td colspan="2" style="text-align:right;padding-right:12px;background:#f6f8fc">逾期任务</td>'; // 协同人+协同状态
   html+='<td class="wp-total-num" style="color:'+(overdue>0?'var(--danger)':'var(--success)')+'">'+overdue+' 项</td>'; // 问题类型
-  html+='<td colspan="1" style="background:#f6f8fc"></td>'; // 备注+上级评价（★ V0.7.1fa: 12列对齐）
+  html+='<td colspan="1" style="background:#f6f8fc"></td>'; // 上级阅评
   html+='</tr>';
   html+='</tbody></table></div></div></div>';
 
@@ -3936,6 +3953,7 @@ function startEditCell(cell){
       function createChipFromInput(inputEl,forcedVal){
         var v=(forcedVal!==undefined?forcedVal:inputEl.value).trim();
         if(!v)return;
+        if(editor.querySelectorAll('.supporter-chip').length>=2){showToast('最多只能设定 2 名协同人');inputEl.value='';return;}
         var chip2=document.createElement('span');
         chip2.className='supporter-chip';
         chip2.style.cssText='display:inline-flex;align-items:center;background:#E8F0FE;color:#1B6EC4;font-size:11px;font-weight:500;padding:2px 6px;border-radius:4px;gap:4px;white-space:nowrap';

@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hi" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-10-51 -->
+<meta name="version" content="V0.7.1hj" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-11-07 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2076,6 +2076,7 @@ body{
 
 .wp-table-wrap{width:100%;background:#f6f8fc;border-radius:0;border:none;border-right:1px solid var(--border)}
 .wp-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;min-width:1200px;table-layout:fixed;background:#f6f8fc}
+.wp-main-table{min-width:1320px}
 /* ★ V0.7.1ez: table-layout 改 fixed — colgroup 宽度变为等比比例，任何屏宽下列宽自适应填满（修复 Safari/大屏下表格定格不伸展）；前6列冻结偏移由 JS 实测同步（wpFrozenColStyle） */
 .wp-table tbody tr{min-height:38px}
 .wp-table th{background:#E8EAED;color:#1F2937;font-weight:600;padding:8px 6px;border-top:1px solid var(--border);border-bottom:2px solid #C5C9CE;white-space:nowrap;position:sticky;top:0;z-index:5;font-size:11px;text-align:center;line-height:1;letter-spacing:0.3px}
@@ -2147,6 +2148,16 @@ body{
 .wp-table td.col-needboss{min-width:56px}
 .wp-table td.col-score{min-width:48px}
 .wp-table td.col-supporters{min-width:110px;max-width:120px;text-align:left}
+.wp-table td.col-collab-status{min-width:90px;max-width:100px;text-align:center}
+.wp-supporter-list,.wp-collab-status-list{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+.wp-supporter-row,.wp-collab-status-row{display:flex;align-items:center;height:20px;min-width:0;box-sizing:border-box}
+.wp-supporter-row{font-weight:500;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-collab-status-row{justify-content:center}
+.wp-collab-status-badge{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:1px 5px;border-radius:4px;color:#fff;font-size:9px;font-weight:600;line-height:1.4;white-space:nowrap}
+.wp-collab-status--accepted{background:#16a34a}
+.wp-collab-status--rejected{background:#dc2626}
+.wp-collab-status--pending{background:#9ca3af}
+.wp-collab-status-empty{color:#C0C0C0;font-style:italic;pointer-events:none;user-select:none}
 .wp-table td.col-boss{background:#f6f8fc;text-align:left;border-left:2px solid #FFBB1C;min-width:150px;border-right:none;overflow:visible;white-space:normal;word-wrap:break-word;word-break:break-word}
 .wp-table th.col-boss{overflow:visible;white-space:normal;min-width:150px}
 .wp-table td.col-remarks{min-width:150px;text-align:left;word-break:break-all;white-space:normal;overflow-wrap:break-word}
@@ -8322,7 +8333,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hi"></script>
+<script src="js/modules/mbo.js?v=71hj"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
