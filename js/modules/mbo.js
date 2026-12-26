@@ -3266,7 +3266,12 @@ function renderWPTable(plan){
   var html='';
   html+='<div class="wp-page-scroll">';
 
-  html+='<div class="wp-info-bar"><div class="wp-user-context"><span class="wp-info-eyebrow">当前员工</span><strong>'+_h(plan.name)+'</strong><span class="wp-user-meta">'+_h(plan.dept)+' · '+_h(plan.position)+'</span></div><span class="wp-week-pill">'+weekLabel+'</span>';
+  var viewingOtherPlan=_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember;
+  if(viewingOtherPlan){
+    html+='<div class="wp-info-bar"><div class="wp-user-context"><span class="wp-info-eyebrow">计划所属员工</span><strong>'+_h(plan.name)+'</strong><span class="wp-user-meta">'+_h(plan.dept)+' · '+_h(plan.position)+'</span></div><span class="wp-week-pill">'+weekLabel+'</span>';
+  }else{
+    html+='<div class="wp-info-bar wp-info-bar--week-only"><span class="wp-week-pill">'+weekLabel+'</span>';
+  }
   if(_wpViewingSubordinate)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看直属下属周计划）</span>';
   else if(_wpViewingDeptMember)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看更多下属周计划）</span>';
   if(plan.frozen && plan.frozenBy && plan.frozenBy !== myName && !_wpViewingShared && !_wpViewingSubordinate && !_wpViewingDeptMember){
