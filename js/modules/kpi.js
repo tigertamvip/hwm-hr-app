@@ -457,14 +457,18 @@ function getKPISubordinateEmployee(){
 function openKPIBossEval(){
   var emp=getKPISubordinateEmployee();
   if(!_kpiViewingSubordinate){_showAlert('请先选择下属');return;}
-  var comment=prompt('请输入对「'+emp.name+'」的 KPI 评价意见：',(_kpiCurrentData&&_kpiCurrentData.bossComment)||'');
-  if(comment===null)return;
-  if(!_kpiCurrentData)_kpiCurrentData={};
-  _kpiCurrentData.bossComment=comment;
-  _kpiCurrentData.bossEvaluated=true;
-  _kpiCurrentData.bossEvalBy=currentUser?currentUser.name:'上级';
-  _kpiCurrentData.bossEvalAt=new Date().toISOString();
-  renderKPI();
+  var current=(_kpiCurrentData&&_kpiCurrentData.bossComment)||'';
+  var html='<label for="kpiBossComment" style="display:block;margin-bottom:6px;font-size:12px;color:#526577">对「'+_h(emp.name)+'」的 KPI 评价意见</label><textarea id="kpiBossComment" style="width:100%;min-height:96px;padding:10px 12px">'+_h(current)+'</textarea>';
+  showFormModal(html,'KPI评价 / Review','保存 / Save','取消 / Cancel',function(close){
+    var comment=document.getElementById('kpiBossComment').value;
+    if(!_kpiCurrentData)_kpiCurrentData={};
+    _kpiCurrentData.bossComment=comment;
+    _kpiCurrentData.bossEvaluated=true;
+    _kpiCurrentData.bossEvalBy=currentUser?currentUser.name:'上级';
+    _kpiCurrentData.bossEvalAt=new Date().toISOString();
+    renderKPI();
+    close();
+  });
 }
 
 function viewKPIBossEval(){
