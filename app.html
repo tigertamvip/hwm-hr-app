@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hn" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-12-50 -->
+<meta name="version" content="V0.7.1ho" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-14-10 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -3774,7 +3774,7 @@ function togglePortalTips(){
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="lib/supabase.min.js"></script>
-<script src="config.js?v=j64"></script>
+<script src="config.js?v=71ho"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="stheiti-font.js?v=2" defer onerror="console.warn('stheiti-font load failed')"></script>
@@ -3845,10 +3845,12 @@ if(typeof pdfjsLib!=='undefined')pdfjsLib.GlobalWorkerOptions.workerSrc='https:/
 // ===== Supabase 初始化（配置来自 config.js） =====
 // ★ V0.7.1gp: 防御式初始化——库加载失败/CDN 被墙时绝不能让整个脚本块崩掉
 // （此前 createClient 抛错会中断后续所有初始化：USERS 未定义 → 点登录按钮毫无反应）
+// 先保留库命名空间，避免同名客户端实例覆盖 window.supabase。
+var supabaseJs=window.supabase;
 var supabase=null;
 try{
-  if(window.supabase&&typeof window.supabase.createClient==='function'){
-    supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  if(supabaseJs&&typeof supabaseJs.createClient==='function'){
+    supabase=supabaseJs.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   }else{
     console.warn('[HWM] supabase-js 未加载：云端不可用，自动走本地缓存+用户快照登录');
   }
@@ -3986,6 +3988,10 @@ var _DEFAULT_USERS={
 
 // USERS 从 localStorage 加载，回退到默认值
 // ★ V0.6.1eg: 如果 localStorage 用户数 > 100（疑似异常），先清空让程序从云端重新拉取
+var _usersSnapshotCache=null; // {fetched_at,users} | null
+var _usersSnapshotPromise=null;
+var _USERS_CLOUD_TIMEOUT_MS=4000;
+var _USERS_SNAPSHOT_TIMEOUT_MS=5000;
 var USERS=loadUserSettings();
 
 // ★ V0.7.1fy: 一次性迁移（带闸门）——清理 V0.7.1dm 时期误传播的 newsEditor=true
@@ -4058,7 +4064,7 @@ var USERS=loadUserSettings();
 
 // ===== 每次加载无条件强制清理旧代号影子用户 =====
 // 删除规则：uid 是纯英文/数字/下划线 + 且存在同名的中文 uid → 删掉旧的
-function forceCleanShadowUsers(){
+function forceCleanShadowUsers(localOnly){
   try{
     var toDelete=[];
     var nameToKey={};
@@ -4111,7 +4117,8 @@ function forceCleanShadowUsers(){
     for(var i=0;i<toDelete.length;i++){if(!seen[toDelete[i]]){seen[toDelete[i]]=true;unique.push(toDelete[i]);}}
     console.log('[forceClean] 删除 '+unique.length+' 个旧uid:',unique);
     for(var i=0;i<unique.length;i++)delete USERS[unique[i]];
-    saveUserSettings();
+    if(localOnly===true)_storeUsersDirectoryLocal();
+    else saveUserSettings();
     console.log('[forceClean] 清理完成');
   }catch(e){
     console.warn('[forceClean] 失败:',e);
@@ -4214,31 +4221,62 @@ function loadUserSettings(){
 
 // ★ V0.7.1gn: 离线用户目录快照兜底（国内封锁 *.supabase.co 期间）
 // 快照由 GitHub Actions 每 15 分钟从云端拉取并提交到仓库，经 GitHub Pages 同源分发（国内可达）
-var _usersSnapshotCache=null; // {fetched_at,users} | 'loading' | null
-function _fetchUsersSnapshot(){
-  return new Promise(function(resolve){
-    if(_usersSnapshotCache&&_usersSnapshotCache!=='loading')return resolve(_usersSnapshotCache);
-    fetch('users-snapshot.json?t='+Date.now()).then(function(r){
-      if(!r.ok)throw new Error('snapshot http '+r.status);
-      return r.json();
-    }).then(function(j){
-      _usersSnapshotCache=(j&&j.users)?j:null;
-      resolve(_usersSnapshotCache);
-    }).catch(function(e){
-      console.warn('[users] 快照拉取失败',e.message);
-      resolve(null);
+function _withUsersNetworkTimeout(promise,label,timeoutMs){
+  return new Promise(function(resolve,reject){
+    var settled=false;
+    var timer=setTimeout(function(){
+      if(settled)return;
+      settled=true;
+      reject(new Error(label||'users-network-timeout'));
+    },timeoutMs||_USERS_CLOUD_TIMEOUT_MS);
+    Promise.resolve(promise).then(function(value){
+      if(settled)return;
+      settled=true;clearTimeout(timer);resolve(value);
+    },function(error){
+      if(settled)return;
+      settled=true;clearTimeout(timer);reject(error);
     });
   });
+}
+function _fetchUsersSnapshot(){
+  if(_usersSnapshotCache)return Promise.resolve(_usersSnapshotCache);
+  if(_usersSnapshotPromise)return _usersSnapshotPromise;
+  _usersSnapshotPromise=_withUsersNetworkTimeout(
+    fetch('users-snapshot.json?t='+Date.now()),
+    'users-snapshot-timeout',
+    _USERS_SNAPSHOT_TIMEOUT_MS
+  ).then(function(r){
+    if(!r.ok)throw new Error('snapshot http '+r.status);
+    return r.json();
+  }).then(function(j){
+    _usersSnapshotCache=(j&&j.users)?j:null;
+    return _usersSnapshotCache;
+  }).catch(function(e){
+    console.warn('[users] 快照拉取失败',e.message);
+    return null;
+  }).finally(function(){
+    _usersSnapshotPromise=null;
+  });
+  return _usersSnapshotPromise;
+}
+// 目录恢复只写浏览器本地，不触发全量用户云端 upsert。
+function _storeUsersDirectoryLocal(){
+  try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));}catch(e){}
 }
 
 // 用户数据云端同步：拉取
 // ★ V0.6.1.hs: 本地为空时从云端拉取作为主数据源（不再回退到 _DEFAULT_USERS）
 function syncUsersFromCloud(){
+  var snapshotPromise=_fetchUsersSnapshot();
   (async function(){
     try{
+      if(!supabase)throw new Error('supabase-not-loaded');
       // ★ V0.7.1fv: limit 200→1000（云端已 231 用户，超出部分永不回同步——谭晨航权限丢失根因）
-      var resp=await supabase.from(SUPABASE_USERS_TABLE).select('uid,user_data,updated_at').limit(1000);
-      if(resp.error){console.warn('HWM: Users cloud sync failed',resp.error.message);return;}
+      var resp=await _withUsersNetworkTimeout(
+        supabase.from(SUPABASE_USERS_TABLE).select('uid,user_data,updated_at').limit(1000),
+        'users-cloud-sync-timeout'
+      );
+      if(resp.error)throw new Error(resp.error.message);
       if(!resp.data||resp.data.length===0)return;
       var localSaved=localStorage.getItem('HWM_USER_SETTINGS');
       if(localSaved){
@@ -4273,9 +4311,9 @@ function syncUsersFromCloud(){
             USERS[cr.uid]._cloudUpdated=cr.updated_at||'';
           }
         }
-        // 以云端数据为主，写回 localStorage
-        saveUserSettings();
-        forceCleanShadowUsers();
+        // 目录恢复只写本地，避免把刚拉取的全量账号再次逐条 upsert。
+        _storeUsersDirectoryLocal();
+        forceCleanShadowUsers(true);
         // 刷新系统维护表格（如果已打开）
         if(typeof sysRenderUserTable==='function')setTimeout(sysRenderUserTable,500);
       }
@@ -4283,15 +4321,15 @@ function syncUsersFromCloud(){
       console.warn('HWM: Users cloud sync error (non-critical)',e.message);
       // ★ V0.7.1gn: 云端不可达（网络封锁）→ 本地为空时用同源快照恢复用户目录
       if(!localStorage.getItem('HWM_USER_SETTINGS')){
-        _fetchUsersSnapshot().then(function(snap){
+        snapshotPromise.then(function(snap){
           if(!snap)return;
           var n=0;
           for(var uid in snap.users){
             if(snap.users[uid]&&snap.users[uid].name){USERS[uid]=snap.users[uid];n++;}
           }
           if(n>0){
-            saveUserSettings();
-            forceCleanShadowUsers();
+            _storeUsersDirectoryLocal();
+            forceCleanShadowUsers(true);
             console.log('[users] 已从离线快照恢复 '+n+' 个用户（快照时间 '+snap.fetched_at+'）');
             if(typeof sysRenderUserTable==='function')setTimeout(sysRenderUserTable,500);
           }
@@ -4471,10 +4509,14 @@ function verifyLogin(){
     // ③ 默认也没有 → 从 Supabase 实时查询（跨设备登录场景，管理员新增的用户）
     err.style.color='var(--primary)';
     err.textContent='正在验证...';
+    var snapshotPromise=_fetchUsersSnapshot();
     (async function(){
       try{
         if(!supabase)throw new Error('supabase-not-loaded'); // ★ V0.7.1gp: 库不可用时直接走快照，不做无谓云端请求
-        var resp=await supabase.from(SUPABASE_USERS_TABLE).select('uid,user_data').eq('uid',username).limit(1);
+        var resp=await _withUsersNetworkTimeout(
+          supabase.from(SUPABASE_USERS_TABLE).select('uid,user_data').eq('uid',username).limit(1),
+          'users-cloud-login-timeout'
+        );
         if(resp.error)throw new Error(resp.error.message); // ★ 云端报错（含网络失败）不能误报成"密码错误"，转快照兜底
         if(resp.data&&resp.data.length>0){
           var cloudUser=resp.data[0].user_data;
@@ -4488,7 +4530,7 @@ function verifyLogin(){
       }catch(e){
         console.warn('HWM: Cloud login lookup failed',e);
         // ★ V0.7.1gn: 云端不可达 → 尝试同源离线快照验证（国内网络封锁期间兜底）
-        _fetchUsersSnapshot().then(function(snap){
+        snapshotPromise.then(function(snap){
           var su=snap&&snap.users?snap.users[username]:null;
           if(su&&su.name){
             USERS[username]=su;
@@ -8329,7 +8371,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hn"></script>
+<script src="js/modules/mbo.js?v=71ho"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>

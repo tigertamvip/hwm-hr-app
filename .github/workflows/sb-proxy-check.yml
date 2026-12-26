@@ -9,13 +9,18 @@ jobs:
     steps:
       - name: Probe proxy deployment and custom domain
         run: |
-          echo "=== 1. 函数本体（vercel.app 直连，期望返回 Supabase 'No API key' JSON）==="
-          curl -s --max-time 30 -w "\n[HTTP:%{http_code}]\n" "https://hwm-sb-proxy.vercel.app/api/rest/v1/" || echo CURL_FAIL_1
+          echo "=== 1. 函数本体（vercel.app 直连，仅记录 HTTP 状态）==="
+          curl -sS --max-time 30 -o /tmp/hwm-proxy-direct.out \
+            -w "[HTTP:%{http_code}]\n" \
+            "https://hwm-sb-proxy.vercel.app/api/rest/v1/" || echo "WARN: direct deployment probe unavailable"
           echo
-          echo "=== 2. 自定义域名 sb.tiger-buddy.com（期望返回用户 JSON）==="
-          curl -s --max-time 30 -w "\n[HTTP:%{http_code}]\n" "https://sb.tiger-buddy.com/api/rest/v1/hwm_users?select=username&limit=1" \
+          echo "=== 2. 自定义域名 sb.tiger-buddy.com（必须返回 JSON 数组）==="
+          curl -sfS --max-time 30 -o /tmp/hwm-proxy-custom.json \
+            -w "[HTTP:%{http_code}]\n" \
+            "https://sb.tiger-buddy.com/api/rest/v1/hwm_users?select=uid&limit=0" \
             -H "apikey: sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx" \
-            -H "Authorization: Bearer sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx" || echo CURL_FAIL_2
+            -H "Authorization: Bearer sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx"
+          python3 -c "import json; data=json.load(open('/tmp/hwm-proxy-custom.json')); assert isinstance(data,list), 'proxy response is not a JSON array'; print('custom domain proxy: OK; no employee records requested or printed')"
           echo
           echo "=== 3. DNS 解析 ==="
           dig +short hwm-sb-proxy.vercel.app A

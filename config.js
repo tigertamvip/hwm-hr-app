@@ -53,10 +53,15 @@ window.APP_CONFIG = {
 // 每个新客户需注册独立 Supabase 项目，替换以下地址和 Key
 var SUPABASE_URL = 'https://xgysfujnhwgevmojzkbf.supabase.co';
 // ★ 2026-10-13 国内网络封锁 *.supabase.co（TLS 重置）：
-// 登录/用户目录已由 users-snapshot.json 离线快照兜底（GitHub Actions 每 15 分钟更新）。
-// /sb 边缘代理仅当域名切回 EdgeOne 后才会生效（GitHub Pages 无函数能力，勿在此启用）。
-if (typeof location !== 'undefined' && /(^|\.)edgeone\.(app|site|cool)$/.test(location.hostname)) {
-  SUPABASE_URL = location.origin + '/sb';
+// 登录/用户目录已由 users-snapshot.json 离线快照兜底。
+// 2026-12-26：Vercel 独立代理已恢复；当前 GitHub Pages 与正式域名统一走 /api。
+// EdgeOne 使用同源 /sb；未来正式域名切入 EdgeOne 前需同步调整此映射，避免通道分叉。
+if (typeof location !== 'undefined') {
+  if (location.hostname === 'hwm.tiger-buddy.com' || /(^|\.)github\.io$/.test(location.hostname)) {
+    SUPABASE_URL = 'https://sb.tiger-buddy.com/api';
+  } else if (/(^|\.)edgeone\.(app|site|cool|dev)$/.test(location.hostname)) {
+    SUPABASE_URL = location.origin + '/sb';
+  }
 }
 var SUPABASE_ANON_KEY = 'sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx';
 
