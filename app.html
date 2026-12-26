@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hd" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-09-41 -->
+<meta name="version" content="V0.7.1he" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-09-57 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2464,7 +2464,7 @@ table.collab-table tbody tr:hover{background:#fffdf5}
   flex-wrap:wrap;gap:8px 14px;padding:10px 2px 12px;margin-top:0;
   color:#6B7C8F;font-size:12px;
 }
-.wp-info-bar--week-only{justify-content:flex-end}
+/* 本人周计划不再单独显示周次信息行。 */
 .wp-user-context{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;min-width:0}
 .wp-info-eyebrow{color:#8A98A8;font-size:11px;letter-spacing:.4px}
 .wp-info-bar .wp-user-context strong{margin:0;color:#17324D;font-size:16px;font-weight:600;letter-spacing:.2px}
@@ -2643,6 +2643,15 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-btn-myplan{padding:8px 16px 8px 14px;margin-left:0;border:1px solid rgba(255,255,255,.25);border-radius:4px;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .15s cubic-bezier(.23,1,.32,1),box-shadow .15s ease,background-color .15s ease,border-color .15s ease;width:160px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .wp-btn-myplan:hover{background:rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.4);color:#fff;transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.2)}
 
+/* 下属审阅入口与周计划工具栏共用浅色视觉体系。 */
+#wpToolbar .wp-sub-select{margin-left:0;padding-left:0;gap:8px;flex:0 0 auto;flex-wrap:nowrap;min-width:0;color:#2A476A}
+#wpToolbar .wp-sub-select>.wp-custom-select{flex:0 0 210px;min-width:180px;max-width:230px}
+#wpToolbar .wp-custom-trigger{width:100%;height:36px;box-sizing:border-box;padding:0 12px;border:1px solid #DCE7F0;background:#F0F5F9;color:#356F9F;font-size:12px;font-weight:500;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#wpToolbar .wp-custom-trigger:hover{background:#E6F0F7;border-color:#C8DBE9;color:#285C84;box-shadow:none}
+#wpToolbar #wpSubTriggerText{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#wpToolbar .wp-btn-visibility,#wpToolbar .wp-btn-myplan{width:auto;height:36px;box-sizing:border-box;padding:0 14px;border:1px solid #DCE7F0;border-radius:4px;background:#FFF;color:#526B82;font-size:12px;font-weight:500;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#wpToolbar .wp-btn-visibility:hover,#wpToolbar .wp-btn-myplan:hover{background:#F0F5F9;border-color:#C8DBE9;color:#285C84;transform:none;box-shadow:none}
+
 @media(max-width:768px){
   .wp-layout{flex-direction:column}
   .wp-sidebar{width:100%;min-width:0;height:auto;max-height:160px;flex-shrink:0}
@@ -2653,6 +2662,12 @@ table.collab-table tbody tr:hover{background:#fffdf5}
   .wp-table{font-size:10px}
   .wp-table th{font-size:10px;padding:5px 3px}
   .wp-table td{padding:4px 3px}
+}
+@media(max-width:700px){
+  #wpToolbar .wp-sub-select{flex:1 1 100%;width:100%;flex-wrap:wrap}
+  #wpToolbar .wp-sub-select>.wp-custom-select{flex:1 1 100%;max-width:none;min-width:0}
+  #wpToolbar .wp-custom-trigger{height:36px;padding:0 12px;font-size:12px}
+  #wpToolbar .wp-sub-select>.wp-btn-visibility,#wpToolbar .wp-sub-select>.wp-btn-myplan{flex:1 1 calc(50% - 8px);width:auto;height:36px;padding:0 10px;font-size:12px}
 }
 
 /* ─── 系统维护模块 ─── */
@@ -3285,17 +3300,7 @@ function togglePortalTips(){
         <span style="display:inline-flex;align-items:center" data-page-node-id="lZpPPjMhiOnFhBvEyHNILw"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="ciMnqLeOanqSbhDyil4HDQ"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" data-page-node-id="r1H6FzEpW70br4ynTWCLV9"/><path d="M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2" data-page-node-id="jwIvQ1J5qxEUOlEBjEPJHD"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" data-page-node-id="PFY65bvrDT0PcK6nS88EUN"/><line x1="9" y1="11" x2="15" y2="11" data-page-node-id="XutkzjZnXuU3qbGt6qlrlM"/><line x1="9" y1="15" x2="13" y2="15" data-page-node-id="eDzoPOiYr5YbyZKZjAfxBc"/></svg></span><span data-page-node-id="evSGKbftFimvCGy3DoAKUy">Weekly To-Do</span>
       </div>
       <div class="wp-topbar-user" id="wpUserInfo" data-page-node-id="6AugVYGB3MkmeqPlAdMaDT"></div>
-      <div class="wp-sub-select" id="wpSubSelect" style="display:none" data-page-node-id="FekW20bJLuKBqqh1UzvsYt">
-        <div class="wp-custom-select" id="wpSubCustom" data-page-node-id="rCxCbUfBhiKKlpkZHy0bzq">
-          <div class="wp-custom-trigger" id="wpSubTrigger" onclick="toggleWPSubDropdown()" data-page-node-id="AFqzMTXfaQP1lXD15hShUx">
-            <span id="wpSubTriggerText" data-page-node-id="5x0At0IuDJCwFgAtDl2MMO">审阅团队周行动项</span>
-            <span style="font-size:10px;margin-left:4px;color:rgba(255,255,255,.75)" data-page-node-id="9wUPgEbCljBxTLeBGUEnXh">▼</span>
-          </div>
-          <div class="wp-custom-dropdown" id="wpSubDropdown" style="display:none" data-page-node-id="fr6TkWYiHBlHR9PpIBxYpD"></div>
-        </div>
-        <button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周行动项可见性" data-page-node-id="OBSGj6NSx7GScoWMbKwZBJ">分享我的周行动项 <span style="font-size:10px;color:rgba(255,255,255,.75)" data-page-node-id="YZzWzx45ozxOGeAEpKQgwZ">▼</span></button>
-        <button class="wp-btn-myplan" id="wpBtnMyPlan" onclick="switchToMyWP()" title="返回我的周行动项" data-page-node-id="y0scs1UOszZGUCNz4THVRY">返回我的周行动项</button>
-      </div>
+      <!-- 下属审阅入口随周计划工具栏渲染。 -->
     </div>
     <div style="display:flex;gap:8px;align-items:center" data-page-node-id="hvA2bZwft3CcyYBZzDLcQ3">
       <button class="wp-back-btn" onclick="saveWPAndGoHome()" data-page-node-id="4reNtmyYLKdT4oxQcXZH7X"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px" data-page-node-id="xSeFkeKMDOfZgVCUaNhY92"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" data-page-node-id="qgr6CbMDbLPqSLCgxR71Dq"/><polyline points="17 21 17 13 7 13 7 21" data-page-node-id="DxYtKrYY0g95u5SyIfQgcz"/><polyline points="7 3 7 8 15 8" data-page-node-id="WEeRrLl0ASZhQ7aSnbOoaN"/></svg>保存并返回首页</button>
@@ -8309,7 +8314,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hd"></script>
+<script src="js/modules/mbo.js?v=71he"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>

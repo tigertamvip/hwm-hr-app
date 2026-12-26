@@ -1201,6 +1201,20 @@ function getAllIndirectSubordinates(uid){
   }
   return indirect;
 }
+function _getWPSubSelectMarkup(){
+  return '<div class="wp-sub-select" id="wpSubSelect" style="display:none">'+
+    '<div class="wp-custom-select" id="wpSubCustom">'+
+      '<div class="wp-custom-trigger" id="wpSubTrigger" onclick="toggleWPSubDropdown()">'+
+        '<span id="wpSubTriggerText">审阅下属目标计划</span>'+
+        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'+
+      '</div>'+
+      '<div class="wp-custom-dropdown" id="wpSubDropdown" style="display:none"></div>'+
+    '</div>'+
+    '<button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周行动项可见性">分享我的周行动项</button>'+
+    '<button class="wp-btn-myplan" id="wpBtnMyPlan" onclick="switchToMyWP()" title="回到我的计划" style="display:none">回到我的计划</button>'+
+  '</div>';
+}
+
 function renderWPSubSelect(){
   if(!currentUser||!currentUser._uid)return;
   var div=document.getElementById('wpSubSelect');
@@ -1235,7 +1249,7 @@ function renderWPSubSelect(){
   }
 
   div.style.display='flex';
-  div.style.marginLeft='auto';
+  div.style.marginLeft='0';
 
   // ★ V0.5.80: 合并下属数据（直属+间接）到同一数据源
   _wpSubData.options=[];
@@ -1268,7 +1282,7 @@ function renderWPSubSelect(){
       triggerText.textContent=_wpViewingShared;
       _wpSubData.selected=_wpViewingShared;
     }else{
-      triggerText.textContent='审阅团队周行动项';triggerText.style.color='';
+      triggerText.textContent='审阅下属目标计划';triggerText.style.color='';
       _wpSubData.selected='';
     }
   }
@@ -1325,9 +1339,10 @@ function renderWPSubSelect(){
     dd.innerHTML=ddHtml;
   }
 
-  // 「Return to My Plan」按钮：有下属时始终显示
+  // 仅在查看他人计划或合并视图时显示返回入口。
   var myBtn=document.getElementById('wpBtnMyPlan');
-  if(myBtn)myBtn.style.display='inline-block';
+  var viewingOtherPlan=_wpViewingSubordinate||_wpViewingDeptMember||_wpViewingShared||_wpViewingMergedUrgent;
+  if(myBtn)myBtn.style.display=viewingOtherPlan?'inline-flex':'none';
 }
 
 function switchToMyWP(){
@@ -1341,7 +1356,7 @@ function switchToMyWP(){
   _wpSubData.selected='';
   _wpCurrent.mergedTasks=null;
   var triggerText=document.getElementById('wpSubTriggerText');
-  if(triggerText){triggerText.textContent='审阅团队周行动项';triggerText.style.color='';}
+  if(triggerText){triggerText.textContent='审阅下属目标计划';triggerText.style.color='';}
   var sharedTriggerText=document.getElementById('wpSharedTriggerText');
   if(sharedTriggerText)sharedTriggerText.textContent='📖 查看授权我阅览其周计划的同事';
   // ★ V0.6.1dg: 清理合并视图的残留 DOM
@@ -1441,7 +1456,7 @@ function selectWPSubOption(val,name,rel){
   _wpSubData.selected=val;
   var triggerText=document.getElementById('wpSubTriggerText');
   if(triggerText){
-    if(!val){triggerText.textContent='审阅团队周行动项';triggerText.style.color='';}
+    if(!val){triggerText.textContent='审阅下属目标计划';triggerText.style.color='';}
     else{triggerText.textContent=name||val;triggerText.style.color='';}
   }
   // ★ V0.6.1j: 根据 rel 分流到直属、间接或共享处理
@@ -3269,21 +3284,14 @@ function renderWPTable(plan){
   var viewingOtherPlan=_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember;
   if(viewingOtherPlan){
     html+='<div class="wp-info-bar"><div class="wp-user-context"><span class="wp-info-eyebrow">计划所属员工</span><strong>'+_h(plan.name)+'</strong><span class="wp-user-meta">'+_h(plan.dept)+' · '+_h(plan.position)+'</span></div><span class="wp-week-pill">'+weekLabel+'</span>';
-  }else{
-    html+='<div class="wp-info-bar wp-info-bar--week-only"><span class="wp-week-pill">'+weekLabel+'</span>';
+    if(_wpViewingSubordinate)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看直属下属周计划）</span>';
+    else if(_wpViewingDeptMember)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看更多下属周计划）</span>';
+    if(plan.bossEvaluated)html+='<span style="color:#059669;margin-left:8px">✓ 上级已评价</span>';
+    html+='</div>';
   }
-  if(_wpViewingSubordinate)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看直属下属周计划）</span>';
-  else if(_wpViewingDeptMember)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看更多下属周计划）</span>';
-  if(plan.frozen && plan.frozenBy && plan.frozenBy !== myName && !_wpViewingShared && !_wpViewingSubordinate && !_wpViewingDeptMember){
-    html+='<span style="color:#3B7DB4;font-weight:600;margin-left:8px">🔐 上级锁定（蓝线单元不可修改）</span>';
-    if(plan.frozenBy)/* removed by attribution */;
-  }
-  // ★ V0.6.1cf: 修订模式红色文字机制已取消，上级修改下属内容后不再变红
-
-  if(plan.bossEvaluated)html+='<span style="color:#059669;margin-left:8px">✓ 上级已评价</span>';
-  html+='</div>';
 
   html+='<div class="wp-toolbar" id="wpToolbar" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:4px;border-bottom:1px solid var(--border)">';
+  html+=_getWPSubSelectMarkup();
   if(_wpViewingShared){
     // ★ V0.5.79b: 只读模式 — 被授权查看他人周计划
     html+='<span style="color:#3B7DB4;font-weight:600">📖 只读模式 — 您正在查看 '+esc(_wpViewingShared)+' 分享的周计划</span>';
@@ -3658,6 +3666,7 @@ function renderWPTable(plan){
   if(_wpOrigTasks)plan.tasks=_wpOrigTasks;
 
   content.insertAdjacentHTML('beforeend',html);
+  renderWPSubSelect();
 
   // V0.6.3a: 编辑单元格会重绘周计划表。连续两帧锁定滚动位置，避免旧容器移除后浏览器
   // 滚动锚点与 smooth scroll 介入，造成页面上下跳动或横向回弹。
