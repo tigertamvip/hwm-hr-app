@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
 <meta name="version" content="V0.7.1hb" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-09-17 -->
+<!-- cache-bust: 2026-12-26-09-18 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -4401,7 +4401,7 @@ var currentUser=null;
     if(!uid&&u){for(var uk in USERS){if(USERS.hasOwnProperty(uk)&&USERS[uk].name===u){uid=uk;try{sessionStorage.setItem(AUTH_UID_KEY,uid);}catch(e){}break;}}}
     // 从 USERS 对象获取完整用户信息（含 dept/position）
     var uobj = USERS[uid] || {};
-    currentUser={_uid:uid,name:uobj.name||u,role:r||uobj.role||'',centerKeyword:c,dept:uobj.dept||dept,position:uobj.position||''};
+    currentUser={_uid:uid,name:uobj.name||u,role:r||uobj.role||'',centerKeyword:c,dept:uobj.dept||dept||(_DEFAULT_USERS[uid]&&_DEFAULT_USERS[uid].dept)||'',position:uobj.position||''};
     document.getElementById('passwordGate').style.display='none';
     document.getElementById('appView').style.display='none';
     document.getElementById('hrPoliciesView').style.display='none';
