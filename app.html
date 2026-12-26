@@ -2831,6 +2831,24 @@ table.collab-table tbody tr:hover{background:#fffdf5}
   #wpToolbar .wp-workflow-step::before{width:16px;height:16px;flex-basis:16px;font-size:9px}
 }
 
+/* 工具栏协同底色、反白文字与轻量悬停反馈 */
+#wpToolbar.wp-toolbar--workflow button{border-color:transparent!important;background:#6F8190;color:#FFF;transition:background-color .18s cubic-bezier(.4,0,.2,1),box-shadow .18s cubic-bezier(.4,0,.2,1),transform .18s cubic-bezier(.4,0,.2,1)}
+#wpToolbar .wp-custom-trigger,#wpToolbar .wp-btn-visibility,#wpToolbar .wp-btn-myplan{background:#5B7A93!important;color:#FFF!important;border-color:transparent!important}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary{background:#2F648F;color:#FFF}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-summary,#wpToolbar .wp-toolbar-group--workflow button.wp-btn-toggle-submitted,#wpToolbar .wp-toolbar-group--workflow button.wp-btn-accent,#wpToolbar .wp-toolbar-group--workflow button.wp-btn-freeze{background:#4E7FA6;color:#FFF}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-export{background:#7A8B99;color:#FFF}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-delete{background:#A6535B;color:#FFF}
+#wpToolbar.wp-toolbar--workflow button:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(15,44,75,.13);background:#637584;color:#FFF}
+#wpToolbar .wp-custom-trigger:hover,#wpToolbar .wp-btn-visibility:hover,#wpToolbar .wp-btn-myplan:hover{background:#526B82!important;color:#FFF!important;box-shadow:0 4px 10px rgba(15,44,75,.12)}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary:hover{background:#285476;color:#FFF}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-summary:hover,#wpToolbar .wp-toolbar-group--workflow button.wp-btn-toggle-submitted:hover,#wpToolbar .wp-toolbar-group--workflow button.wp-btn-accent:hover,#wpToolbar .wp-toolbar-group--workflow button.wp-btn-freeze:hover{background:#426F92;color:#FFF;box-shadow:0 4px 10px rgba(15,44,75,.12)}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-export:hover{background:#6C7C89;color:#FFF}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-delete:hover{background:#913F48;color:#FFF}
+#wpToolbar.wp-toolbar--workflow button:active{transform:translateY(0) scale(.98)}
+#wpToolbar.wp-toolbar--workflow button:focus-visible{outline:2px solid #739DBE;outline-offset:2px}
+#wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{background:#E1E6EA!important;color:#8A98A6!important;border-color:transparent!important;box-shadow:none!important;cursor:not-allowed}
+#wpToolbar.wp-toolbar--workflow button:disabled:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled:hover{transform:none;box-shadow:none;background:#E1E6EA!important;color:#8A98A6!important}
+
 /* ─── 系统维护模块 ─── */
 .sys-main-content{padding:24px;max-width:1400px;margin:0 auto}
 .sys-toolbar{display:flex;align-items:center;margin-bottom:20px;gap:8px}
