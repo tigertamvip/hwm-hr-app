@@ -322,8 +322,37 @@ function getSharedToMeList(){
   return result;
 }
 
+// 年度下拉仅保留 2026 年、当前年份和下一年，并按年份去重、升序排列。
+function _getWPYearOptions(now){
+  var current=(now||new Date()).getFullYear();
+  var candidates=[2026,current,current+1];
+  var years=[];
+  for(var i=0;i<candidates.length;i++){
+    if(years.indexOf(candidates[i])===-1)years.push(candidates[i]);
+  }
+  return years.sort(function(a,b){return a-b;});
+}
+function initWPYearOptions(){
+  var yEl=document.getElementById('wpYear');
+  if(!yEl)return;
+  var now=new Date();
+  var years=_getWPYearOptions(now);
+  var selected=parseInt(yEl.value,10);
+  if(years.indexOf(selected)===-1)selected=now.getFullYear();
+  yEl.innerHTML='';
+  for(var i=0;i<years.length;i++){
+    var opt=document.createElement('option');
+    opt.value=String(years[i]);
+    opt.textContent=years[i]+'年';
+    yEl.appendChild(opt);
+  }
+  yEl.value=String(selected);
+  syncYearLabel();
+}
+
 function initWPModule(){
   try{
+    initWPYearOptions();
     _clearWPTooltips();
     _installWPDeferredRenderFlush();
     // ★ j75: 每次进入模块均重置共享查看状态，防止上次浏览残留导致本周任务不持久化
@@ -1900,6 +1929,7 @@ function toggleYearDropdown(){
   var yEl=document.getElementById('wpYear');
   var trig=document.getElementById('wpYearTrigger');
   if(!yEl||!trig)return;
+  initWPYearOptions();
   var dd=document.createElement('div');
   dd.id='__wpYearDD';
   dd.className='wp-year-dropdown';

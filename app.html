@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hb" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-09-18 -->
+<meta name="version" content="V0.7.1hc" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-09-35 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -920,18 +920,20 @@ body{
 .login-left .value-item .en{font-size:16px;opacity:.6;margin-left:4px}
 .login-right{flex:0 0 auto;margin-right:95px}
 .password-card{
-  background:rgba(255,255,255,.6);
+  background:rgba(255,255,255,.78);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
-  border-radius:4px;
-  padding:40px 28px 32px;
+  border:1px solid rgba(255,255,255,.48);
+  border-radius:6px;
+  padding:36px 30px 28px;
   width:360px;
   text-align:center;
-  box-shadow:0 20px 60px rgba(0,0,0,.25);
+  box-shadow:0 18px 50px rgba(2,49,77,.22);
 }
-.password-card .lock-icon{font-size:44px;margin-bottom:12px}
-.password-card h2{font-size:19px;font-weight:600;color:#3B7DB4;margin-bottom:4px}
-.password-card .sub{font-size:13px;color:var(--text-secondary);margin-bottom:24px}
+.password-card .lock-icon{height:44px;margin-bottom:10px;color:var(--primary);display:flex;align-items:center;justify-content:center}
+.password-card h2{font-size:21px;font-weight:600;color:var(--primary);margin:0;line-height:1.4}
+.password-card .login-en-subtitle{font-size:11px;color:#52677A;letter-spacing:.35px;margin-top:5px;text-align:center;line-height:1.5}
+.password-card .sub{font-size:13px;color:#5D7183;margin:12px 0 20px}
 .password-card input{
   width:100%;
   padding:14px 16px;
@@ -945,8 +947,12 @@ body{
   box-sizing:border-box;
   height:48px;
   line-height:1;
+  background:rgba(255,255,255,.86);
+  transition:border-color .15s,box-shadow .15s,background .15s;
 }
-.password-card input:focus{border-color:#B0B8C4}
+.password-card input::placeholder{color:#8896A3;letter-spacing:2px}
+.password-card input:hover{border-color:#AAB6C2}
+.password-card input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(2,49,77,.10);background:#fff}
 .password-card .error-msg{
   color:var(--danger);
   font-size:13px;
@@ -962,11 +968,20 @@ body{
   font-size:16px;
   font-weight:600;
   cursor:pointer;
-  margin-top:16px;
+  margin-top:12px;
   background:#3B7DB4;
   color:#fff;
+  transition:background .15s,box-shadow .15s;
 }
+.password-card button:hover{background:#2E6A9A;box-shadow:0 4px 12px rgba(2,49,77,.18)}
+.password-card button:focus-visible{outline:3px solid rgba(2,49,77,.18);outline-offset:2px}
 .password-card button:active{opacity:.85}
+@media(max-width:900px){
+  .password-overlay{justify-content:center;padding:40px 20px 20px}
+  .login-left{display:none}
+  .login-right{width:min(360px,100%);margin-right:0}
+  .password-card{max-width:100%}
+}
 
 /* 可编辑字段 */
 .detail-row.editable .detail-value{padding:0}
@@ -1909,7 +1924,7 @@ body{
 
 .wp-layout{display:flex;height:calc(100vh - 48px);overflow:hidden}
 /* ★ V0.3.102: 侧栏浅色导航轨 — 纯白底+左侧竖条指示器 */
-.wp-sidebar{width:200px;min-width:200px;height:100%;overflow:hidden;background:#FFFFFF;border-right:1px solid #e5e7eb;padding:14px 10px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.wp-sidebar{width:200px;min-width:200px;height:100%;overflow-x:hidden;overflow-y:auto;background:#FFFFFF;border-right:1px solid #e5e7eb;padding:14px 10px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
 .wp-sidebar-title{font-size:13px;font-weight:600;color:#2A476A;margin-bottom:4px}
 .wp-sidebar-label{font-size:11px;color:#9ca3af;margin-top:8px;margin-bottom:2px;font-weight:500}
 .wp-sidebar select{width:100%;padding:7px 10px 7px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;background:#fff;color:#0F2C4B;outline:none;cursor:pointer}
@@ -1927,7 +1942,7 @@ body{
 .wp-month-dropdown .wp-month-opt:hover{background:rgba(0,0,0,.04)}
 .wp-month-dropdown .wp-month-opt.active{background:#3B7DB4;color:#fff;font-weight:600}
 .wp-sidebar-divider{height:1px;background:#e5e7eb;margin:4px 0}
-.wp-sidebar-plan-list{flex:1;min-height:0;overflow-y:auto;margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:2px}
+.wp-sidebar-plan-list{flex:0 0 auto;min-height:0;overflow:visible;margin-top:4px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:42px;gap:4px;padding:2px}
 .wp-sidebar-plan-item{padding:4px 2px;border-radius:4px;font-size:11px;cursor:pointer;transition:all .12s;color:#6b7280;background:#F8FAFB;border:1px solid #e5e7eb;text-align:center;position:relative;min-height:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .wp-sidebar-plan-item:hover{background:#F5F5F7;color:#1F2937;border-color:#D1D5DB}
 /* ★ V0.4.91s: 全年53周快速导航网格 */
@@ -2879,9 +2894,9 @@ function togglePortalTips(){
   </div>
   <div class="login-right" data-page-node-id="iaRvwlshzxXqmqhKPDJIU4">
   <div class="password-card" data-page-node-id="3astJbZl6G5Z5JgERgm6N7">
-    <div class="lock-icon" data-page-node-id="3WlSclGLDMk0g8e7OpoEMd">🔐</div>
+    <div class="lock-icon" data-page-node-id="3WlSclGLDMk0g8e7OpoEMd"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v2"></path></svg></div>
     <h2 id="portal-title" data-page-node-id="kANTi7HAuYHGi2NMDH12GM">团队目标计划协同助手</h2>
-    <div style="font-size:11px;color:#5f6368;letter-spacing:.3px;margin-top:2px;text-align:center">Team Goal &amp; Plan Collaboration Assistant</div>
+    <div class="login-en-subtitle">Team Goal &amp; Plan Collaboration Assistant</div>
     <div class="sub" id="loginSub" data-page-node-id="zGUGsWtyQ4a4YFAqVIGEFV">请输入用户名和密码</div>
     <input type="text" id="loginUser" placeholder="用户名" autocomplete="off" style="margin-bottom:10px;letter-spacing:1px;-webkit-text-security:none;text-security:none" onkeydown="if(event.key==='Enter')document.getElementById('pwdInput').focus()" data-page-node-id="oUrmzprJCAjunz2L8JVx69">
     <input type="password" id="pwdInput" placeholder="密码" autocomplete="off" onkeydown="if(event.key==='Enter')verifyLogin()" data-page-node-id="Bc20suDwXwAzBiILXPFdVr">
@@ -3316,9 +3331,6 @@ function togglePortalTips(){
       <select id="wpYear" onchange="onWPYearChange()" class="hidden-select" data-page-node-id="2POfnihtFrRKp2zIbPGKiD">
         <option value="2026" data-page-node-id="5avGGGZZb4yR1b5akxwRjf">2026年</option>
         <option value="2027" data-page-node-id="LtLHSzXu67Dl3OdEkTugCU">2027年</option>
-        <option value="2028" data-page-node-id="FBFQfPKwluccznrqHnhV66">2028年</option>
-        <option value="2029" data-page-node-id="khak99OZVQfLx0QmV6AEDJ">2029年</option>
-        <option value="2030" data-page-node-id="NkzUJThWjor4cpBXcbZe8p">2030年</option>
       </select>
       <div class="wp-month-trigger" id="wpYearTrigger" onclick="toggleYearDropdown()" data-page-node-id="7EO3x6ZEUqIDYLPepjw8Qx">
         <span id="wpYearLabel" data-page-node-id="eDxlfKrgOe9FUpfXfgVPd7">2026年</span>
@@ -8296,7 +8308,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hb"></script>
+<script src="js/modules/mbo.js?v=71hc"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
