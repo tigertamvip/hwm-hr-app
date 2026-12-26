@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1gx" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-08-16 -->
+<meta name="version" content="V0.7.1gy" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-08-30 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2441,6 +2441,122 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-info-bar{display:flex;align-items:center;gap:12px;padding:10px 0 4px;font-size:12px;color:var(--text-secondary);flex-shrink:0;margin-top:8px}
 .wp-info-bar strong{color:var(--primary);margin-right:4px}
 .wp-info-bar .sep{color:var(--text-hint);margin:0 4px}
+
+/* ===== V0.7.1gy：周计划概览区整体重设计 =====
+   信息节奏：员工上下文 → 主操作 → 核心指标 → 规则/矩阵 → 年度进度；
+   保留全部业务 DOM 与交互，仅通过语义 class 和覆盖样式调整视觉层级。 */
+.wp-info-bar{
+  flex-wrap:wrap;gap:8px 14px;padding:10px 2px 12px;margin-top:0;
+  color:#6B7C8F;font-size:12px;
+}
+.wp-user-context{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;min-width:0}
+.wp-info-eyebrow{color:#8A98A8;font-size:11px;letter-spacing:.4px}
+.wp-info-bar .wp-user-context strong{margin:0;color:#17324D;font-size:16px;font-weight:600;letter-spacing:.2px}
+.wp-user-meta{color:#7B8B9B;font-size:12px}
+.wp-week-pill{
+  display:inline-flex;align-items:center;min-height:28px;padding:0 11px;margin-left:auto;
+  border:1px solid #E2EAF1;border-radius:4px;background:#F5F8FB;color:#526B82;
+  font-size:11px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+#wpToolbar{
+  gap:8px!important;padding:10px 12px!important;margin:0 0 18px!important;
+  border:1px solid #E4EBF2!important;border-radius:6px;background:#FFF;
+  box-shadow:0 3px 14px rgba(26,55,82,.035);
+}
+.wp-toolbar button{
+  min-width:0;height:36px;padding:0 14px;border-radius:4px;
+  font-size:12px;font-weight:500;letter-spacing:.1px;box-shadow:none;
+}
+.wp-toolbar button:hover{transform:none;box-shadow:none}
+.wp-toolbar button.wp-btn-primary{background:#356F9F;border-color:#356F9F;box-shadow:none}
+.wp-toolbar button.wp-btn-primary:hover{background:#2B5F89;border-color:#2B5F89;box-shadow:none}
+.wp-toolbar button.wp-btn-summary{background:#F0F5F9;color:#356F9F;border-color:#DCE7F0}
+.wp-toolbar button.wp-btn-summary:hover{background:#E6F0F7;color:#285C84;border-color:#C8DBE9;box-shadow:none}
+.wp-toolbar button.wp-btn-delete{background:transparent;color:#B76A70;border-color:transparent}
+.wp-toolbar button.wp-btn-delete:hover{background:#FBF3F3;color:#A34E55;border-color:transparent;box-shadow:none}
+.wp-toolbar button.wp-btn-export{color:#718295}
+.wp-toolbar-divider{height:20px;margin:0 4px 0 auto;background:#E5EBF0}
+.wp-overview{margin:0 0 20px;border:0;background:transparent;border-radius:0}
+.wp-overview-toggle{padding:0 0 14px;gap:10px;color:#17324D}
+.wp-overview-title{font-size:15px;font-weight:600;letter-spacing:.2px}
+.wp-overview-hint{font-size:11px;color:#94A1AF}
+.wp-overview-icon{font-size:11px;color:#7B8FA2;font-weight:400}
+.wp-overview-content{padding:0}
+/* 展开后不限制高度，避免窗口从桌面切换到手机窄屏时裁切重排后的卡片 */
+.wp-overview-content[style*="opacity:1"],.wp-overview-content[style*="opacity: 1"]{max-height:none!important}
+.wp-cards-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin:0}
+.wp-card{
+  min-width:0;padding:16px 18px;border:1px solid #E5ECF2;border-radius:6px;
+  background:#FFF;box-shadow:0 4px 18px rgba(25,55,82,.035);
+}
+.wp-card-title{
+  padding:0 0 12px;margin:0 0 12px;border:0;border-bottom:1px solid #EDF2F6;
+  color:#243B53;font-size:13px;font-weight:600;line-height:1.4;cursor:default;letter-spacing:.1px;
+}
+.wp-card--submissions{grid-column:span 4;order:1}
+.wp-card--score{grid-column:span 4;order:2}
+.wp-card--memo{grid-column:span 4;order:3}
+.wp-card--rules{grid-column:span 5;order:4}
+.wp-card--matrix{grid-column:span 7;order:5}
+.wp-card-table{font-size:12px;line-height:1.65}
+.wp-card-table td{padding:5px 3px;color:#526577}
+.wp-card-table tr+tr td{border-top:1px solid #F0F3F6}
+.wp-card-table .td-val{color:#294B68;font-weight:500}
+.wp-card-table .td-pos{color:#36775F}
+.wp-card-table .td-neg{color:#B76A70}
+.wp-card-table tr:last-child td[style*="white-space:pre-line"]{
+  padding-top:10px!important;color:#8A98A6!important;font-size:11px!important;line-height:1.6;
+}
+.wp-card-score-row{padding:6px 0}
+.wp-card-score-label{color:#6E8091;font-size:12px}
+.wp-card-score-val{font-size:15px;font-weight:500}
+.wp-card-divider{
+  margin:10px 0 8px;padding:12px 14px;border:0;border-radius:4px;background:#F3F7FB;
+}
+.wp-card-score-bold{color:#245B87;font-size:24px;font-weight:600;line-height:1}
+#wpMemoPad{
+  min-height:188px!important;padding:14px!important;border:1px solid #E5ECF2!important;border-radius:4px!important;
+  background:#F8FAFC!important;color:#40566B!important;font-size:12px!important;line-height:1.75!important;
+  transition:border-color .15s,background .15s;
+}
+#wpMemoPad:focus{border-color:#B8CDDE!important;background:#FFF!important}
+#wpMemoPad::placeholder{color:#9AA8B5}
+.wp-card--memo div[style*="text-align:right"]{margin-top:8px!important;color:#98A6B2!important}
+.wp-em-legend{justify-content:center;flex-wrap:wrap;gap:6px 12px;white-space:normal;color:#7D8E9E}
+.wp-em-axis-line{stroke:#DCE5EC}
+.wp-em-axis-text{fill:#91A0AE}
+.wp-progress-card{grid-column:1/-1;order:6}
+.wp-progress-card > div:last-child{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.wp-progress-row{
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;margin:0;
+  padding:12px;border-radius:4px;background:#F8FAFC;
+}
+.wp-progress-label{
+  width:auto!important;justify-content:flex-start;text-align:left;color:#5D7285;font-size:11px!important;font-weight:500!important;
+}
+.wp-progress-num{width:auto!important;text-align:right;color:#60778B;font-size:11px!important;font-weight:500!important}
+.wp-progress-bar-wrap{grid-column:1/-1;width:100%;height:4px!important;background:#E5EDF3;border-radius:2px}
+.wp-progress-bar-fill{height:100%!important;background:linear-gradient(90deg,#5D8FB8,#91B4D0);border-radius:2px}
+.wp-progress-card > div:last-child > div:last-child{
+  margin:0!important;padding:0!important;border:1px solid #DFE9F1!important;border-radius:4px;background:#F3F7FB;
+}
+.wp-progress-card > div:last-child > div:last-child .wp-progress-row{background:transparent}
+@media(max-width:1200px){
+  .wp-card--submissions,.wp-card--score,.wp-card--memo,.wp-card--rules{grid-column:span 6}
+  .wp-card--matrix{grid-column:span 12}
+  .wp-progress-card > div:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .wp-info-bar{align-items:flex-start}
+  .wp-week-pill{margin-left:0}
+  #wpToolbar{padding:10px!important}
+  .wp-toolbar button{flex:1 1 calc(50% - 8px)}
+  .wp-toolbar-divider{display:none}
+  .wp-toolbar button.wp-btn-export{margin-left:0!important}
+  .wp-cards-grid{grid-template-columns:1fr;gap:12px}
+  .wp-card--submissions,.wp-card--score,.wp-card--memo,.wp-card--rules,.wp-card--matrix{grid-column:1}
+  .wp-progress-card > div:last-child{grid-template-columns:1fr}
+}
 
 /* 评价弹窗 */
 .wp-eval-modal{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;display:none;align-items:center;justify-content:center}
@@ -8142,7 +8258,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71gs"></script>
+<script src="js/modules/mbo.js?v=71gy"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>

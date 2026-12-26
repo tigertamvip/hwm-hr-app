@@ -3236,7 +3236,7 @@ function renderWPTable(plan){
   var html='';
   html+='<div class="wp-page-scroll">';
 
-  html+='<div class="wp-info-bar"><strong>当前员工：</strong><strong>'+_h(plan.name)+'</strong>&nbsp;'+_h(plan.dept)+' | '+_h(plan.position)+'<span class="sep">|</span>'+weekLabel;
+  html+='<div class="wp-info-bar"><div class="wp-user-context"><span class="wp-info-eyebrow">当前员工</span><strong>'+_h(plan.name)+'</strong><span class="wp-user-meta">'+_h(plan.dept)+' · '+_h(plan.position)+'</span></div><span class="wp-week-pill">'+weekLabel+'</span>';
   if(_wpViewingSubordinate)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看直属下属周计划）</span>';
   else if(_wpViewingDeptMember)html+='<span style="color:#E8622A;font-weight:500;margin-left:8px">（查看更多下属周计划）</span>';
   if(plan.frozen && plan.frozenBy && plan.frozenBy !== myName && !_wpViewingShared && !_wpViewingSubordinate && !_wpViewingDeptMember){
@@ -4586,8 +4586,8 @@ var _EM_POS_MAP={'重要紧急':{x:'right',y:'top'},'重要不急':{x:'left',y:'
 
 function _renderEisenhowerMatrix(year){
   var tasks=_collectYearTasks(year);
-  var html='<div class="wp-card">';
-  html+='<div class="wp-card-title">🎯 艾森豪威尔矩阵</div>';
+  var html='<div class="wp-card wp-card--matrix">';
+  html+='<div class="wp-card-title"><span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></svg>艾森豪威尔矩阵</span></div>';
   html+='<div>';
   if(tasks.length===0){
     html+='<div style="text-align:center;color:#9ca3af;font-size:11px;padding:40px 0">暂无年度计划数据</div>';
@@ -4749,7 +4749,7 @@ function _renderTimeManagementPanel(plan){
     else if(_sws.summaryStatus==='late')_statSumLate++;
   }
   var _statOwner=(uid===((currentUser&&currentUser.name)||''))?'我':uid;
-  html+='<div class="wp-card">';
+  html+='<div class="wp-card wp-card--submissions">';
   html+='<div class="wp-card-title">计划与小结按时提交情况</div>';
   html+='<div>';
   html+='<table class="wp-card-table">';
@@ -4763,7 +4763,7 @@ function _renderTimeManagementPanel(plan){
   html+='</div>';
 
   // ★ Card 2: 评分标准（V0.4.91 新分值）
-  html+='<div class="wp-card">';
+  html+='<div class="wp-card wp-card--rules">';
   html+='<div class="wp-card-title">MBO计分规则</div>';
   html+='<div>';
   html+='<table class="wp-card-table">';
@@ -4780,7 +4780,7 @@ function _renderTimeManagementPanel(plan){
   // ★ Card 4: 本年度（YTD）MBO绩效得分（V0.7.1eq：改为按优先级分类统计任务得分，与完成状态卡对调位置）
   var _ytdCats=_calcYTDScoreByCategory(year);
   var _ytdNet=(_ytdCats['重要紧急']||0)+(_ytdCats['重要不急']||0)+(_ytdCats['日常紧急']||0)+(_ytdCats['日常事项']||0);
-  html+='<div class="wp-card">';
+  html+='<div class="wp-card wp-card--score">';
   html+='<div class="wp-card-title">YTD-MBO得分（本年度）</div>';
   html+='<div>';
   var _ytdCatNames=['重要紧急','重要不急','日常紧急','日常事项'];
@@ -4798,7 +4798,7 @@ function _renderTimeManagementPanel(plan){
   // ★ Card 3: 小便签（V0.7.1et 取代原"完成状态"卡 — 随手备忘，输入即自动保存到本周计划，跟随云端同步）
   var _memoVal=plan.memo||'';
   var _memoEditable=!!(currentUser&&currentUser.name&&plan.name===currentUser.name);
-  html+='<div class="wp-card">';
+  html+='<div class="wp-card wp-card--memo">';
   html+='<div class="wp-card-title"><span style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>小便签</span></div>';
   html+='<div>';
   html+='<textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'" style="width:100%;min-height:118px;box-sizing:border-box;border:1px solid #EDE3C0;background:#FFFDF7;border-radius:4px;padding:8px 10px;font-size:12px;line-height:1.7;color:#5B5340;resize:vertical;outline:none;font-family:inherit">'+_h(_memoVal)+'</textarea>';
