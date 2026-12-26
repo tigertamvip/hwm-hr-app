@@ -3528,18 +3528,18 @@ function renderWPTable(plan){
   var _blankRowClick='onclick="event.stopPropagation();addTaskRow('+_blankAfterIdx+')"';
   var _blankAddHtml='<tr class="wp-empty-row" style="background:#FAFCFD;cursor:pointer;transition:background .15s" onmouseover="this.style.background=\'#F0F7FC\'" onmouseout="this.style.background=\'#FAFCFD\'" data-empty-task="true">';
   _blankAddHtml+='<td class="col-num" style="text-align:center;color:#9CA3AF"><button type="button" class="wp-row-action wp-row-action--add" '+_blankRowClick+' title="点击新增任务" aria-label="点击新增任务"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></td>';
-  _blankAddHtml+='<td class="col-status" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>选择</td>';
-  _blankAddHtml+='<td class="col-work" style="color:var(--placeholder);font-style:normal;cursor:pointer" '+_blankRowClick+'>点击填写本周事项...</td>';
-  _blankAddHtml+='<td class="col-goal" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>选择</td>';
-  _blankAddHtml+='<td class="col-hours" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>点击选择日期</td>';
-  _blankAddHtml+='<td class="col-hours" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>点击选择日期</td>';
-  _blankAddHtml+='<td class="col-remaining" style="color:#C0C0C0;text-align:center">—</td>';
-  _blankAddHtml+='<td class="col-hours" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>点击选择日期</td>';
+  _blankAddHtml+='<td class="col-status" style="color:#9CA3AF;text-align:center;cursor:pointer" '+_blankRowClick+'>选择</td>';
+  _blankAddHtml+='<td class="col-work" style="color:#9CA3AF;font-style:normal;cursor:pointer" '+_blankRowClick+'>点击填写本周事项...</td>';
+  _blankAddHtml+='<td class="col-goal" style="color:#9CA3AF;text-align:center;cursor:pointer" '+_blankRowClick+'>选择</td>';
+  _blankAddHtml+='<td class="col-hours" style="color:#9CA3AF;text-align:center;cursor:pointer" '+_blankRowClick+'>点击选择日期</td>';
+  _blankAddHtml+='<td class="col-hours" style="color:#9CA3AF;text-align:center;cursor:pointer" '+_blankRowClick+'>点击选择日期</td>';
+  _blankAddHtml+='<td class="col-remaining" style="color:#9CA3AF;text-align:center">—</td>';
+  _blankAddHtml+='<td class="col-hours" style="color:#9CA3AF;text-align:center;cursor:pointer" '+_blankRowClick+'>点击选择日期</td>';
   _blankAddHtml+='<td style="text-align:center;color:#9CA3AF">—</td>';
-  _blankAddHtml+='<td class="col-supporters" style="color:#C0C0C0;cursor:pointer" '+_blankRowClick+'>协同人</td>';
-  _blankAddHtml+='<td class="col-collab-status" style="color:#C0C0C0;text-align:center;cursor:pointer" '+_blankRowClick+'>—</td>';
-  _blankAddHtml+='<td class="col-remarks" style="color:#C0C0C0;cursor:pointer" '+_blankRowClick+'>所需支持</td>';
-  _blankAddHtml+='<td class="col-boss" style="color:#C0C0C0;cursor:pointer" '+_blankRowClick+'>上级建议</td>';
+  _blankAddHtml+='<td class="col-supporters" style="color:#9CA3AF;cursor:pointer" '+_blankRowClick+'>协同人</td>';
+  _blankAddHtml+='<td class="col-collab-status" style="color:#9CA3AF;text-align:center;cursor:pointer" '+_blankRowClick+'>—</td>';
+  _blankAddHtml+='<td class="col-remarks" style="color:#9CA3AF;cursor:pointer" '+_blankRowClick+'>所需支持</td>';
+  _blankAddHtml+='<td class="col-boss" style="color:#9CA3AF;cursor:pointer" '+_blankRowClick+'>上级建议</td>';
   _blankAddHtml+='</tr>';
   html+=_blankAddHtml;
 
@@ -3573,7 +3573,7 @@ function renderWPTable(plan){
 
   html+='<div class="wp-feedback-section">';
   html+='<div class="wp-feedback-header">';
-  html+='<span class="wp-feedback-title"><span style="display:inline-flex;vertical-align:-2px;margin-right:4px;color:#3B7DB4"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>本周小结</span>';
+  html+='<span class="wp-feedback-title"><span style="display:inline-flex;vertical-align:-2px;margin-right:4px;color:#3B7DB4"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>周工作小结</span>';
   html+='<span class="wp-feedback-meta">（必填，员工填写）</span>';
   if(summaryUpdatedAt) html+='<span class="wp-feedback-reviewer">更新于：'+summaryUpdatedAt+'</span>';
   html+='</div>';
@@ -4293,7 +4293,7 @@ async function submitWPWeekSummary(){
   var p=_wpCurrent.plan;if(!p){_showAlert('请先选择一个周计划');return;}
   // 检查是否已填写小结
   if(!p.weekSummary||!p.weekSummary.trim()){
-    _showAlert('请先在下方「本周小结」区域填写本周工作总结后再点击「完成小结」。');
+    _showAlert('请先在下方「周工作小结」区域填写本周工作总结后再点击「完成小结」。');
     return;
   }
   var confirmed=await _showConfirm('确认完成本周工作小结？<br><br>提交后将记录完成时间用于考勤积分计算，同时锁定工作内容/优先级/计划完成日期。<br><br>—<br><br>Confirm completion of this week\'s work summary?<br><br>After submission, the completion time will be recorded for attendance score calculation, and the work content/priority/planned completion date will be locked.','工作小结确认 / Work Summary Confirmation');
@@ -4315,7 +4315,7 @@ async function undoWPWeekSummary(){
   var p=_wpCurrent.plan;if(!p){return;}
   // ★ V0.6.1aa: 运行时守卫 — 上级已评价不能撤回
   if(p.bossEvaluated){_showAlert('上级已完成评价，无法撤回周小结。');return;}
-  var ok=await _showConfirm('确认撤回本周小结？\n\n撤回后：\n① 小结提交时间将被清除\n② 锁定将解除，可重新修改后再提交。'+'\n\n—\n\nConfirm undo summary?\n\nAfter undo:\n① Summary submission timestamp will be cleared\n② Locks will be released, allowing re-edit and re-submit.','注意 / Attention');
+  var ok=await _showConfirm('确认撤回周工作小结？\n\n撤回后：\n① 小结提交时间将被清除\n② 锁定将解除，可重新修改后再提交。'+'\n\n—\n\nConfirm undo summary?\n\nAfter undo:\n① Summary submission timestamp will be cleared\n② Locks will be released, allowing re-edit and re-submit.','注意 / Attention');
   if(!ok)return;
   p.summarySubmittedAt=null;
   var myName=(currentUser&&currentUser.name)||'';
