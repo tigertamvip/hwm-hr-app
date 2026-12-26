@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hj" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-11-07 -->
+<meta name="version" content="V0.7.1hk" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-11-37 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -860,7 +860,7 @@ body{
 }
 .sticky-header .module-datebar{position:relative}
 #kpiView .kpi-layout,#kpiView .kpi-sidebar{height:calc(100vh - 88px)}
-#workPlanView .wp-layout{height:calc(100vh - 80px)}
+#workPlanView .wp-layout{height:calc(100vh - 32px)}
 #hrPoliciesView .policies-topbar{top:32px}
 #hrPoliciesView .policies-layout{height:calc(100vh - 88px - 45px)}
 @media(max-width:768px){
@@ -1912,13 +1912,7 @@ body{
 }
 
 /* ===== MBO模块样式 ===== */
-.wp-topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:linear-gradient(rgba(2,49,77,.55),rgba(4,92,148,.45)),url(bg-guide.jpg?v=71gv) center 25%/cover no-repeat;color:#fff;min-height:70px;flex-shrink:0;box-shadow:0 2px 4px rgba(46,106,156,.25);position:relative;z-index:1}
-.wp-topbar-left{display:flex;align-items:center;gap:20px}
-.wp-topbar-logo{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
-.wp-topbar-user{font-size:12px;margin-left:16px;padding:2px 10px;background:rgba(255,255,255,.15);border-radius:4px;color:#fff}
-.wp-back-btn{padding:8px 18px;border:1px solid rgba(255,255,255,.2);border-radius:4px;background:rgba(46,106,156,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.wp-back-btn:hover{background:rgba(26,84,130,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.22)}
-.wp-back-btn:active{transform:translateY(0);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+/* 周计划标题迁入侧栏，保存入口迁入动态工具栏。 */
 .wp-btn-visibility{padding:8px 16px 8px 14px;border-radius:4px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;transition:transform .15s cubic-bezier(.23,1,.32,1),box-shadow .15s ease,background-color .15s ease,border-color .15s ease;width:160px}
 .wp-btn-visibility:hover{background:rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.4);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 
@@ -2114,10 +2108,10 @@ body{
 /* ★ V0.6.1ct: 冻结前6列 — 无边框/阴影，用背景色区分 */
 .wp-table th:nth-child(1),.wp-table td:nth-child(1){position:sticky;left:0;z-index:2;border-left:1px solid var(--border)}
 .wp-table th:nth-child(2),.wp-table td:nth-child(2){position:sticky;left:56px;z-index:2}
-.wp-table th:nth-child(3),.wp-table td:nth-child(3){position:sticky;left:236px;z-index:2}
-.wp-table th:nth-child(4),.wp-table td:nth-child(4){position:sticky;left:316px;z-index:2}
-.wp-table th:nth-child(5),.wp-table td:nth-child(5){position:sticky;left:431px;z-index:2}
-.wp-table th:nth-child(6),.wp-table td:nth-child(6){position:sticky;left:546px;z-index:2}
+.wp-table th:nth-child(3),.wp-table td:nth-child(3){position:sticky;left:146px;z-index:2}
+.wp-table th:nth-child(4),.wp-table td:nth-child(4){position:sticky;left:326px;z-index:2}
+.wp-table th:nth-child(5),.wp-table td:nth-child(5){position:sticky;left:406px;z-index:2}
+.wp-table th:nth-child(6),.wp-table td:nth-child(6){position:sticky;left:521px;z-index:2}
 .wp-table td:nth-child(-n+6){background:#f6f8fc}
 /* ★ V0.6.1cz: 所有列统一浅黄，无边框/阴影，无列间竖线 */
 .wp-table td:nth-child(n+7){background:#f6f8fc}
@@ -2126,15 +2120,15 @@ body{
 /* ★ V0.6.1cr: 合计行和标题行也冻结前3列 */
 .wp-table .wp-total-row td:nth-child(1){position:sticky;left:0;z-index:2;background:#f6f8fc}
 .wp-table .wp-total-row td:nth-child(2){position:sticky;left:56px;z-index:2;background:#f6f8fc}
-.wp-table .wp-total-row td:nth-child(3){position:sticky;left:236px;z-index:2;background:#f6f8fc}
+.wp-table .wp-total-row td:nth-child(3){position:sticky;left:146px;z-index:2;background:#f6f8fc}
 .wp-table .wp-section-header td:nth-child(1){position:sticky;left:0;z-index:2}
 /* ★ V0.6.1cs: editable 的 td 也冻结（无边框/阴影） */
 .wp-table td.editable:nth-child(1){position:sticky;left:0;z-index:2}
 .wp-table td.editable:nth-child(2){position:sticky;left:56px;z-index:2}
-.wp-table td.editable:nth-child(3){position:sticky;left:236px;z-index:2}
-.wp-table td.editable:nth-child(4){position:sticky;left:316px;z-index:2}
-.wp-table td.editable:nth-child(5){position:sticky;left:431px;z-index:2}
-.wp-table td.editable:nth-child(6){position:sticky;left:546px;z-index:2}
+.wp-table td.editable:nth-child(3){position:sticky;left:146px;z-index:2}
+.wp-table td.editable:nth-child(4){position:sticky;left:326px;z-index:2}
+.wp-table td.editable:nth-child(5){position:sticky;left:406px;z-index:2}
+.wp-table td.editable:nth-child(6){position:sticky;left:521px;z-index:2}
   .wp-table td.col-hours{font-variant-numeric:tabular-nums;min-width:115px;text-align:center}
   .wp-table td.col-hours input[type="date"].wp-cell-input{width:110px!important;max-width:110px!important;min-width:0;padding:4px 8px 4px 2px;text-align:center;font-size:12px}
   .wp-table td.col-hours input[type="date"].wp-cell-input::-webkit-datetime-edit{padding:0;margin:0;width:80px}
@@ -2147,7 +2141,7 @@ body{
 .wp-table td.col-problemtype{min-width:90px}
 .wp-table td.col-needboss{min-width:56px}
 .wp-table td.col-score{min-width:48px}
-.wp-table td.col-supporters{min-width:110px;max-width:120px;text-align:left}
+.wp-table td.col-supporters{min-width:64px;max-width:72px;text-align:left}
 .wp-table td.col-collab-status{min-width:90px;max-width:100px;text-align:center}
 .wp-supporter-list,.wp-collab-status-list{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
 .wp-supporter-row,.wp-collab-status-row{display:flex;align-items:center;height:20px;min-width:0;box-sizing:border-box}
@@ -3313,18 +3307,7 @@ function togglePortalTips(){
 
 <!-- ===== MBO模块 ===== -->
 <div id="workPlanView" style="display:none;flex-direction:column;height:100vh;" data-page-node-id="sibGW1EQivmjhQMmghzVhn">
-  <div class="wp-topbar" data-page-node-id="X4M8Pq4KGJftHXfe5a01V0">
-    <div class="wp-topbar-left" data-page-node-id="eyODGM653ESgCLhWStm7mW">
-      <div class="wp-topbar-logo" data-page-node-id="M76mTxzJjdouluRmdZampE">
-        <span style="display:inline-flex;align-items:center" data-page-node-id="lZpPPjMhiOnFhBvEyHNILw"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="ciMnqLeOanqSbhDyil4HDQ"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" data-page-node-id="r1H6FzEpW70br4ynTWCLV9"/><path d="M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2" data-page-node-id="jwIvQ1J5qxEUOlEBjEPJHD"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" data-page-node-id="PFY65bvrDT0PcK6nS88EUN"/><line x1="9" y1="11" x2="15" y2="11" data-page-node-id="XutkzjZnXuU3qbGt6qlrlM"/><line x1="9" y1="15" x2="13" y2="15" data-page-node-id="eDzoPOiYr5YbyZKZjAfxBc"/></svg></span><span data-page-node-id="evSGKbftFimvCGy3DoAKUy">Weekly To-Do</span>
-      </div>
-      <div class="wp-topbar-user" id="wpUserInfo" data-page-node-id="6AugVYGB3MkmeqPlAdMaDT"></div>
-      <!-- 下属审阅入口随周计划工具栏渲染。 -->
-    </div>
-    <div style="display:flex;gap:8px;align-items:center" data-page-node-id="hvA2bZwft3CcyYBZzDLcQ3">
-      <button class="wp-back-btn" onclick="saveWPAndGoHome()" data-page-node-id="4reNtmyYLKdT4oxQcXZH7X"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px" data-page-node-id="xSeFkeKMDOfZgVCUaNhY92"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" data-page-node-id="qgr6CbMDbLPqSLCgxR71Dq"/><polyline points="17 21 17 13 7 13 7 21" data-page-node-id="DxYtKrYY0g95u5SyIfQgcz"/><polyline points="7 3 7 8 15 8" data-page-node-id="WEeRrLl0ASZhQ7aSnbOoaN"/></svg>保存并返回首页</button>
-    </div>
-  </div>
+  <!-- 周计划标题位于侧栏；保存并返回首页由动态工具栏统一渲染。 -->
   <!-- ===== PM 项目管理模块 ===== -->
   <div id="pmView" style="display:none;flex-direction:column;height:100vh;" data-page-node-id="gHfEbrrv2GZYvL1zJ3WUwE">
     <div class="header pm-header" data-page-node-id="VgIgqAvFCLT3taOTOO1hTZ">
@@ -3351,7 +3334,7 @@ function togglePortalTips(){
   <div class="wp-layout" data-page-node-id="4GadtQaKCOh1TdEJ5RHIff">
     <!-- 左侧导航：周计划定位 -->
     <div class="wp-sidebar" id="wpSidebar" data-page-node-id="AClPRuWwZ6XrUCDox0wymL">
-      <div class="wp-sidebar-title" style="display:flex;align-items:center;gap:6px" data-page-node-id="E0CXpztN9nmMVnDm7GAT3o"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="90tSWJRMjrw5QpHeBhhgAB"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" data-page-node-id="bjmCajgZWZaAufRZKZEfHL"/><line x1="16" y1="2" x2="16" y2="6" data-page-node-id="bCA3YfAupTEqBcyCqqPYiD"/><line x1="8" y1="2" x2="8" y2="6" data-page-node-id="2FSZLMS13XECRp7qnJqrRa"/><line x1="3" y1="10" x2="21" y2="10" data-page-node-id="8np4bJcBbbJLIkEsWx98QA"/></svg>Timeline</div>
+      <div class="wp-sidebar-title" style="display:flex;align-items:center;gap:6px" data-page-node-id="E0CXpztN9nmMVnDm7GAT3o"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="90tSWJRMjrw5QpHeBhhgAB"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" data-page-node-id="bjmCajgZWZaAufRZKZEfHL"/><line x1="16" y1="2" x2="16" y2="6" data-page-node-id="bCA3YfAupTEqBcyCqqPYiD"/><line x1="8" y1="2" x2="8" y2="6" data-page-node-id="2FSZLMS13XECRp7qnJqrRa"/><line x1="3" y1="10" x2="21" y2="10" data-page-node-id="8np4bJcBbbJLIkEsWx98QA"/></svg>Weekly To-Do</div>
       <div class="wp-sidebar-label" data-page-node-id="SUelYUXq1kxXKaHtaaiflq">年度</div>
       <select id="wpYear" onchange="onWPYearChange()" class="hidden-select" data-page-node-id="2POfnihtFrRKp2zIbPGKiD">
         <option value="2026" data-page-node-id="5avGGGZZb4yR1b5akxwRjf">2026年</option>
@@ -8333,7 +8316,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hj"></script>
+<script src="js/modules/mbo.js?v=71hk"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
