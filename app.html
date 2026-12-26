@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1gw" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-08-07 -->
+<meta name="version" content="V0.7.1gx" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-08-16 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -843,11 +843,29 @@ body{
 /* ★ V0.5.132: 登录页顶部横条 */
 .login-topbar{
   position:absolute; top:0; left:0; right:0;
-  height:32px; background:rgba(2,49,77,0.60); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  height:32px; background:#02314D; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
   display:flex; align-items:center; justify-content:center;
-  color:#fff; font-size:14px; font-weight:600;
+  color:#fff; font-size:14px; font-weight:400;
   z-index:1000; letter-spacing:1px;
   box-shadow:0 2px 12px rgba(0,0,0,.22);
+}
+/* ★ V0.7.1gx: 全功能页统一的日期 + 星期提示行（与登录页顶栏同款） */
+.module-datebar{
+  position:sticky;top:0;left:0;right:0;
+  box-sizing:border-box;width:100%;height:32px;min-height:32px;flex:0 0 32px;
+  background:#02314D;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  display:flex;align-items:center;justify-content:center;padding:0 12px;
+  color:#fff;font-size:14px;font-weight:400;letter-spacing:1px;white-space:nowrap;
+  z-index:1001;box-shadow:0 2px 12px rgba(0,0,0,.22);
+}
+.sticky-header .module-datebar{position:relative}
+#kpiView .kpi-layout,#kpiView .kpi-sidebar{height:calc(100vh - 88px)}
+#workPlanView .wp-layout{height:calc(100vh - 80px)}
+#hrPoliciesView .policies-topbar{top:32px}
+#hrPoliciesView .policies-layout{height:calc(100vh - 88px - 45px)}
+@media(max-width:768px){
+  .module-datebar{font-size:12px;letter-spacing:.5px}
+  #kpiView .kpi-sidebar{height:auto}
 }
 /* ★ V0.1.96: 登录页左侧内容区 */
 .login-left{
@@ -3595,12 +3613,40 @@ function togglePortalTips(){
 <script>
 console.log('HWM HR v20260712-drawer-v6 loaded');
 // ===== pdf.js worker 配置 =====
+// ★ V0.7.1gx: 统一日期格式；纯函数便于按指定日期验证星期映射
+function formatDateWithWeekday(d){
+  var weekdays=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+weekdays[d.getDay()];
+}
+// ★ V0.7.1gx: 为全部功能模块注入同款日期行；员工档案/系统维护并入原有吸顶页眉
+function renderModuleDateBars(){
+  var viewIds=['appView','hrPoliciesView','kpiView','dashboardView','workPlanView','pmView','sysMaintenanceView'];
+  var label=formatDateWithWeekday(new Date());
+  for(var i=0;i<viewIds.length;i++){
+    var id=viewIds[i],view=document.getElementById(id);
+    if(!view)continue;
+    var bar=document.getElementById('moduleDatebar_'+id);
+    if(!bar){
+      bar=document.createElement('div');
+      bar.id='moduleDatebar_'+id;
+      bar.className='module-datebar';
+      var host=view;
+      if(id==='appView'||id==='sysMaintenanceView'){
+        var sticky=view.querySelector('.page-container > .sticky-header');
+        if(sticky)host=sticky;
+      }
+      host.insertBefore(bar,host.firstChild);
+    }
+    bar.textContent=label;
+  }
+}
 // V0.6.1dv: 品牌文本注入（从 APP_CONFIG 读取，切换客户只需改 config.js）
 (function setBrandTexts(){
   var c=window.APP_CONFIG.company;
   var b=c.brandName||'HWM';
   var lb=document.getElementById('login-topbar');
-  if(lb)lb.textContent=(function(){var d=new Date();return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';})(); // ★ V0.7.1gw: 登录页顶栏 HWM 改为自动显示当前日期
+  if(lb)lb.textContent=formatDateWithWeekday(new Date()); // ★ V0.7.1gx: 登录页顶栏显示当前日期 + 星期
+  renderModuleDateBars();
   var pb=document.getElementById('portal-topbar');
   if(pb)pb.textContent=b;
   var t=document.getElementById('portal-title');
