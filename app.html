@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hg" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-10-30 -->
+<meta name="version" content="V0.7.1hi" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-10-51 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2090,6 +2090,14 @@ body{
 .wp-table td.editable.editing{background:#F8F9FA;box-shadow:inset 0 0 0 2px rgba(15,123,225,.25);padding:3px}
 .wp-table th,.wp-table td{overflow:hidden;text-overflow:ellipsis}
 .wp-table td.col-num{color:#5B6B7B;font-size:11px;min-width:56px}
+.wp-row-action{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;border-radius:4px;cursor:pointer;user-select:none;transition:background-color .15s,border-color .15s,color .15s,transform .15s}
+.wp-row-action svg{width:14px;height:14px;display:block}
+.wp-row-action--add{background:#EAF3FB;border-color:#C7DDEC;color:#2F6FA8}
+.wp-row-action--add:hover{background:#DCEEFF;border-color:#9FC3E1;color:#1D4E79;transform:translateY(-1px)}
+.wp-row-action--remove{background:#F3F4F6;border-color:#E2E5E9;color:#6B7280}
+.wp-row-action--remove:hover{background:#FEF2F2;border-color:#FECACA;color:#DC2626;transform:translateY(-1px)}
+.wp-row-action:focus-visible{outline:2px solid #3B7DB4;outline-offset:1px}
+.wp-row-action+.wp-row-action{margin-top:2px}
 /* ★ V0.5.67: 拖拽排序 */
 .wp-table td.col-num.drag-handle{cursor:grab;user-select:none}
 .wp-table td.col-num.drag-handle:active{cursor:grabbing}
@@ -3360,7 +3368,7 @@ function togglePortalTips(){
       <!-- ★ V0.4.91s: 全年53周快速导航网格 -->
       <div class="wp-year-grid" id="wpYearGrid" style="display:none" data-page-node-id="92XsSgsrZ5FHJRneV3Soss"></div>
       <div class="wp-sidebar-divider" data-page-node-id="JgZ3Y6a8PF2WzfQJxAgsBS"></div>
-      <button class="kpi-new-btn" onclick="carryForwardLastWeek()" data-page-node-id="X9MjRUCB8HjEiUHSmm4NdE"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="QQB4ZIhxTZ7OpMVGG3jiUv"><polyline points="9 10 4 15 9 20" data-page-node-id="cd3SP1Pk2T5zrE2ElNu5MT"/><path d="M20 4v7a4 4 0 0 1-4 4H4" data-page-node-id="Odkt3fgHYnE8ARPWkAArWF"/></svg>转入上周未结项</button>
+      <button class="kpi-new-btn" onclick="carryForwardLastWeek()" data-page-node-id="X9MjRUCB8HjEiUHSmm4NdE"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-page-node-id="QQB4ZIhxTZ7OpMVGG3jiUv"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上周未结项</button>
     </div>
     <!-- 右侧：工作计划表 -->
     <div class="wp-content" id="wpContent" data-page-node-id="cJxZ9oWR2H9acCZqTurM4W">
@@ -8314,7 +8322,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hg"></script>
+<script src="js/modules/mbo.js?v=71hi"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
