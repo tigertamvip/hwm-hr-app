@@ -4640,23 +4640,22 @@ function _renderEisenhowerMatrix(year){
     }
   }
   svg+='</svg>';
-  html+=svg;
+  // ★ V0.7.1gz：固定小画布 + 右侧四象限摘要，避免矩阵随卡片宽度整体放大
+  html+='<div class="wp-em-main"><div class="wp-em-chart">'+svg+'</div>';
+  var allQuads=[n,ni,du,dr];
+  html+='<div class="wp-em-summary">';
+  for(var qi=0;qi<allQuads.length;qi++){
+    var _qShort=allQuads[qi].replace('重要紧急','重急').replace('重要不急','重不急').replace('日常紧急','日急').replace('日常事项','日常');
+    var _qColor=WP_GOAL_COLORS[allQuads[qi]]||'#9ca3af';
+    html+='<div class="wp-em-quad-stat"><span class="wp-em-quad-label"><span style="color:'+_qColor+'">●</span> '+_qShort+'</span><strong class="wp-em-quad-value">'+quads[allQuads[qi]].length+'</strong></div>';
+  }
+  html+='</div></div>';
 
   // 图例
   html+='<div class="wp-em-legend" style="justify-content:center">';
   var legColors={'按时完成':'#22c55e','进行中':'#9FE7E7','逾期完成':'#eab308','未做':'#D64352','暂停中':'#9ca3af'};
   for(var lk in legColors){
     html+='<span class="wp-em-legend-dot" style="background:'+legColors[lk]+'"></span>'+lk;
-  }
-  html+='</div>';
-
-  // 四个象限计数（★ V0.7.1ev: emoji 标签改优先级色点+文字，字号 8→10px，符合线性图标规范）
-  var allQuads=[n,ni,du,dr];
-  html+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;font-size:10px;color:#6b7280;margin-top:2px;white-space:nowrap">';
-  for(var qi=0;qi<allQuads.length;qi++){
-    var _qShort=allQuads[qi].replace('重要紧急','重急').replace('重要不急','重不急').replace('日常紧急','日急').replace('日常事项','日常');
-    var _qColor=WP_GOAL_COLORS[allQuads[qi]]||'#9ca3af';
-    html+='<div style="padding:2px 4px;background:#F8FAFB;border-radius:2px"><span style="color:'+_qColor+';font-size:8px">●</span> '+_qShort+' <b style="color:#374151">'+quads[allQuads[qi]].length+'</b></div>';
   }
   html+='</div>';
   html+='</div>';

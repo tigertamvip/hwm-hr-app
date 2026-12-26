@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1gy" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-08-30 -->
+<meta name="version" content="V0.7.1gz" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-08-38 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2525,6 +2525,25 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-em-legend{justify-content:center;flex-wrap:wrap;gap:6px 12px;white-space:normal;color:#7D8E9E}
 .wp-em-axis-line{stroke:#DCE5EC}
 .wp-em-axis-text{fill:#91A0AE}
+/* V0.7.1gz：矩阵画布固定紧凑尺寸，右侧承担四象限统计，避免 SVG 随卡片等比放大 */
+.wp-em-main{display:flex;align-items:center;gap:20px;min-height:168px}
+.wp-em-chart{width:220px;max-width:100%;flex:0 0 220px;margin:0 auto}
+.wp-em-summary{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wp-em-quad-stat{
+  min-width:0;padding:12px 14px;border:1px solid #E7EEF4;border-radius:4px;background:#F8FAFC;
+  display:flex;flex-direction:column;gap:6px;
+}
+.wp-em-quad-label{color:#6E8192;font-size:11px;font-weight:500;white-space:nowrap}
+.wp-em-quad-value{color:#294B68;font-size:22px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.wp-card--matrix .wp-em-legend{margin-top:10px;font-size:10px}
+@media(max-width:700px){
+  .wp-em-main{flex-direction:column;align-items:stretch;gap:12px}
+  .wp-em-chart{width:210px;flex-basis:auto}
+  .wp-em-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .wp-em-quad-stat{padding:10px 6px;align-items:center}
+  .wp-em-quad-label{font-size:10px}
+  .wp-em-quad-value{font-size:20px}
+}
 .wp-progress-card{grid-column:1/-1;order:6}
 .wp-progress-card > div:last-child{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .wp-progress-row{
@@ -8258,7 +8277,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71gy"></script>
+<script src="js/modules/mbo.js?v=71gz"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
