@@ -3226,7 +3226,9 @@ function _bindWPStickyTableHeader(content){
     ticking=false;
     var datebar=document.getElementById('moduleDatebar_workPlanView');
     var datebarRect=datebar?datebar.getBoundingClientRect():null;
-    var fixedTop=datebarRect?Math.max(0,Math.round(datebarRect.bottom)):32;
+    var wpHeader=document.getElementById('wpHeader');
+    var wpHeaderRect=wpHeader?wpHeader.getBoundingClientRect():null;
+    var fixedTop=wpHeaderRect?Math.max(0,Math.round(wpHeaderRect.bottom)):(datebarRect?Math.max(0,Math.round(datebarRect.bottom)):102);
     var sourceTableWidth=Math.round(sourceTable.getBoundingClientRect().width);
     cloneWrap.style.width=sourceTableWidth+'px';
     cloneTable.style.width=sourceTableWidth+'px';
@@ -3368,7 +3370,7 @@ function renderWPTable(plan){
     }else{
       html+='<button onclick="submitWPWeekSummary()" class="wp-btn-summary"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg></span> 提交周小结</button>';
     }
-    // 工具操作紧跟周小结，保存入口统一放在工具栏末尾。
+    // 工具操作紧跟周小结，保存入口由深蓝页眉统一承载。
     html+='<span class="wp-toolbar-divider" aria-hidden="true"></span>';
     html+='<button class="wp-btn-export" onclick="exportCurrentWP()" title="导出周计划"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周计划</button>';
     var isDeleteLocked=plan.firstSubmittedAt||plan.summarySubmittedAt||isLockedByBoss||plan.bossEvaluated;
@@ -3385,7 +3387,6 @@ function renderWPTable(plan){
   if(html.indexOf('<button', html.lastIndexOf('wpToolbar')) < 0){
     html+='<button class="wp-btn-export" onclick="exportCurrentWP()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周计划</button>';
   }
-  html+='<button class="wp-btn-accent" onclick="saveWPAndGoHome()" style="margin-left:auto" data-page-node-id="4reNtmyYLKdT4oxQcXZH7X"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:-2px" data-page-node-id="xSeFkeKMDOfZgVCUaNhY92"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" data-page-node-id="qgr6CbMDbLPqSLCgxR71Dq"/><polyline points="17 21 17 13 7 13 7 21" data-page-node-id="DxYtKrYY0g95u5SyIfQgcz"/><polyline points="7 3 7 8 15 8" data-page-node-id="WEeRrLl0ASZhQ7aSnbOoaN"/></svg>保存并返回首页</button>';
   html+='</div>';
   // ★ V0.7.1gs: AI 建议功能已下线（按钮/面板/进度条均移除），aiAssessWP 等函数保留为死代码
 

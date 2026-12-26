@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ho" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-14-10 -->
+<meta name="version" content="V0.7.1hp" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-26-16-16 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -1912,14 +1912,30 @@ body{
 }
 
 /* ===== MBO模块样式 ===== */
-/* 周计划标题迁入侧栏，保存入口迁入动态工具栏。 */
+/* 周计划标题与保存入口置于深蓝页眉，侧栏仅保留周次导航。 */
+.wp-header{flex:0 0 70px;min-height:70px!important}
+.wp-header .header-inner{gap:16px}
+.wp-header-title{display:flex;align-items:center;gap:8px;margin:0}
+.wp-header-save{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0}
+#workPlanView .wp-layout{height:calc(100vh - 102px)}
+@media(max-width:768px){
+  .wp-header{flex-basis:64px;min-height:64px!important;padding:12px 14px}
+  .wp-header .header-inner{gap:8px}
+  .wp-header h1{font-size:18px}
+  .wp-header-save{padding:6px 10px;font-size:11px}
+  #workPlanView .wp-layout{height:calc(100vh - 96px)}
+}
+@media(max-width:375px){
+  .wp-header h1{font-size:16px}
+  .wp-header-save{padding:6px 8px;font-size:10px}
+  .wp-header-save svg{display:none}
+}
 .wp-btn-visibility{padding:8px 16px 8px 14px;border-radius:4px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;user-select:none;transition:transform .15s cubic-bezier(.23,1,.32,1),box-shadow .15s ease,background-color .15s ease,border-color .15s ease;width:160px}
 .wp-btn-visibility:hover{background:rgba(255,255,255,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgba(255,255,255,.4);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 
 .wp-layout{display:flex;height:calc(100vh - 48px);overflow:hidden}
 /* ★ V0.3.102: 侧栏浅色导航轨 — 纯白底+左侧竖条指示器 */
 .wp-sidebar{width:200px;min-width:200px;height:100%;overflow-x:hidden;overflow-y:auto;background:#FFFFFF;border-right:1px solid #e5e7eb;padding:14px 10px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
-.wp-sidebar-title{font-size:13px;font-weight:600;color:#2A476A;margin-bottom:4px}
 .wp-sidebar-label{font-size:11px;color:#9ca3af;margin-top:8px;margin-bottom:2px;font-weight:500}
 .wp-sidebar select{width:100%;padding:7px 10px 7px 8px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;background:#fff;color:#0F2C4B;outline:none;cursor:pointer}
 .wp-sidebar select:focus{border-color:#9ca3af}
@@ -2957,7 +2973,6 @@ function togglePortalTips(){
 .guide-logout-btn:hover{background:rgba(255,255,255,.18)}
 .guide-center{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9vh}
 .guide-title-bar{padding:12px 44px;border-radius:6px;background:rgba(8,20,44,.72);color:#fff;font-size:20px;font-weight:500;letter-spacing:2px;text-align:center}
-.guide-greet{margin-top:14px;min-height:20px;font-size:14px;color:rgba(255,255,255,.88);letter-spacing:.5px}
 .guide-panel{margin-top:48px;width:min(860px,92vw);padding:30px 34px;border-radius:6px;background:rgba(8,20,44,.55);display:grid;grid-template-columns:repeat(4,1fr);gap:30px 18px}
 .guide-btn{height:64px;border:none;border-radius:4px;background:#3B7DB4;color:#fff;font-size:16px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:background .15s,transform .1s}
 .guide-btn:hover{background:#2E6A9A}
@@ -2973,7 +2988,6 @@ function togglePortalTips(){
   </div>
   <div class="guide-center">
     <div class="guide-title-bar">团队目标计划协同助手<div style="font-size:11px;font-weight:400;letter-spacing:1px;opacity:.75;margin-top:4px">Team Goal &amp; Plan Collaboration Assistant</div></div>
-    <div class="guide-greet" id="guideGreet"></div>
     <div class="guide-panel">
       <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">年度目标</button>
       <button class="guide-btn" onclick="moduleBuilding()">本月计划</button>
@@ -3320,7 +3334,12 @@ function togglePortalTips(){
 
 <!-- ===== MBO模块 ===== -->
 <div id="workPlanView" style="display:none;flex-direction:column;height:100vh;" data-page-node-id="sibGW1EQivmjhQMmghzVhn">
-  <!-- 周计划标题位于侧栏；保存并返回首页由动态工具栏统一渲染。 -->
+  <div class="header pm-header wp-header" id="wpHeader">
+    <div class="header-inner">
+      <h1 class="wp-header-title" data-page-node-id="E0CXpztN9nmMVnDm7GAT3o"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="90tSWJRMjrw5QpHeBhhgAB"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" data-page-node-id="bjmCajgZWZaAufRZKZEfHL"/><line x1="16" y1="2" x2="16" y2="6" data-page-node-id="bCA3YfAupTEqBcyCqqPYiD"/><line x1="8" y1="2" x2="8" y2="6" data-page-node-id="2FSZLMS13XECRp7qnJqrRa"/><line x1="3" y1="10" x2="21" y2="10" data-page-node-id="8np4bJcBbbJLIkEsWx98QA"/></svg>Weekly To-Do</h1>
+      <button class="pm-btn-ghost wp-header-save" id="wpSaveHomeBtn" onclick="saveWPAndGoHome()" data-page-node-id="4reNtmyYLKdT4oxQcXZH7X"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="xSeFkeKMDOfZgVCUaNhY92"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" data-page-node-id="qgr6CbMDbLPqSLCgxR71Dq"/><polyline points="17 21 17 13 7 13 7 21" data-page-node-id="DxYtKrYY0g95u5SyIfQgcz"/><polyline points="7 3 7 8 15 8" data-page-node-id="WEeRrLl0ASZhQ7aSnbOoaN"/></svg>保存并返回首页</button>
+    </div>
+  </div>
   <!-- ===== PM 项目管理模块 ===== -->
   <div id="pmView" style="display:none;flex-direction:column;height:100vh;" data-page-node-id="gHfEbrrv2GZYvL1zJ3WUwE">
     <div class="header pm-header" data-page-node-id="VgIgqAvFCLT3taOTOO1hTZ">
@@ -3347,7 +3366,6 @@ function togglePortalTips(){
   <div class="wp-layout" data-page-node-id="4GadtQaKCOh1TdEJ5RHIff">
     <!-- 左侧导航：周计划定位 -->
     <div class="wp-sidebar" id="wpSidebar" data-page-node-id="AClPRuWwZ6XrUCDox0wymL">
-      <div class="wp-sidebar-title" style="display:flex;align-items:center;gap:6px" data-page-node-id="E0CXpztN9nmMVnDm7GAT3o"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="90tSWJRMjrw5QpHeBhhgAB"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" data-page-node-id="bjmCajgZWZaAufRZKZEfHL"/><line x1="16" y1="2" x2="16" y2="6" data-page-node-id="bCA3YfAupTEqBcyCqqPYiD"/><line x1="8" y1="2" x2="8" y2="6" data-page-node-id="2FSZLMS13XECRp7qnJqrRa"/><line x1="3" y1="10" x2="21" y2="10" data-page-node-id="8np4bJcBbbJLIkEsWx98QA"/></svg>Weekly To-Do</div>
       <div class="wp-sidebar-label" data-page-node-id="SUelYUXq1kxXKaHtaaiflq">年度</div>
       <select id="wpYear" onchange="onWPYearChange()" class="hidden-select" data-page-node-id="2POfnihtFrRKp2zIbPGKiD">
         <option value="2026" data-page-node-id="5avGGGZZb4yR1b5akxwRjf">2026年</option>
@@ -3774,7 +3792,7 @@ function togglePortalTips(){
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="lib/supabase.min.js"></script>
-<script src="config.js?v=71ho"></script>
+<script src="config.js?v=71hp"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="stheiti-font.js?v=2" defer onerror="console.warn('stheiti-font load failed')"></script>
@@ -5293,17 +5311,9 @@ function openNewsDrafts(){
 
 function closeNewsDrafts(){document.getElementById('newsDraftModal').style.display='none';}
 
-// ★ V0.7.1gq: 渲染导引页问候语（时段 + 姓名 + 职务/部门）与版本号
+// 导引页保留顶部日期栏身份信息，正文仅渲染版本与模块权限状态。
 function renderGuideView(){
   renderModuleDateBars();
-  var g=document.getElementById('guideGreet');
-  if(g){
-    var h=new Date().getHours();
-    var tod=h<6?'夜深了':(h<9?'早上好':(h<12?'上午好':(h<14?'中午好':(h<18?'下午好':'晚上好'))));
-    var nm=(typeof currentUser!=='undefined'&&currentUser&&currentUser.name)||'';
-    var info=(typeof currentUser!=='undefined'&&currentUser&&(currentUser.position||currentUser.dept||currentUser.role))||'';
-    g.textContent=(nm?nm+'，':'')+tod+(info?' · '+info:'');
-  }
   var vb=document.getElementById('guideVersionText');
   if(vb){var mv=document.querySelector('meta[name="version"]');if(mv)vb.textContent=mv.content;}
   // ★ V0.7.1gu: 未授权模块按钮灰化（权限 key 与 enterModule 一致；点击仍走原有未授权提示）
@@ -8371,7 +8381,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71ho"></script>
+<script src="js/modules/mbo.js?v=71hp"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
