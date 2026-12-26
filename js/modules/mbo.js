@@ -4813,7 +4813,7 @@ function _renderTimeManagementPanel(plan){
   html+='<tr><td><span style="color:#dc2626;margin-right:6px">○</span>计划延迟提交次数</td><td class="td-val" style="color:#dc2626;font-weight:600">'+_statPlanLate+' 次</td></tr>';
   html+='<tr><td><span style="color:#059669;margin-right:6px">✓</span>小结按时提交次数</td><td class="td-val" style="color:#059669;font-weight:600">'+_statSumOn+' 次</td></tr>';
   html+='<tr><td><span style="color:#dc2626;margin-right:6px">○</span>小结延迟提交次数</td><td class="td-val" style="color:#dc2626;font-weight:600">'+_statSumLate+' 次</td></tr>';
-  html+='<tr><td style="font-size:10px;color:#6b7280;padding-top:6px;border-top:1px solid #F1F4F9;white-space:pre-line" colspan="2">注：\n按时提交不再奖励/扣分，仅作统计（当年累计）。截止时间：每周六 12:00，法定节假日顺延。</td></tr>';
+  html+='<tr><td style="font-size:10px;color:#6b7280;padding-top:6px;border-top:1px solid #F1F4F9;white-space:pre-line" colspan="2">注：\n周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。</td></tr>';
   html+='</table>';
   html+='</div>';
   html+='</div>';
@@ -4837,7 +4837,7 @@ function _renderTimeManagementPanel(plan){
   var _ytdCats=_calcYTDScoreByCategory(year);
   var _ytdNet=(_ytdCats['重要紧急']||0)+(_ytdCats['重要不急']||0)+(_ytdCats['日常紧急']||0)+(_ytdCats['日常事项']||0);
   html+='<div class="wp-card wp-card--score">';
-  html+='<div class="wp-card-title">计划完成积分（本年）</div>';
+  html+='<div class="wp-card-title">本年度积分</div>';
   html+='<div>';
   var _ytdCatNames=['重要紧急','重要不急','日常紧急','日常事项'];
   for(var _yci=0;_yci<_ytdCatNames.length;_yci++){
