@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
 <meta name="version" content="V0.7.1hb" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-26-09-12 -->
+<!-- cache-bust: 2026-12-26-09-17 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -3907,6 +3907,7 @@ var AUTH_USER_KEY='hr_auth_user';
 var AUTH_ROLE_KEY='hr_auth_role';
 var AUTH_CENTER_KEY='hr_auth_center';
 var AUTH_UID_KEY='hr_auth_uid';
+var AUTH_DEPT_KEY='hr_auth_dept';
 
 // 用户数据库：用户名 → {pwd: SHA256哈希, name: 显示名, role: 角色, centerKeyword: 中心关键词}
 // 模块权限定义
@@ -4369,7 +4370,7 @@ var currentUser=null;
 (function initAuth(){
   // Safari 无痕模式兼容：sessionStorage 可能不可用
   var isAuthed = false;
-  var uid='', u='', r='', c='';
+  var uid='', u='', r='', c='', dept='';
   try {
     isAuthed = sessionStorage.getItem(AUTH_SESSION_KEY)==='1';
     if(isAuthed) {
@@ -4377,6 +4378,7 @@ var currentUser=null;
       u=sessionStorage.getItem(AUTH_USER_KEY)||'';
       r=sessionStorage.getItem(AUTH_ROLE_KEY)||'';
       c=sessionStorage.getItem(AUTH_CENTER_KEY)||'';
+      dept=sessionStorage.getItem(AUTH_DEPT_KEY)||'';
     }
   } catch(e) {
     // Safari 无痕模式：从内存 fallback 读取
@@ -4386,6 +4388,7 @@ var currentUser=null;
       u = window.__HWM_AUTH.user||'';
       r = window.__HWM_AUTH.role||'';
       c = window.__HWM_AUTH.center||'';
+      dept = window.__HWM_AUTH.dept||'';
     }
   }
   if(isAuthed){
@@ -4398,7 +4401,7 @@ var currentUser=null;
     if(!uid&&u){for(var uk in USERS){if(USERS.hasOwnProperty(uk)&&USERS[uk].name===u){uid=uk;try{sessionStorage.setItem(AUTH_UID_KEY,uid);}catch(e){}break;}}}
     // 从 USERS 对象获取完整用户信息（含 dept/position）
     var uobj = USERS[uid] || {};
-    currentUser={_uid:uid,name:uobj.name||u,role:r||uobj.role||'',centerKeyword:c,dept:uobj.dept||'',position:uobj.position||''};
+    currentUser={_uid:uid,name:uobj.name||u,role:r||uobj.role||'',centerKeyword:c,dept:uobj.dept||dept,position:uobj.position||''};
     document.getElementById('passwordGate').style.display='none';
     document.getElementById('appView').style.display='none';
     document.getElementById('hrPoliciesView').style.display='none';
@@ -4477,9 +4480,10 @@ function doLogin(username, user, pwdInput, err){
       sessionStorage.setItem(AUTH_USER_KEY,user.name);
       sessionStorage.setItem(AUTH_ROLE_KEY,user.role);
       sessionStorage.setItem(AUTH_CENTER_KEY,user.centerKeyword||'');
+      sessionStorage.setItem(AUTH_DEPT_KEY,user.dept||'');
     } catch(e) {
       console.warn('[HWM] sessionStorage not available (Safari private mode?)', e);
-      window.__HWM_AUTH = { key: AUTH_SESSION_KEY, uid: username, user: user.name, role: user.role, center: user.centerKeyword||'' };
+      window.__HWM_AUTH = { key: AUTH_SESSION_KEY, uid: username, user: user.name, role: user.role, center: user.centerKeyword||'', dept: user.dept||'' };
     }
     currentUser={_uid:username,name:user.name,role:user.role,centerKeyword:user.centerKeyword||'',dept:user.dept||'',position:user.position||''};
     _wpViewingSubordinate=null;
@@ -4535,9 +4539,9 @@ function applyRoleUI(){
       card.classList.add('unauthorized');
     }
   }
-  // 刷新列表
-  doSearch();
-  updateStats();
+  // 刷新列表（自动登录初始化早于员工列表脚本加载时，由进入员工档案模块负责后续刷新）
+  if(typeof doSearch==='function')doSearch();
+  if(typeof updateStats==='function')updateStats();
 
   // ★ V0.5.112: 初始化门户底部固定信息面板事件
   initPortalInfoPanel();
@@ -5798,6 +5802,7 @@ function logout(){
     sessionStorage.removeItem(AUTH_USER_KEY);
     sessionStorage.removeItem(AUTH_ROLE_KEY);
     sessionStorage.removeItem(AUTH_CENTER_KEY);
+    sessionStorage.removeItem(AUTH_DEPT_KEY);
   } catch(e) {}
   window.__HWM_AUTH = null;
   currentUser=null;
