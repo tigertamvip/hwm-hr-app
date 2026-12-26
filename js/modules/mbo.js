@@ -1221,14 +1221,19 @@ function renderWPSubSelect(){
   if(!div)return;
   var myName=(currentUser&&currentUser.name)||'';
 
-  // 收集直接下属（★ V0.7.1en: 渲染时过滤已离职者 — 通用兜底机制）
-  var subs=getWPSubordinates().filter(function(s){return s!==myName&&!_isResignedByName(s);});
+  // 按系统维护中的关系配置分组；旧数组格式及未标关系人员默认作为直接下属。
+  var subDetails=getSubordinatesDetail(currentUser._uid);
+  var configuredSubs=getWPSubordinates().filter(function(s){return s!==myName&&!_isResignedByName(s);});
+  var subs=[],nonDirect=[];
+  for(var i=0;i<configuredSubs.length;i++){
+    if(subDetails[configuredSubs[i]]==='indirect')nonDirect.push(configuredSubs[i]);
+    else subs.push(configuredSubs[i]);
+  }
 
-  // 收集间接下属（排除直属和当前用户）
+  // 递归补充更深层级人员，并按姓名去重。
   var deptMembers=getAllIndirectSubordinates(currentUser._uid);
-  var nonDirect=[];
   for(var i=0;i<deptMembers.length;i++){
-    if(subs.indexOf(deptMembers[i])<0&&!_isResignedByName(deptMembers[i]))nonDirect.push(deptMembers[i]);
+    if(subs.indexOf(deptMembers[i])<0&&nonDirect.indexOf(deptMembers[i])<0&&deptMembers[i]!==myName&&!_isResignedByName(deptMembers[i]))nonDirect.push(deptMembers[i]);
   }
 
   // ★ V0.6.1j: 收集授权我阅览其周计划的同事（排除已在上级列表中的）
@@ -1254,7 +1259,6 @@ function renderWPSubSelect(){
   _wpSubData.options=[];
   _wpSubData.details={};
   for(var i=0;i<subs.length;i++){
-    // 当前主管名下配置的人员均为直接下属；历史 rel 标记不改变层级归属。
     _wpSubData.options.push({name:subs[i],rel:'direct'});
     _wpSubData.details[subs[i]]='direct';
   }
