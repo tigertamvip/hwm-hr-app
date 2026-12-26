@@ -4760,44 +4760,108 @@ function _renderAnnualProgress(year){
   return html;
 }
 
-// ★ V0.1.35: 时间管理规则面板
+var _wpOverviewTab='matrix';
+var _wpOverviewQuadrant='';
+
+function _overviewGroupTasks(tasks){
+  var quads={'重要紧急':[],'重要不急':[],'日常紧急':[],'日常事项':[]};
+  for(var i=0;i<tasks.length;i++){
+    var goal=tasks[i].goal||'日常事项';
+    if(!quads[goal])goal='日常事项';
+    quads[goal].push(tasks[i]);
+  }
+  return quads;
+}
+
+function _overviewStatusName(status){
+  var map={'✓完成':'按时完成','⚙推进中':'进行中','⏸暂停':'暂停中','❌未完成':'未做'};
+  return map[status]||status||'进行中';
+}
+
+function _renderOverviewMatrix(year,tasks){
+  var quads=_overviewGroupTasks(tasks);
+  var goals=['重要紧急','重要不急','日常紧急','日常事项'];
+  var html='<div class="wp-overview-quadrants">';
+  for(var i=0;i<goals.length;i++){
+    var goal=goals[i],active=_wpOverviewQuadrant===goal;
+    html+='<button type="button" class="wp-overview-quad wp-quad-'+i+(active?' active':'')+'" data-quad="'+goal+'" onclick="toggleWPOverviewQuadrant(\''+goal+'\')" aria-expanded="'+(active?'true':'false')+'"><span>'+goal+'</span><strong>'+quads[goal].length+'</strong></button>';
+  }
+  html+='</div>';
+  html+='<div id="wpOverviewQuadrantDetail" class="wp-overview-quad-detail">'+(_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,year):'')+'</div>';
+  html+='<details class="wp-overview-annual"><summary>年度完成概览</summary>'+_renderAnnualProgress(year)+'</details>';
+  return html;
+}
+
+function _renderWPQuadrantDetails(goal,year){
+  var tasks=_overviewGroupTasks(_collectYearTasks(year))[goal]||[];
+  if(!tasks.length)return '';
+  var counts={};
+  for(var i=0;i<tasks.length;i++){
+    var status=_overviewStatusName(tasks[i].status);
+    counts[status]=(counts[status]||0)+1;
+  }
+  var html='<div class="wp-quad-detail-head"><strong>'+_h(goal)+' · '+tasks.length+'项</strong><span>点击任务可跳转对应周计划</span></div>';
+  html+='<div class="wp-quad-status-counts">';
+  for(var status in counts){
+    if(!counts.hasOwnProperty(status))continue;
+    html+='<span><i style="background:'+(WP_STATUS_COLORS[status]||'#9ca3af')+'"></i>'+_h(status)+' '+counts[status]+'</span>';
+  }
+  html+='</div><div class="wp-overview-task-list">';
+  for(var j=0;j<tasks.length;j++){
+    var task=tasks[j],st=_overviewStatusName(task.status);
+    html+='<button type="button" class="wp-overview-task" onclick="openWPOverviewTask('+task.year+','+task.month+','+task.week+')"><span>'+_h(task.work)+'</span><small>'+_h(st)+' · '+task.month+'月第'+task.week+'周</small></button>';
+  }
+  return html+'</div>';
+}
+
+function setWPOverviewTab(tab){
+  if(['matrix','scores','rules'].indexOf(tab)<0)return;
+  _wpOverviewTab=tab;
+  var root=document.getElementById('wpTimeMgmtPanel');
+  if(!root)return;
+  root.querySelectorAll('[data-overview-tab]').forEach(function(btn){
+    var active=btn.getAttribute('data-overview-tab')===tab;
+    btn.classList.toggle('active',active);
+    btn.setAttribute('aria-selected',active?'true':'false');
+  });
+  root.querySelectorAll('[data-overview-panel]').forEach(function(panel){
+    panel.classList.toggle('active',panel.getAttribute('data-overview-panel')===tab);
+  });
+}
+
+function toggleWPOverviewQuadrant(goal){
+  _wpOverviewQuadrant=_wpOverviewQuadrant===goal?'':goal;
+  var root=document.getElementById('wpTimeMgmtPanel');
+  if(!root)return;
+  root.querySelectorAll('.wp-overview-quad').forEach(function(btn){
+    var active=btn.getAttribute('data-quad')===_wpOverviewQuadrant;
+    btn.classList.toggle('active',active);
+    btn.setAttribute('aria-expanded',active?'true':'false');
+  });
+  var detail=document.getElementById('wpOverviewQuadrantDetail');
+  if(detail)detail.innerHTML=_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,_wpCurrent.plan.year):'';
+}
+
+function openWPOverviewTask(year,month,week){
+  var yearEl=document.getElementById('wpYear');
+  if(yearEl){yearEl.value=year;syncYearLabel();}
+  var monthEl=document.getElementById('wpMonth');
+  if(monthEl){monthEl.value=month;syncMonthLabel();}
+  selectWP(year,month,week);
+}
+
+function _expandWPMemo(expanded){
+  var memo=document.getElementById('wpMemoPad');
+  if(memo)memo.classList.toggle('wp-memo-expanded',expanded);
+}
+
+// ★ V0.1.35: 时间管理规则面板 — 摘要驾驶舱，结论常驻、明细分层、规则按需
 function _renderTimeManagementPanel(plan){
   if(!plan)return'';
-  _calcWeekScore(plan); // ★ V0.6.1x: 每次渲染面板前重算，确保积分正确
+  _calcWeekScore(plan);
   var uid=getViewedUserEmp().name||(currentUser&&currentUser.name)||'';
   var year=plan.year;
   var scores=_getAnnualScores(uid,year);
-
-  // 提交状态
-  var subStatus=_checkSubmissionStatus(plan,'submit');
-  var subTagClass='',subText='';
-  if(subStatus==='on_time'){subText='✅ 按时';subTagClass='green';}
-  else if(subStatus==='late'){subText='⚠️ 超时';subTagClass='red';}
-  else if(subStatus==='exempted'){subText='🛡️ 已豁免';subTagClass='blue';}
-  else{subText='待提交';subTagClass='gray';}
-  var subTime=plan.firstSubmittedAt?_formatDateTime(plan.firstSubmittedAt):'—';
-
-  // 评价状态
-  var revStatus=_checkSubmissionStatus(plan,'review');
-  var revTagClass='',revText='';
-  if(revStatus==='on_time'){revText='✅ 按时';revTagClass='green';}
-  else if(revStatus==='late'){revText='⚠️ 超时';revTagClass='red';}
-  else{revText='待评价';revTagClass='gray';}
-  var revTime=plan.bossReviewedAt?_formatDateTime(plan.bossReviewedAt):'—';
-
-  // 豁免按钮
-  var exemptionBtn='';
-  if((_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember)&&(subStatus!=='on_time'||plan.exempted)){
-    exemptionBtn='<button onclick="toggleWPExemption()" style="padding:2px 8px;border:none;border-radius:4px;cursor:pointer;font-size:11px;margin-top:4px;'+(plan.exempted?'background:#94a3b8;color:#fff':'background:#289FB7;color:#fff')+'">'+(plan.exempted?'🔓 取消豁免':'🛡️ 豁免')+'</button>';
-  }
-
-  var html='';
-  html+='<section class="wp-overview" id="wpTimeMgmtPanel" onmouseenter="_cancelWPOverviewAutoCollapse()" onmouseleave="_scheduleWPOverviewAutoCollapse()" onfocusin="_cancelWPOverviewAutoCollapse()" onfocusout="_scheduleWPOverviewAutoCollapse()">';
-  html+='<button type="button" class="wp-overview-toggle" onclick="toggleWPOverview()" aria-expanded="'+(_wpOverviewExpanded?'true':'false')+'"><span class="wp-overview-title">本周概览</span><span class="wp-overview-hint">规则、积分与进度</span><span class="wp-overview-icon" id="wpOverviewIcon">'+(_wpOverviewExpanded?'收起 ▲':'展开 ▼')+'</span></button>';
-  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
-  html+='<div class="wp-cards-grid">';
-
-  // ★ Card 1: 周计划/小结按时提交情况统计（V0.7.1ep 取代原"计分规则"卡 — 按时提交不再积分，仅统计）
   var _statPlanOn=0,_statPlanLate=0,_statSumOn=0,_statSumLate=0;
   for(var _swid in scores.weeks){
     var _sws=scores.weeks[_swid];
@@ -4806,71 +4870,51 @@ function _renderTimeManagementPanel(plan){
     if(_sws.summaryStatus==='on_time')_statSumOn++;
     else if(_sws.summaryStatus==='late')_statSumLate++;
   }
-  var _statOwner=(uid===((currentUser&&currentUser.name)||''))?'我':uid;
-  html+='<div class="wp-card wp-card--submissions">';
-  html+='<div class="wp-card-title">计划与小结及时性</div>';
-  html+='<div>';
-  html+='<table class="wp-card-table">';
-  html+='<tr><td><span style="color:#059669;margin-right:6px">✓</span>计划按时提交次数</td><td class="td-val" style="color:#059669;font-weight:600">'+_statPlanOn+' 次</td></tr>';
-  html+='<tr><td><span style="color:#dc2626;margin-right:6px">○</span>计划延迟提交次数</td><td class="td-val" style="color:#dc2626;font-weight:600">'+_statPlanLate+' 次</td></tr>';
-  html+='<tr><td><span style="color:#059669;margin-right:6px">✓</span>小结按时提交次数</td><td class="td-val" style="color:#059669;font-weight:600">'+_statSumOn+' 次</td></tr>';
-  html+='<tr><td><span style="color:#dc2626;margin-right:6px">○</span>小结延迟提交次数</td><td class="td-val" style="color:#dc2626;font-weight:600">'+_statSumLate+' 次</td></tr>';
-  html+='<tr><td style="font-size:10px;color:#6b7280;padding-top:6px;border-top:1px solid #F1F4F9;white-space:pre-line" colspan="2">注：\n周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。</td></tr>';
-  html+='</table>';
-  html+='</div>';
-  html+='</div>';
-
-  // ★ Card 2: 评分标准（V0.4.91 新分值）
-  html+='<div class="wp-card wp-card--rules">';
-  html+='<div class="wp-card-title">积分规则</div>';
-  html+='<div>';
-  html+='<table class="wp-card-table">';
-  html+='<tr><td></td><td class="td-val" style="color:#6b7280;font-weight:400;font-size:10px">按时</td><td class="td-val" style="color:#6b7280;font-weight:400;font-size:10px">逾期</td><td class="td-val" style="color:#6b7280;font-weight:400;font-size:10px">未做</td></tr>';
-  html+='<tr><td>重要紧急</td><td class="td-val td-pos">+3</td><td class="td-val td-neg">−1.5</td><td class="td-val td-neg">−5</td></tr>';
-  html+='<tr><td>重要不急</td><td class="td-val td-pos">+2</td><td class="td-val td-neg">−1</td><td class="td-val td-neg">−4</td></tr>';
-  html+='<tr><td>日常紧急</td><td class="td-val td-pos">+1.5</td><td class="td-val td-neg">−1</td><td class="td-val td-neg">−3</td></tr>';
-  html+='<tr><td>日常事项</td><td class="td-val td-pos">+1</td><td class="td-val td-neg">−0.5</td><td class="td-val td-neg">−2</td></tr>';
-  html+='<tr><td style="font-size:10px;color:#6b7280;padding-top:6px;border-top:1px solid #F1F4F9;white-space:pre-line" colspan="4">注：\n手动选择"暂停中"→终止计算，积分=0\n逾期未超 5 个工作日→逾期完成；超 5 个工作日→自动判定未做</td></tr>';
-  html+='</table>';
-  html+='</div>';
-  html+='</div>';
-
-  // ★ Card 4: 本年度（YTD）MBO绩效得分（V0.7.1eq：改为按优先级分类统计任务得分，与完成状态卡对调位置）
   var _ytdCats=_calcYTDScoreByCategory(year);
   var _ytdNet=(_ytdCats['重要紧急']||0)+(_ytdCats['重要不急']||0)+(_ytdCats['日常紧急']||0)+(_ytdCats['日常事项']||0);
-  html+='<div class="wp-card wp-card--score">';
-  html+='<div class="wp-card-title">本年度积分</div>';
-  html+='<div>';
-  var _ytdCatNames=['重要紧急','重要不急','日常紧急','日常事项'];
-  for(var _yci=0;_yci<_ytdCatNames.length;_yci++){
-    var _ycn=_ytdCatNames[_yci];
-    var _yv=_ytdCats[_ycn]||0;
-    var _ylabel=_ycn+(_ycn==='日常事项'?'得分':'事项得分');
-    html+='<div class="wp-card-score-row"><span class="wp-card-score-label"><span style="color:'+(WP_GOAL_COLORS[_ycn]||'#6b7280')+';margin-right:4px">●</span>'+_ylabel+'</span><span class="wp-card-score-val" style="color:'+(_yv>=0?'#059669':'#dc2626')+'">'+(_yv>0?'+':'')+_yv+' 分</span></div>';
-  }
-  html+='<div class="wp-card-divider"><div style="display:flex;justify-content:space-between"><span style="color:#0F2C4B;font-size:12px;font-weight:500">净积分</span><span class="wp-card-score-bold">'+(_ytdNet>=0?'+':'')+_ytdNet+'</span></div></div>';
-  html+='<div style="font-size:10px;color:#6b7280;margin-top:4px;line-height:1.4">注：同一任务（含上周转入）仅按最新完成状态计一次分，不重复计算</div>';
-  html+='</div>';
-  html+='</div>';
-
-  // ★ Card 3: 随手记（V0.7.1et 取代原"完成状态"卡 — 随手备忘，输入即自动保存到本周计划，跟随云端同步）
+  var _overviewTasks=_collectYearTasks(year);
   var _memoVal=plan.memo||'';
   var _memoEditable=!!(currentUser&&currentUser.name&&plan.name===currentUser.name);
-  html+='<div class="wp-card wp-card--memo">';
-  html+='<div class="wp-card-title"><span style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>随手记</span></div>';
-  html+='<div>';
-  html+='<textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'" style="width:100%;min-height:118px;box-sizing:border-box;border:1px solid #EDE3C0;background:#FFFDF7;border-radius:4px;padding:8px 10px;font-size:12px;line-height:1.7;color:#5B5340;resize:vertical;outline:none;font-family:inherit">'+_h(_memoVal)+'</textarea>';
-  if(_memoEditable)html+='<div style="font-size:10px;color:#C4B586;margin-top:3px;text-align:right">输入即自动保存</div>';
+  var html='';
+  html+='<section class="wp-overview" id="wpTimeMgmtPanel" onmouseenter="_cancelWPOverviewAutoCollapse()" onmouseleave="_scheduleWPOverviewAutoCollapse()" onfocusin="_cancelWPOverviewAutoCollapse()" onfocusout="_scheduleWPOverviewAutoCollapse()">';
+  html+='<button type="button" class="wp-overview-toggle" onclick="toggleWPOverview()" aria-expanded="'+(_wpOverviewExpanded?'true':'false')+'"><span class="wp-overview-title">本周概览</span><span class="wp-overview-hint">规则、积分与进度</span><span class="wp-overview-icon" id="wpOverviewIcon">'+(_wpOverviewExpanded?'收起 ▲':'展开 ▼')+'</span></button>';
+  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
+  html+='<div class="wp-overview-cockpit">';
+  html+='<div class="wp-overview-metrics">';
+  html+='<div class="wp-overview-metric wp-overview-metric--score"><small>本年度净积分</small><strong>'+(_ytdNet>=0?'+':'')+_ytdNet+'</strong></div>';
+  html+='<div class="wp-overview-metric"><small>计划提交</small><strong>按时 '+_statPlanOn+' · 延迟 '+_statPlanLate+'</strong></div>';
+  html+='<div class="wp-overview-metric"><small>小结提交</small><strong>按时 '+_statSumOn+' · 延迟 '+_statSumLate+'</strong></div>';
+  html+='<div class="wp-overview-metric"><small>本周任务</small><strong>'+_overviewTasks.length+' 项</strong></div>';
   html+='</div>';
+  html+='<div class="wp-overview-tabs" role="tablist">';
+  var tabs=[{key:'matrix',label:'任务分布'},{key:'scores',label:'积分明细'},{key:'rules',label:'规则说明'}];
+  for(var ti=0;ti<tabs.length;ti++){
+    var tab=tabs[ti],active=_wpOverviewTab===tab.key;
+    html+='<button type="button" role="tab" data-overview-tab="'+tab.key+'" class="'+(active?'active':'')+'" aria-selected="'+(active?'true':'false')+'" onclick="setWPOverviewTab(\''+tab.key+'\')">'+tab.label+'</button>';
+  }
   html+='</div>';
-  // ★ V0.5.0: 艾森豪威尔矩阵卡片
-  html+=_renderEisenhowerMatrix(year);
-  // ★ V0.5.23: 年度计划完成率进度条（跨全宽）
-  html+=_renderAnnualProgress(year);
+  html+='<div class="wp-overview-panel'+(_wpOverviewTab==='matrix'?' active':'')+'" data-overview-panel="matrix">'+_renderOverviewMatrix(year,_overviewTasks)+'</div>';
 
-  html+='</div>';
-  html+='</div>';
-  html+='</section>';
+  html+='<div class="wp-overview-panel'+(_wpOverviewTab==='scores'?' active':'')+'" data-overview-panel="scores">';
+  var _ytdCatNames=['重要紧急','重要不急','日常紧急','日常事项'];
+  for(var _yci=0;_yci<_ytdCatNames.length;_yci++){
+    var _ycn=_ytdCatNames[_yci],_yv=_ytdCats[_ycn]||0;
+    var _ylabel=_ycn+(_ycn==='日常事项'?'得分':'事项得分');
+    html+='<div class="wp-overview-score-line"><span><i style="background:'+(WP_GOAL_COLORS[_ycn]||'#9ca3af')+'"></i>'+_ylabel+'</span><strong class="'+(_yv<0?'negative':'positive')+'">'+(_yv>0?'+':'')+_yv+' 分</strong></div>';
+  }
+  html+='<div class="wp-overview-net"><span>净积分</span><strong>'+(_ytdNet>=0?'+':'')+_ytdNet+'</strong></div>';
+  html+='<p class="wp-overview-note">注：同一任务（含上周转入）仅按最新完成状态计一次分，不重复计算</p></div>';
+
+  html+='<div class="wp-overview-panel'+(_wpOverviewTab==='rules'?' active':'')+'" data-overview-panel="rules">';
+  html+='<div class="wp-overview-rules-grid"><span>优先级</span><span>按时</span><span>逾期</span><span>未做</span>';
+  html+='<span>重要紧急</span><span>+3</span><span>−1.5</span><span>−5</span>';
+  html+='<span>重要不急</span><span>+2</span><span>−1</span><span>−4</span>';
+  html+='<span>日常紧急</span><span>+1.5</span><span>−1</span><span>−3</span>';
+  html+='<span>日常事项</span><span>+1</span><span>−0.5</span><span>−2</span></div>';
+  html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂停中”终止计算，积分=0；逾期未超 5 个工作日为逾期完成，超 5 个工作日自动判定未做。</p></div>';
+  html+='<div class="wp-overview-memo"><textarea id="wpMemoPad" oninput="wpMemoInput(this)" onfocus="_expandWPMemo(true)" onblur="_expandWPMemo(false)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
+  if(_memoEditable)html+='<small>输入即自动保存</small>';
+  html+='</div></div></div></section>';
   return html;
 }
 

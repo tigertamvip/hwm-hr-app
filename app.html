@@ -2648,6 +2648,64 @@ table.collab-table tbody tr:hover{background:#fffdf5}
   .wp-progress-card > div:last-child{grid-template-columns:1fr}
 }
 
+/* 本周概览摘要驾驶舱：结论常驻、明细分层、规则按需 */
+.wp-overview-cockpit{padding:16px 18px;border:1px solid #E5ECF2;border-radius:6px;background:#FFF}
+.wp-overview-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.wp-overview-metric{min-width:0;padding:10px 12px;border-radius:4px;background:#F6F8FA}
+.wp-overview-metric small{display:block;margin-bottom:3px;color:#8A98A6;font-size:11px;white-space:nowrap}
+.wp-overview-metric strong{display:block;color:#294B68;font-size:15px;font-weight:500;white-space:nowrap}
+.wp-overview-metric--score strong{color:#245B87;font-size:22px;line-height:1.1}
+.wp-overview-tabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #EDF2F6}
+.wp-overview-tabs button{padding:5px 10px;border:0;border-radius:4px;background:transparent;color:#6E8192;font-size:12px;cursor:pointer}
+.wp-overview-tabs button:hover{background:#F5F8FA;color:#405D74}
+.wp-overview-tabs button.active{background:#F0F5F8;color:#356F9F;font-weight:500}
+.wp-overview-panel{display:none;padding-top:12px}
+.wp-overview-panel.active{display:block}
+.wp-overview-quadrants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wp-overview-quad{display:flex;align-items:center;justify-content:space-between;min-width:0;padding:10px 12px;border:1px solid #E7EEF4;border-radius:4px;background:#F8FAFC;color:#526577;cursor:pointer}
+.wp-overview-quad span{font-size:12px}.wp-overview-quad strong{font-size:20px;font-weight:500;line-height:1}
+.wp-overview-quad.wp-quad-0{background:#FBEFED;color:#B55650}.wp-overview-quad.wp-quad-1{background:#F0F5F8;color:#52778A}
+.wp-overview-quad.active{border-color:#9FB9CC;box-shadow:0 0 0 2px rgba(82,119,138,.08)}
+.wp-overview-quad-detail:empty{display:none}
+.wp-overview-quad-detail{margin-top:10px;padding:12px;border:1px solid #E7EEF4;border-radius:4px;background:#FAFCFD}
+.wp-quad-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}
+.wp-quad-detail-head strong{color:#405D74;font-weight:500}.wp-quad-detail-head span{color:#94A1AF;font-size:11px}
+.wp-quad-status-counts{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;color:#6E8192;font-size:11px}
+.wp-quad-status-counts span{display:inline-flex;align-items:center;gap:5px}.wp-quad-status-counts i{width:5px;height:5px;border-radius:50%}
+.wp-overview-task-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-top:6px}
+.wp-overview-task{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:8px;border:0;border-bottom:1px solid #EDF2F6;background:transparent;color:#40566B;text-align:left;cursor:pointer}
+.wp-overview-task:hover{background:#F0F5F9}.wp-overview-task>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.wp-overview-task small{flex-shrink:0;color:#8A98A6;font-size:11px;white-space:nowrap}
+.wp-overview-annual{margin-top:12px;border-top:1px solid #EDF2F6}
+.wp-overview-annual>summary{padding:10px 0;color:#526B82;font-size:12px;cursor:pointer}
+.wp-overview-annual .wp-progress-card{display:block;padding:0;border:0;background:transparent;box-shadow:none}
+.wp-overview-annual .wp-progress-card>.wp-card-title{display:none}
+.wp-overview-score-line{display:flex;align-items:center;justify-content:space-between;padding:7px 2px;border-bottom:1px solid #F0F3F6;font-size:12px}
+.wp-overview-score-line>span{display:inline-flex;align-items:center;gap:6px;color:#6E8091}.wp-overview-score-line i{width:6px;height:6px;border-radius:50%}
+.wp-overview-score-line strong{font-size:14px;font-weight:500}.wp-overview-score-line strong.positive{color:#36775F}.wp-overview-score-line strong.negative{color:#B76A70}
+.wp-overview-net{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding:12px 14px;border-radius:4px;background:#F3F7FB;color:#294B68;font-size:12px}
+.wp-overview-net strong{color:#245B87;font-size:22px;font-weight:500}
+.wp-overview-note{margin:10px 0 0;color:#8A98A6;font-size:11px;line-height:1.6}
+.wp-overview-rules-grid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);font-size:12px}
+.wp-overview-rules-grid span{padding:7px 6px;border-bottom:1px solid #F0F3F6;color:#526577;text-align:center}
+.wp-overview-rules-grid span:nth-child(4n+1){text-align:left;color:#6E8192}
+.wp-overview-memo{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #EDF2F6}
+#wpMemoPad{flex:1;width:100%;height:38px;min-height:38px!important;padding:8px 10px!important;border:1px solid #E5ECF2!important;border-radius:4px!important;background:#F8FAFC!important;color:#40566B!important;font-size:12px!important;line-height:1.6!important;resize:vertical}
+#wpMemoPad.wp-memo-expanded{height:118px;min-height:118px!important;background:#FFF!important}
+#wpMemoPad:focus{border-color:#B8CDDE!important;background:#FFF!important}
+.wp-overview-memo small{flex-shrink:0;padding-top:10px;color:#98A6B2;font-size:11px;white-space:nowrap}
+@media(max-width:700px){
+  .wp-overview-cockpit{padding:12px}
+  .wp-overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wp-overview-task-list{grid-template-columns:1fr}
+  .wp-quad-detail-head{align-items:flex-start;flex-direction:column;gap:3px}
+}
+@media(max-width:400px){
+  .wp-overview-quad{padding:10px 8px}.wp-overview-quad strong{font-size:18px}
+  .wp-overview-metric{padding:9px 8px}.wp-overview-metric strong{font-size:13px}
+  .wp-overview-memo small{display:none}
+}
+
 /* 评价弹窗 */
 .wp-eval-modal{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;display:none;align-items:center;justify-content:center}
 .wp-eval-modal.show{display:flex}
