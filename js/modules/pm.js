@@ -796,12 +796,12 @@ function showFormModal(html, title, okText, cancelText, onSubmit){
   overlay.setAttribute('role','dialog');
   overlay.setAttribute('aria-modal','true');
   var modal = '<div class="modal">';
-  modal += '<div class="modal-header hwm-dialog-head" data-eyebrow="填写信息 · FORM"><h2>' + esc(title||'') + '</h2><button type="button" id="pm-form-close" class="modal-close" aria-label="关闭">×</button></div>';
+  modal += '<div class="modal-header hwm-dialog-head" data-eyebrow="填写信息 · FORM"><h2>' + esc(_hwmDialogTitle(title)) + '</h2><button type="button" id="pm-form-close" class="modal-close" aria-label="关闭">×</button></div>';
   modal += '<div class="modal-body">' + html + '</div>';
   modal += '<div class="hwm-dialog-footer">';
-  modal += '<button type="button" id="pm-form-ok" class="hwm-dialog-primary">' + esc(okText||'确定') + '</button>';
+  modal += '<button type="button" id="pm-form-ok" class="hwm-dialog-primary">' + esc(_hwmDialogTitle(okText||'确定')) + '</button>';
   if(cancelText!==null){
-    modal += '<button type="button" id="pm-form-cancel" class="hwm-dialog-secondary">' + esc(cancelText||'取消') + '</button>';
+    modal += '<button type="button" id="pm-form-cancel" class="hwm-dialog-secondary">' + esc(_hwmDialogTitle(cancelText||'取消')) + '</button>';
   }
   modal += '</div></div>';
   overlay.innerHTML = modal;

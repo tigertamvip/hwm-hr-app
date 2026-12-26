@@ -8129,6 +8129,20 @@ function showToast(msg){
   setTimeout(()=>t.remove(),2000);
 }
 
+function _hwmDialogTitle(value){
+  var text=value===undefined||value===null?'':String(value);
+  return text.replace(/\s*\/\s*[A-Za-z][A-Za-z\s-]*$/,'').trim();
+}
+function _hwmDialogChineseText(value){
+  if(value===undefined||value===null)return '';
+  var text=String(value);
+  text=text.replace(/(?:<br\s*\/?>\s*){2,}\s*—\s*(?:<br\s*\/?>\s*){2,}[\s\S]*$/i,'');
+  text=text.replace(/\n{2,}\s*—\s*\n{2,}[\s\S]*$/i,'');
+  text=text.replace(/(?:<br\s*\/?>\s*){2,}\s*(?=(?:Confirm|Are you|After|Submission|First|Locks|Final|This action|Delete|Confirm delete)[\s\S]*$)[\s\S]*$/i,'');
+  text=text.replace(/\n{2,}\s*(?=(?:Confirm|Are you|After|Submission|First|Locks|Final|This action|Delete|Confirm delete)[\s\S]*$)[\s\S]*$/i,'');
+  return text.trim();
+}
+
 // ★ V0.1.94: 自定义居中确认弹窗（替代原生 confirm）
 function _showConfirm(message,title){
   return new Promise(function(resolve){
@@ -8136,7 +8150,7 @@ function _showConfirm(message,title){
     overlay.className='_confirm-overlay';
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
-    overlay.innerHTML='<div class="_confirm-card"><div class="_confirm-title hwm-dialog-head" data-eyebrow="操作确认 · CONFIRM"><h2>'+(title||'请注意')+'</h2><button type="button" class="_confirm-close" aria-label="关闭">×</button></div><div class="_confirm-body">'+message+'</div><div class="_confirm-actions hwm-dialog-footer"><button type="button" class="_confirm-btn-ok hwm-dialog-primary">确定</button><button type="button" class="_confirm-btn-cancel hwm-dialog-secondary">取消</button></div></div>';
+    overlay.innerHTML='<div class="_confirm-card"><div class="_confirm-title hwm-dialog-head" data-eyebrow="操作确认 · CONFIRM"><h2>'+_hwmDialogTitle(title||'请注意')+'</h2><button type="button" class="_confirm-close" aria-label="关闭">×</button></div><div class="_confirm-body">'+_hwmDialogChineseText(message)+'</div><div class="_confirm-actions hwm-dialog-footer"><button type="button" class="_confirm-btn-ok hwm-dialog-primary">确定</button><button type="button" class="_confirm-btn-cancel hwm-dialog-secondary">取消</button></div></div>';
     document.body.appendChild(overlay);
     var okBtn=overlay.querySelector('._confirm-btn-ok');
     var cancelBtn=overlay.querySelector('._confirm-btn-cancel');
@@ -8164,11 +8178,11 @@ function _showAlert(message,title,autoCloseMs){
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     overlay.style.transition='opacity .5s ease';
-    var head='<div class="_confirm-title hwm-dialog-head" data-eyebrow="提示信息 · INFO"><h2>'+(title||'提示')+'</h2><button type="button" class="_confirm-close" aria-label="关闭">×</button></div>';
+    var head='<div class="_confirm-title hwm-dialog-head" data-eyebrow="提示信息 · INFO"><h2>'+_hwmDialogTitle(title||'提示')+'</h2><button type="button" class="_confirm-close" aria-label="关闭">×</button></div>';
     if(ms>0){
-      overlay.innerHTML='<div class="_confirm-card">'+head+'<div class="_confirm-body">'+message+'</div></div>';
+      overlay.innerHTML='<div class="_confirm-card">'+head+'<div class="_confirm-body">'+_hwmDialogChineseText(message)+'</div></div>';
     }else{
-      overlay.innerHTML='<div class="_confirm-card">'+head+'<div class="_confirm-body">'+message+'</div><div class="_confirm-actions hwm-dialog-footer"><button type="button" class="_confirm-btn-ok hwm-dialog-primary">确定</button></div></div>';
+      overlay.innerHTML='<div class="_confirm-card">'+head+'<div class="_confirm-body">'+_hwmDialogChineseText(message)+'</div><div class="_confirm-actions hwm-dialog-footer"><button type="button" class="_confirm-btn-ok hwm-dialog-primary">确定</button></div></div>';
     }
     document.body.appendChild(overlay);
     function onKey(event){if(event.key==='Escape')cleanup();}
@@ -8622,8 +8636,8 @@ window.toggleSoonNav=toggleSoonNav;
 .modal-handle{display:none!important}
 .hwm-dialog-card{animation:hwmDialogIn .16s ease-out}
 @keyframes hwmDialogIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-.modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 22px 10px!important;border:0!important;background:#FFF!important;min-height:0!important}
-.hwm-dialog-head::before{content:attr(data-eyebrow);display:block;position:absolute;top:4px;left:22px;color:#7B93A4;font-size:10px;letter-spacing:.35px;line-height:1.2}
+.modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:26px 22px 12px!important;border:0!important;background:#FFF!important;min-height:0!important}
+.hwm-dialog-head::before{content:attr(data-eyebrow);display:block;position:absolute;top:12px;left:22px;color:#7B93A4;font-size:10px;letter-spacing:.35px;line-height:1.2}
 .modal-header h2,.modal-header h3,.wp-eval-header h3,.ds-rating-modal-head h3,.import-header h3,._confirm-title h2{margin:0!important;padding-top:8px;color:#17324D!important;font-size:15px!important;font-weight:500!important;line-height:1.45!important}
 ._confirm-title{position:relative}
 ._confirm-title h2{flex:1}
@@ -8652,8 +8666,8 @@ window.toggleSoonNav=toggleSoonNav;
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal{background:rgba(2,19,33,.46)!important}}
 @media(max-width:640px){
   .modal-overlay>.modal,#modalOverlay .modal,#sysUserModal .modal,#sysSubPanel .modal,#newsViewModal .modal,.ds-rating-modal-card,.import-panel,#pm-form-modal>div{max-width:92vw!important;max-height:88dvh!important;border-radius:6px!important}
-  .modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{padding:16px 16px 8px!important}
-  .hwm-dialog-head::before{left:16px}
+  .modal-header,.wp-eval-header,.ds-rating-modal-head,.import-header,.hwm-dialog-head{padding:22px 16px 10px!important}
+  .hwm-dialog-head::before{top:10px;left:16px}
   .modal-body,.wp-eval-body,.ds-rating-detail-list,.import-body{padding:8px 16px 16px!important}
   .hwm-dialog-footer{padding:0 16px 16px!important}
 }
