@@ -4075,7 +4075,25 @@ var SB2JS={empid:'empId',entrydate:'entryDate',idcard:'idCard',birthdate:'birthD
 var JS2SB={};Object.keys(SB2JS).forEach(function(k){JS2SB[SB2JS[k]]=k;});
 
 function normFromSB(emps){return emps.map(function(e){Object.keys(SB2JS).forEach(function(k){if(e[k]!==undefined){e[SB2JS[k]]=e[k];delete e[k];}});return e;});}
-function normToSB(emp){var o={};Object.keys(emp).forEach(function(k){o[JS2SB[k]||k]=emp[k];});return o;}
+function normToSB(emp){var o={};Object.keys(emp).forEach(function(k){if(k.charAt(0)==='_')return;o[JS2SB[k]||k]=emp[k];});return o;}
+
+// 合并云端离职状态：本地存在尚未成功同步的状态修改时，本地优先，防止旧云端状态回滚新修改。
+function _mergeHRStatusFromCloud(localEmployees,cloudRows){
+  var sbMap={};
+  (cloudRows||[]).forEach(function(r){if(r.empid)sbMap[r.empid]=r;});
+  var merged=0;
+  (localEmployees||[]).forEach(function(e){
+    if(e._localStatusUpdatedAt)return;
+    var sb=sbMap[e.empId];if(!sb)return;
+    var sbEffective=sb.status||'',eEffective=e.status||'';
+    if(sbEffective!==eEffective){e.status=sbEffective;merged++;}
+    var sbRd=sb.resigndate||'';
+    if(typeof sbRd==='string'&&sbRd.length>=10)sbRd=sbRd.substring(0,10);
+    var eRd=e.resignDate||'';
+    if(sbRd!==eRd){e.resignDate=sbRd||null;merged++;}
+  });
+  return merged;
+}
 
 // ===== 离职判定规则（唯一权威） =====
 // 离职判定：resignDate 有值 或 status==='已离职' → 已离职
@@ -6526,11 +6544,22 @@ async function syncToSupabase(emp,retries){
     var clean=normToSB(emp);
     delete clean._id;delete clean.isNew;
     var r=await supabase.from(SUPABASE_TABLE).select('empid').eq('empid',emp.empId);
+    if(r.error)throw new Error(r.error.message||'员工云端查询失败');
+    var writeResp;
     if(r.data&&r.data.length>0){
-      await supabase.from(SUPABASE_TABLE).update(clean).eq('empid',emp.empId);
+      writeResp=await supabase.from(SUPABASE_TABLE).update(clean).eq('empid',emp.empId);
     }else{
-      await supabase.from(SUPABASE_TABLE).insert([clean]);
+      writeResp=await supabase.from(SUPABASE_TABLE).insert([clean]);
     }
+    if(writeResp&&writeResp.error)throw new Error(writeResp.error.message||'员工云端写入失败');
+    // 只有云端确认写入成功才清除待同步标记，并同步更新本地IndexedDB。
+    delete emp._localStatusUpdatedAt;
+    if(db){
+      var tx=db.transaction(STORE_NAME,'readwrite');
+      tx.objectStore(STORE_NAME).put(emp);
+      await new Promise(function(resolve){tx.oncomplete=resolve;});
+    }
+    return true;
   }catch(e){
     if(retries<2){
       // 等 1 秒后重试
@@ -6671,22 +6700,9 @@ async function initApp(){
       // 2. 从 Supabase 拉取 status/resignDate，只做状态合并（绝不覆盖本地员工列表）
       try{
         var sbStatus=await supabase.from(SUPABASE_TABLE).select('empid,status,resigndate');
+        if(sbStatus.error)throw new Error(sbStatus.error.message||'员工状态读取失败');
         if(sbStatus.data&&sbStatus.data.length>0){
-          var sbMap={};
-          sbStatus.data.forEach(function(r){if(r.empid)sbMap[r.empid]=r;});
-
-          var merged=0;
-          dbData.forEach(function(e){
-            var sb=sbMap[e.empId];
-            if(!sb)return;
-            var sbEffective=sb.status||'';
-            var eEffective=e.status||'';
-            if(sbEffective!==eEffective){e.status=sbEffective;merged++;}
-            var sbRd=(sb.resigndate||'');
-            if(typeof sbRd==='string'&&sbRd.length>=10)sbRd=sbRd.substring(0,10);
-            var eRd=(e.resignDate||'');
-            if(sbRd!==eRd){e.resignDate=sbRd||null;merged++;}
-          });
+          var merged=_mergeHRStatusFromCloud(dbData,sbStatus.data);
           if(merged>0){
             await saveAllToDB(dbData);
             console.log('[v13] Merged '+merged+' status changes from Supabase (no full replace)');
@@ -6806,7 +6822,8 @@ async function syncAllToSupabase(employees,retries){
         var o=normToSB(e);
         delete o._id;return o;
       });
-      await supabase.from(SUPABASE_TABLE).upsert(batch,{onConflict:'empid'});
+      var resp=await supabase.from(SUPABASE_TABLE).upsert(batch,{onConflict:'empid'});
+      if(resp&&resp.error)throw new Error(resp.error.message||'员工批量同步失败');
     }
     console.log('Synced '+employees.length+' to Supabase');
   }catch(e){
@@ -7961,7 +7978,8 @@ function showDetail(empId){
     for(var fi=0;fi<grp.fields.length;fi++){
       var f=grp.fields[fi];
       var fv=f.k==='_age'?_ageVal:_v2(f.k);
-      basicRows+=_renderField(f.k,f.l,f.t,f.o,fv,!editable);
+      // 工号是IndexedDB/Supabase主键及跨模块关联键：已有员工只读，避免误改产生重复档案。
+      basicRows+=_renderField(f.k,f.l,f.t,f.o,fv,!editable||(f.k==='empId'&&!e.isNew));
     }
     basicRows+='</div></div>';
   }
@@ -7993,9 +8011,11 @@ async function saveHREdits(empId){
   var emp=allEmployees.find(function(x){return x.empId===empId});
   if(!emp)return;
   var _wasResigned=isResigned(emp); // ★ V0.7.1en: 记录修改前的离职状态
-  // 收集所有可编辑字段的值
+  var _beforeEdit=Object.assign({},emp);
+  var _previousStatus=emp.status||'',_previousResignDate=emp.resignDate||'';
+  // 仅收集当前员工弹窗内的字段，避免其他模块的 data-field 串入污染档案。
   var changed=false;
-  var inputs=document.querySelectorAll('[data-field]');
+  var inputs=document.querySelectorAll('#modalBody [data-field]');
   for(var i=0;i<inputs.length;i++){
     var el=inputs[i];
     var field=el.getAttribute('data-field');
@@ -8008,6 +8028,16 @@ async function saveHREdits(empId){
     }
   }
   if(!changed){showToast('无变化');return;}
+  // 主键与必填校验：失败时完整回滚内存，避免产生空姓名、空工号或重复工号档案。
+  var duplicateId=emp.isNew&&allEmployees.some(function(x){return x!==emp&&x.empId===emp.empId;});
+  if(!emp.name||!emp.empId||duplicateId){
+    for(var restoreKey in emp)delete emp[restoreKey];
+    Object.assign(emp,_beforeEdit);
+    showToast(duplicateId?'工号已存在，请更换工号':'姓名和工号不能为空');
+    return;
+  }
+  // 状态或离职日期发生变化时保留本地待同步标记；同步成功前不允许旧云端状态覆盖本次修改。
+  if(_previousStatus!==(emp.status||'')||_previousResignDate!==(emp.resignDate||''))emp._localStatusUpdatedAt=new Date().toISOString();
   // 新增员工：验证姓名并生成工号
   var wasNew=emp.isNew;
   if(emp.isNew){
@@ -8131,6 +8161,8 @@ async function softDeleteEmp(empId){
   buildFilterMeta();
   doSearch();
   closeModal();
+  syncToSupabase(emp);
+  if(emp.name)purgeDepartedUser(emp.name);
 }
 
 async function recoverEmp(empId){
@@ -8147,6 +8179,7 @@ async function recoverEmp(empId){
   buildFilterMeta();
   doSearch();
   closeModal();
+  syncToSupabase(emp);
 }
 
 async function permDeleteEmp(empId){
@@ -8164,7 +8197,12 @@ async function permDeleteEmp(empId){
   var tx=db.transaction(STORE_NAME,'readwrite');
   tx.objectStore(STORE_NAME).delete(empId);
   await new Promise(function(r){tx.oncomplete=r;});
-  showToast('已彻底删除：'+emp.name);
+  try{
+    var resp=await supabase.from(SUPABASE_TABLE).delete().eq('empid',empId);
+    if(resp&&resp.error)throw new Error(resp.error.message||'云端删除失败');
+    showToast('已彻底删除：'+emp.name);
+  }catch(e){showToast('本地已删除，云端删除失败：'+e.message);}
+  if(emp.name)purgeDepartedUser(emp.name);
   buildFilterMeta();
   doSearch();
   closeModal();
@@ -8272,54 +8310,25 @@ function _showAlert(message,title,autoCloseMs){
 }
 
 function resetDatabase(){
-  // 显示密码确认弹窗
-  document.getElementById('clearCount').textContent=allEmployees.length;
-  document.getElementById('clearPwdInput').value='';
-  document.getElementById('clearPwdError').textContent='';
-  document.getElementById('clearPwdModal').style.display='flex';
+  // 不再使用硬编码密码弹窗，统一走管理员校验与危险操作确认。
+  clearAllEmployeesConfirm();
 }
 
 function closeClearPwd(){
   document.getElementById('clearPwdModal').style.display='none';
 }
 
-async function doClearWithPwd(){
-  var pwd=document.getElementById('clearPwdInput').value;
-  if(pwd!=='hw2026'){
-    document.getElementById('clearPwdError').textContent='密码错误，请重试';
-    document.getElementById('clearPwdInput').value='';
-    document.getElementById('clearPwdInput').focus();
-    return;
-  }
+function doClearWithPwd(){
+  // 兼容旧入口：不再校验硬编码密码，统一进入管理员校验与二次确认。
   closeClearPwd();
-  try{
-    // 清空 Supabase
-    if(supabase){
-      await supabase.from(SUPABASE_TABLE).delete().neq('empid','___NONE___');
-    }
-    // 清空 IndexedDB
-    allEmployees=[];
-    await saveAllEmployees();
-    // 清空筛选元数据
-    filterMeta={};
-    activeFilters={};
-    pendingFilters={};
-    // 刷新 UI
-    buildFilterMeta();
-    doSearch();
-    updateStats();
-    document.getElementById('activeFilters').innerHTML='';
-    document.getElementById('filterBadge').classList.remove('show');
-    closeModal();
-    showToast('已清空全部数据');
-  }catch(e){
-    showToast('清空失败：'+e.message);
-    console.error(e);
-  }
+  clearAllEmployeesConfirm();
 }
+
+function _canClearAllEmployees(){return !!(currentUser&&currentUser.role==='admin');}
 
 // ★ V0.6.1.hs: 一键清空（统一设计警告弹窗）
 function clearAllEmployeesConfirm(){
+  if(!_canClearAllEmployees()){_showAlert('仅管理员可执行员工数据清空操作。');return;}
   _showConfirm(
     '⚠️ 确定要删除所有员工信息吗？\n\n此操作将清空本地浏览器与云端所有员工数据，且不可撤销。\n\n删除后，你可以：\n• 手动重新输入员工\n• 通过花名册 Excel 重新导入\n\n请确认是否继续？',
     '⚠️ 危险操作确认'
@@ -8329,18 +8338,19 @@ function clearAllEmployeesConfirm(){
 }
 
 async function clearAllEmployeesExecute(){
+  if(!_canClearAllEmployees()){_showAlert('仅管理员可执行员工数据清空操作。');return;}
   try{
     showToast('正在清空所有员工数据…');
     // 清空 Supabase
     if(supabase){
       var delResult=await supabase.from(SUPABASE_TABLE).delete().neq('empid','___NONE___');
       if(delResult.error){
-        console.warn('[清空] Supabase 清空失败：',delResult.error);
+        throw new Error(delResult.error.message||'云端清空失败，已中止本地清空');
       }
     }
     // 清空 IndexedDB
     allEmployees=[];
-    await saveAllEmployees();
+    await saveAllToDB([]);
     // 清空筛选元数据
     filterMeta={};
     activeFilters={};
@@ -8767,7 +8777,9 @@ window.toggleSoonNav=toggleSoonNav;
           if(body)body.parentNode.insertBefore(footer,body.nextSibling);
           else card.appendChild(footer);
         }
-        actions.forEach(function(btn){footer.appendChild(btn);});
+        // 弹窗内容可反复重建：先清理上次迁移的头部按钮，再迁移当前按钮，避免保存/删除/取消不断累积。
+        footer.querySelectorAll('[data-hwm-header-action="1"]').forEach(function(oldBtn){oldBtn.remove();});
+        actions.forEach(function(btn){btn.dataset.hwmHeaderAction='1';footer.appendChild(btn);});
       }
     }
     card.querySelectorAll('.news-modal-footer,.news-confirm-actions,.ds-rating-modal-foot,.import-footer,.wp-eval-actions,.pwd-actions').forEach(function(footer){footer.classList.add('hwm-dialog-footer');});
