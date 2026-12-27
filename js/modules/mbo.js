@@ -136,7 +136,15 @@ var _wpSort=null; // {col:'priority'|'startDate'|'plannedDate'|'actualDate'|'sta
 var _wpCollabRequests=[];
 var _wpCollabLoadGeneration=0;
 var _wpCollabCacheKey='';
+var _wpCollabViewState={key:'',status:'idle',message:''};
 var _wpCollabRealtimeChannel=null;
+var _wpCollabRealtimeStatus='idle';
+var _wpCollabPollTimer=null;
+var _wpCollabFocusBound=false;
+var _wpCollabResponsePending={};
+var _wpCollabRetryDelays=[1500,4000,10000];
+var _wpCollabResumeRunning=false;
+var _wpCollabOutboxTimer=null;
 
 // 当前显示的周计划可能属于本人、直属/间接下属或授权同事。协同请求必须按计划归属人取数，不能按当前登录人取数。
 function _getWPPlanOwnerUid(plan){
@@ -849,6 +857,7 @@ function saveWPData(onlyWeekId){
   // ★ j74: 冻结云端写入用户名在调用瞬间，而非在异步回调中重新读取全局状态
   // 人力资源负责人经常切换下属视图，全局状态可能在异步执行前被 switchToMyWP() 清空
   var frozenUser=_wpViewingSubordinate||_wpViewingDeptMember||(currentUser&&currentUser.name)||getCurrentEmployee().name;
+  var frozenOwnerUid=(currentUser&&currentUser._uid)||frozenUser;
   // 防御：user 为空时绝不能保存
   if(!frozenUser||typeof frozenUser!=='string'||frozenUser.trim()===''){
     console.warn('HWM: saveWPData aborted - user is empty');
@@ -899,12 +908,9 @@ function saveWPData(onlyWeekId){
         }
       }
       // 自动保存成功保持静默，避免输入期间出现遮挡提示或抢占用户注意力。
-      // ★ 协同任务同步：发起方保存周计划时，自动同步协同任务到接收方（使用冻结的计划引用）
-      // 仅本人编辑自己的周计划时同步协同请求。查看/修订下属计划不能以当前登录人身份改写下属的协同关系。
+      // 协同请求纳入当前保存队列并持久重试；失败不会丢失，也不会阻塞本机继续编辑。
       if(!_wpViewingShared&&!_wpViewingSubordinate&&!_wpViewingDeptMember&&frozenCurrent&&frozenCurrent.plan&&frozenCurrent.year){
-        _syncCollabTasks(frozenCurrent.plan,frozenUser,frozenCurrent.year,frozenCurrent.month,frozenCurrent.week).catch(function(e){
-          console.warn('[Collab] syncCollabTasks failed',e.message);
-        });
+        await _syncCollabTasksWithRetry(frozenCurrent.plan,frozenUser,frozenCurrent.year,frozenCurrent.month,frozenCurrent.week,frozenOwnerUid);
       }
     }catch(e){
       console.error('HWM: WP Supabase save failed',e.message);
@@ -1279,12 +1285,7 @@ function renderWPSubSelect(){
     }
   }
 
-  // 没有任何下属且无共享同事 → 隐藏
-  if(subs.length===0&&nonDirect.length===0&&sharedNames.length===0){
-    div.style.display='none';
-    return;
-  }
-
+  // 协作入口始终保留“查看共享”和“共享我的周计划”，无下属时只隐藏审阅下属项。
   div.style.display='flex';
   div.style.marginLeft='0';
 
@@ -2421,36 +2422,39 @@ function _renderCollabTasksSection(plan){
   var weekId=_collabWeekId(plan.year,plan.month,plan.week);
   var planOwnerUid=_getWPPlanOwnerUid(plan);
   var isPlanOwner=!!(currentUser&&currentUser._uid&&currentUser._uid===planOwnerUid);
-  // revoked 永不展示。审阅下属或授权同事时，展示其作为接收方的协同请求，但不开放响应操作。
-  var collabTasks=_wpCollabRequests.filter(function(r){
+  var cacheKey=planOwnerUid+'|'+weekId;
+  var viewState=_wpCollabViewState.key===cacheKey?_wpCollabViewState.status:'loading';
+  var collabTasks=viewState==='ready'?_wpCollabRequests.filter(function(r){
     return r&&r.receiver_uid===planOwnerUid&&r.week_id===weekId&&!r.revoked_at&&r.status!=='revoked';
-  });
-  // ★ V0.7.1ey: 配色优化 — 亮黄警示系 → 品牌蓝静谧系（与本周概览卡片同一设计语言）
-  var html='';
-  html+='<table id="collabTaskArea" cellspacing="0" cellpadding="0" style="width:100%;margin:20px 0 0 0;border:1px solid #E5EAF0;border-radius:4px;background:#fff;border-spacing:0">';
-  html+='<tr><td style="padding:12px 16px;background:#FBFCFE;border-bottom:1px solid #EDF1F7"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:13px;color:#1F2937;font-weight:600;display:inline-flex;align-items:center;gap:6px"><span style="display:inline-flex;color:#3B7DB4"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>任务协同</span>';
-  if(collabTasks.length)html+='<span style="font-size:12px;color:#2E6A9A;background:#E8F4FE;padding:2px 8px;border-radius:4px;font-weight:600">'+collabTasks.length+' 项</span>';
-  html+='</div></td></tr><tr><td style="padding:0">';
-  if(!collabTasks.length){
-    html+='<div style="padding:28px;text-align:center;color:#9ca3af;font-size:13px;font-weight:500"><span style="display:inline-flex;vertical-align:-3px;margin-right:5px;color:#B0B8C1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>本周暂无任务协同</div>';
+  }):[];
+  var pendingCount=collabTasks.filter(function(r){return r.status==='pending';}).length;
+  var html='<section id="collabTaskArea" class="wp-collab-panel" aria-label="任务协同">';
+  html+='<div class="wp-collab-panel-head"><span class="wp-collab-panel-title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>任务协同</span>';
+  if(collabTasks.length)html+='<span class="wp-collab-panel-count">'+collabTasks.length+' 项'+(pendingCount?' · '+pendingCount+' 待响应':'')+'</span>';
+  html+='</div>';
+  if(viewState==='loading'){
+    html+='<div class="wp-collab-state" role="status"><span class="wp-collab-state-dot"></span>正在同步协同任务…</div>';
+  }else if(viewState==='error'){
+    html+='<div class="wp-collab-state wp-collab-state--error" role="alert"><span>协同任务暂时无法加载</span><button type="button" onclick="_loadCollabRequests()">重新加载</button></div>';
+  }else if(!collabTasks.length){
+    html+='<div class="wp-collab-state wp-collab-state--empty"><span>暂无协同任务</span><small>同事发起的协同请求会在这里显示</small></div>';
   }else{
-    html+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#fff"><th style="padding:10px 8px;text-align:left;color:#6b7280;border-bottom:1px solid #EDF1F7">序号</th><th style="padding:10px 8px;text-align:left;color:#6b7280;border-bottom:1px solid #EDF1F7">来自</th><th style="padding:10px 8px;text-align:left;color:#6b7280;border-bottom:1px solid #EDF1F7">协同工作内容</th><th style="padding:10px 8px;text-align:left;color:#6b7280;border-bottom:1px solid #EDF1F7">优先级</th><th style="padding:10px 8px;text-align:left;color:#6b7280;border-bottom:1px solid #EDF1F7">计划完成日期</th><th style="padding:10px 8px;text-align:left;color:#6b7280;border-bottom:1px solid #EDF1F7">协同状态</th><th style="padding:10px 8px;text-align:left;color:#6b7280;border-bottom:1px solid #EDF1F7">操作</th></tr></thead><tbody>';
+    html+='<div class="wp-collab-table-scroll"><table class="wp-collab-table"><thead><tr><th>序号</th><th>来自</th><th>协同工作内容</th><th>优先级</th><th>计划完成日期</th><th>协同状态</th><th>操作</th></tr></thead><tbody>';
     for(var i=0;i<collabTasks.length;i++){
-      var ct=collabTasks[i], snapshot=ct.task_snapshot||{}, pri=snapshot.goal||'';
-      var priStyle=pri==='重要紧急'?'#FF3B30':pri==='重要不急'?'#4984AC':pri==='日常紧急'?'#FF9500':'#5E7080';
-      var st=ct.status||'pending', stText=st==='accepted'?'已接受':st==='rejected'?'已拒绝':'待响应', stColor=st==='accepted'?'#16a34a':st==='rejected'?'#dc2626':'#6b7280';
-      html+='<tr><td style="padding:10px 8px;border-bottom:1px solid #F1F4F9">'+(i+1)+'</td><td style="padding:10px 8px;border-bottom:1px solid #F1F4F9"><span style="padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;color:#fff;background:#3B7DB4">'+_h(ct.owner_name||'')+'</span></td><td style="padding:10px 8px;border-bottom:1px solid #F1F4F9">'+_h(snapshot.work||'(无任务描述)')+'</td><td style="padding:10px 8px;border-bottom:1px solid #F1F4F9">'+(pri?'<span style="background:'+priStyle+';color:#fff;padding:2px 8px;border-radius:2px;font-size:10px;font-weight:600">'+_h(pri)+'</span>':'')+'</td><td style="padding:10px 8px;border-bottom:1px solid #F1F4F9;white-space:nowrap">'+_h(snapshot.plannedDate||'')+'</td><td style="padding:10px 8px;border-bottom:1px solid #F1F4F9"><span style="color:'+stColor+';font-weight:600">'+stText+'</span></td><td style="padding:10px 8px;border-bottom:1px solid #F1F4F9"><div style="display:flex;gap:4px;flex-wrap:wrap">';
+      var ct=collabTasks[i],snapshot=ct.task_snapshot||{},pri=snapshot.goal||'';
+      var priClass=pri==='重要紧急'?'urgent':pri==='重要不急'?'important':pri==='日常紧急'?'daily-urgent':'routine';
+      var st=ct.status||'pending';if(['pending','accepted','rejected'].indexOf(st)<0)st='pending';
+      var stText=st==='accepted'?'已接受':st==='rejected'?'已拒绝':'待响应';
+      html+='<tr><td>'+(i+1)+'</td><td><span class="wp-collab-owner">'+_h(ct.owner_name||'')+'</span></td><td class="wp-collab-work">'+_h(snapshot.work||'(无任务描述)')+'</td><td>'+(pri?'<span class="wp-collab-priority wp-collab-priority--'+priClass+'">'+_h(pri)+'</span>':'')+'</td><td class="wp-collab-date">'+_h(snapshot.plannedDate||'')+'</td><td><span class="wp-collab-status-badge wp-collab-status--'+st+'" data-status="'+st+'">'+stText+'</span></td><td><div class="wp-collab-actions">';
       if(isPlanOwner){
-        if(st==='accepted'||st==='rejected')html+='<button onclick="_collabRespond(this)" data-request-id="'+_h(ct.request_id)+'" data-status="pending" style="padding:3px 8px;border:1px solid #ddd;border-radius:4px;font-size:11px;cursor:pointer;background:#fff;color:#555">'+(st==='accepted'?'撤销接受':'重新考虑')+'</button>';
-        else html+='<button onclick="_collabRespond(this)" data-request-id="'+_h(ct.request_id)+'" data-status="accepted" style="padding:3px 8px;border:0;border-radius:4px;font-size:11px;cursor:pointer;background:#16a34a;color:#fff">接受</button><button onclick="_collabRespond(this)" data-request-id="'+_h(ct.request_id)+'" data-status="rejected" style="padding:3px 8px;border:0;border-radius:4px;font-size:11px;cursor:pointer;background:#dc2626;color:#fff">拒绝</button>';
-      }else{
-        html+='<span style="font-size:11px;color:#6b7280">审阅中</span>';
-      }
+        if(st==='accepted'||st==='rejected')html+='<button type="button" class="wp-collab-action" onclick="_collabRespond(this)" data-request-id="'+_h(ct.request_id)+'" data-request-version="'+_h(ct.updated_at||'')+'" data-status="pending">'+(st==='accepted'?'撤销接受':'重新考虑')+'</button>';
+        else html+='<button type="button" class="wp-collab-action wp-collab-action--accept" onclick="_collabRespond(this)" data-request-id="'+_h(ct.request_id)+'" data-request-version="'+_h(ct.updated_at||'')+'" data-status="accepted">接受</button><button type="button" class="wp-collab-action wp-collab-action--reject" onclick="_collabRespond(this)" data-request-id="'+_h(ct.request_id)+'" data-request-version="'+_h(ct.updated_at||'')+'" data-status="rejected">拒绝</button>';
+      }else html+='<span class="wp-collab-readonly">审阅中</span>';
       html+='</div></td></tr>';
     }
     html+='</tbody></table></div>';
   }
-  return html+'</td></tr></table>';
+  return html+'</section>';
 }
 
 // ===== 协同任务系统（第2步：发起方写入 + 接收方读取）=====
@@ -2491,6 +2495,8 @@ function _normalizeSupporterName(value){
   var name=String(value||'').trim();
   // 仅移除末尾的协同状态，避免误伤姓名或真实工作内容。
   name=name.replace(/\s*(?:⏳|✅|❌)?\s*(?:待响应|已接受|已拒绝)\s*$/g,'').trim();
+  // 空白任务行的“协同人”只是输入占位文字，不是员工姓名，绝不能进入账号校验。
+  if(name==='协同人')return '';
   return name;
 }
 function _normalizeSupportersValue(value){
@@ -2502,19 +2508,23 @@ function _normalizeSupportersValue(value){
   }
   return result.join(',');
 }
-// 解析 supporters 字符串为结构化数组 [{uid,name,dept,status}]
+function _supporterAccountsByName(name){
+  var matches=[];
+  if(typeof USERS==='undefined')return matches;
+  for(var uid in USERS){
+    if(USERS[uid]&&USERS[uid].name===name)matches.push({uid:uid,name:name,dept:USERS[uid].dept||USERS[uid]._dept||''});
+  }
+  return matches;
+}
+// 解析 supporters 字符串为结构化数组；未知或重名账号绝不静默映射到第一位员工。
 function _parseSupporters(s){
   if(!s)return [];
   if(Array.isArray(s))return s;
   var parts=_normalizeSupportersValue(s).split(',').map(function(p){return p.trim();}).filter(Boolean);
   var result=[];
   for(var i=0;i<parts.length;i++){
-    var p=parts[i];
-    var uid='';
-    if(typeof USERS!=='undefined'){
-      for(var uk in USERS){if(USERS[uk].name===p){uid=uk;break;}}
-    }
-    result.push({uid:uid,name:p,dept:'',status:'pending'});
+    var p=parts[i],matches=_supporterAccountsByName(p);
+    result.push({uid:matches.length===1?matches[0].uid:'',name:p,dept:matches.length===1?matches[0].dept:'',status:'pending',ambiguous:matches.length>1,accountCount:matches.length});
   }
   return result;
 }
@@ -2960,29 +2970,54 @@ async function _loadCollabRequests(){
   var planOwnerUid=_getWPPlanOwnerUid(plan);
   if(!plan||!planOwnerUid||typeof supabase==='undefined'||!supabase||!supabase.from)return;
   var weekId=_collabWeekId(plan.year,plan.month,plan.week), gen=++_wpCollabLoadGeneration;
+  var cacheKey=planOwnerUid+'|'+weekId;
+  var showLoading=_wpCollabCacheKey!==cacheKey||_wpCollabViewState.status==='error'||_wpCollabViewState.status==='idle';
+  if(showLoading){
+    _wpCollabViewState={key:cacheKey,status:'loading',message:''};
+    if(_wpCurrent&&_wpCurrent.plan===plan)_renderWPTableSafely(plan);
+  }
   try{
-    // username 可能包含中文或特殊字符，避免把它拼入 PostgREST 的 or 过滤表达式。
-    var resp=await supabase.from(_collabTable()).select('*').eq('week_id',weekId).order('updated_at',{ascending:false});
-    if(resp.error)throw resp.error;
+    // 只查询当前计划归属人的接收记录；本人视图另查自己的发起记录，避免拉取全公司同周数据。
+    var inboundPromise=supabase.from(_collabTable()).select('*').eq('week_id',weekId).eq('receiver_uid',planOwnerUid).order('updated_at',{ascending:false});
+    var isOwner=!!(currentUser&&currentUser._uid===planOwnerUid);
+    var outboundPromise=isOwner?supabase.from(_collabTable()).select('*').eq('week_id',weekId).eq('owner_uid',planOwnerUid).order('updated_at',{ascending:false}):Promise.resolve({data:[],error:null});
+    var responses=await Promise.all([inboundPromise,outboundPromise]);
+    if(responses[0].error)throw responses[0].error;
+    if(responses[1].error)throw responses[1].error;
     if(gen!==_wpCollabLoadGeneration)return;
-    // 本人查看自己的计划时同时保留发起/接收两种记录，用于协同状态徽章；审阅他人时只读取该计划归属人的接收记录。
-    _wpCollabRequests=(resp.data||[]).filter(function(r){
-      return r.receiver_uid===planOwnerUid||((currentUser&&currentUser._uid===planOwnerUid)&&r.owner_uid===planOwnerUid);
-    });
-    _wpCollabCacheKey=planOwnerUid+'|'+weekId;
+    var unique={};
+    (responses[0].data||[]).concat(responses[1].data||[]).forEach(function(r){if(r&&r.request_id)unique[r.request_id]=r;});
+    _wpCollabRequests=Object.keys(unique).map(function(id){return unique[id];});
+    _wpCollabCacheKey=cacheKey;
+    _wpCollabViewState={key:cacheKey,status:'ready',message:''};
     if(_wpCurrent&&_wpCurrent.plan===plan)_renderWPTableSafely(plan);
   }catch(e){
-    // SQL 尚未执行时不回退到旧副本，避免历史孤儿任务重新可见。
-    console.warn('[Collab V0.6.4] 独立请求表读取失败:',e.message);
+    if(gen!==_wpCollabLoadGeneration)return;
+    _wpCollabRequests=[];
+    _wpCollabCacheKey=cacheKey;
+    _wpCollabViewState={key:cacheKey,status:'error',message:e.message||'网络异常'};
+    if(_wpCurrent&&_wpCurrent.plan===plan)_renderWPTableSafely(plan);
+    console.warn('[Collab] 独立请求表读取失败:',e.message);
   }
 }
 function _startCollabRealtime(){
-  if(typeof supabase==='undefined'||!supabase||!supabase.channel||_wpCollabRealtimeChannel)return;
-  try{
-    _wpCollabRealtimeChannel=supabase.channel('hwm-collab-requests-live')
-      .on('postgres_changes',{event:'*',schema:'public',table:_collabTable()},function(){_loadCollabRequests();})
-      .subscribe();
-  }catch(e){console.warn('[Collab V0.6.4] Realtime 启动失败:',e.message);}
+  if(typeof supabase==='undefined'||!supabase||!supabase.channel)return;
+  if(!_wpCollabRealtimeChannel){
+    try{
+      _wpCollabRealtimeChannel=supabase.channel('hwm-collab-requests-live')
+        .on('postgres_changes',{event:'*',schema:'public',table:_collabTable()},function(){_loadCollabRequests();})
+        .subscribe(function(status){_wpCollabRealtimeStatus=String(status||'unknown');});
+    }catch(e){_wpCollabRealtimeStatus='error';console.warn('[Collab] Realtime 启动失败:',e.message);}
+  }
+  if(!_wpCollabPollTimer){
+    _wpCollabPollTimer=setInterval(function(){if(_wpCurrent&&_wpCurrent.plan)_loadCollabRequests();},30000);
+  }
+  if(!_wpCollabFocusBound&&typeof document!=='undefined'){
+    _wpCollabFocusBound=true;
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&_wpCurrent&&_wpCurrent.plan)_loadCollabRequests();});
+    window.addEventListener('focus',function(){if(_wpCurrent&&_wpCurrent.plan)_loadCollabRequests();});
+  }
+  _resumeCollabOutbox();
 }
 async function _revokeCollabRequestsFromSource(fromUid,weekId){
   if(!fromUid||!weekId||typeof supabase==='undefined'||!supabase||!supabase.from)return;
@@ -2990,33 +3025,111 @@ async function _revokeCollabRequestsFromSource(fromUid,weekId){
   var r=await supabase.from(_collabTable()).update({status:'revoked',revoked_at:now,updated_at:now}).eq('owner_uid',fromUid).eq('week_id',weekId).is('revoked_at',null);
   if(r.error)throw r.error;
 }
-// 发起方对账：稳定 task_id 不受插行、删行、拖拽排序影响。只有发起方可撤回请求。
-async function _syncCollabTasks(plan,fromName,year,month,week){
+function _collabOutboxKey(ownerUid,weekId){return 'hwm_collab_outbox_'+ownerUid+'_'+weekId;}
+function _collabDelay(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});}
+function _collabSnapshotDiffers(oldRow,task){
+  var before=oldRow&&oldRow.task_snapshot||{},after=_collabSnapshot(task);
+  return before.work!==after.work||before.goal!==after.goal||before.startDate!==after.startDate||before.plannedDate!==after.plannedDate;
+}
+function _scheduleCollabOutboxRetry(){
+  if(_wpCollabOutboxTimer)return;
+  _wpCollabOutboxTimer=setTimeout(function(){_wpCollabOutboxTimer=null;_resumeCollabOutbox();},60000);
+}
+async function _syncCollabTasksWithRetry(plan,fromName,year,month,week,ownerUidHint,options){
+  if(!plan||!Array.isArray(plan.tasks))return false;
+  var ownerUid=ownerUidHint||(currentUser&&currentUser._uid)||fromName;
+  if(!ownerUid)return false;
+  var weekId=_collabWeekId(year,month,week),outboxKey=_collabOutboxKey(ownerUid,weekId),silent=!!(options&&options.silent);
+  _ensureCollabTaskIds(plan);
+  var record={ownerUid:ownerUid,fromName:fromName,year:year,month:month,week:week,plan:plan};
+  try{localStorage.setItem(outboxKey,JSON.stringify(record));}catch(e){}
+  var lastError=null;
+  for(var attempt=0;attempt<=_wpCollabRetryDelays.length;attempt++){
+    try{
+      await _syncCollabTasks(plan,fromName,year,month,week,ownerUid);
+      try{localStorage.removeItem(outboxKey);}catch(e){}
+      if(!silent&&attempt>0)showToast('协同请求已恢复同步');
+      return true;
+    }catch(e){lastError=e;if(e&&e.code==='COLLAB_INVALID_SUPPORTER')break;if(attempt<_wpCollabRetryDelays.length)await _collabDelay(_wpCollabRetryDelays[attempt]);}
+  }
+  if(lastError&&lastError.code==='COLLAB_INVALID_SUPPORTER'){
+    try{localStorage.removeItem(outboxKey);}catch(e){}
+    if(!silent)showToast(lastError.message);
+    return false;
+  }
+  console.warn('[Collab] 协同请求待重试:',lastError&&lastError.message);
+  if(!silent)showToast('协同请求暂未送达，已保存在本机并将自动重试');
+  _scheduleCollabOutboxRetry();
+  return false;
+}
+async function _resumeCollabOutbox(){
+  if(_wpCollabResumeRunning||typeof localStorage==='undefined'||!currentUser||!currentUser._uid)return;
+  _wpCollabResumeRunning=true;
+  var prefix='hwm_collab_outbox_'+currentUser._uid+'_',records=[];
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var key=localStorage.key(i);
+      if(key&&key.indexOf(prefix)===0){var raw=localStorage.getItem(key);if(raw)records.push(JSON.parse(raw));}
+    }
+  }catch(e){console.warn('[Collab] 待发记录读取失败:',e.message);}
+  for(var j=0;j<records.length;j++){
+    var r=records[j];
+    if(r&&r.plan)await _syncCollabTasksWithRetry(r.plan,r.fromName,r.year,r.month,r.week,r.ownerUid,{silent:true});
+  }
+  _wpCollabResumeRunning=false;
+}
+// 发起方对账：稳定 task_id 不受插行、删行、拖拽排序影响。内容不变时不重复写入，避免覆盖接收方刚提交的状态。
+async function _syncCollabTasks(plan,fromName,year,month,week,ownerUidHint){
   if(!plan||!Array.isArray(plan.tasks)||typeof supabase==='undefined'||!supabase||!supabase.from)return;
-  var ownerUid=(currentUser&&currentUser._uid)||fromName;
+  var ownerUid=ownerUidHint||(currentUser&&currentUser._uid)||fromName;
   if(!ownerUid)return;
   var weekId=_collabWeekId(year,month,week), now=_collabNow(), ownerDept=(currentUser&&currentUser._dept)||'';
   var idsChanged=_ensureCollabTaskIds(plan);
   if(idsChanged){plan.updatedAt=now;}
-  var existingResp=await supabase.from(_collabTable()).select('*').eq('owner_uid',ownerUid).eq('week_id',weekId);
-  if(existingResp.error)throw existingResp.error;
-  var existing={};
-  for(var e=0;e<(existingResp.data||[]).length;e++)existing[existingResp.data[e].request_id]=existingResp.data[e];
-  var desired={}, rows=[];
+  var desired={},prepared=[],unresolved=[];
   for(var i=0;i<plan.tasks.length;i++){
     var task=plan.tasks[i];
     if(!task||task.collab_from||!task.supporters)continue;
     var supporters=_parseSupporters(task.supporters);
     for(var j=0;j<supporters.length;j++){
       var receiver=supporters[j];
-      if(!receiver.uid||receiver.uid===ownerUid)continue;
-      var requestId=_collabRequestId(ownerUid,weekId,task.task_id,receiver.uid), old=existing[requestId];
+      if(!receiver.uid||receiver.ambiguous){unresolved.push(receiver.name||'未命名');continue;}
+      if(receiver.uid===ownerUid)continue;
+      var requestId=_collabRequestId(ownerUid,weekId,task.task_id,receiver.uid);
       desired[requestId]=true;
-      rows.push({request_id:requestId,owner_uid:ownerUid,owner_name:fromName,owner_dept:ownerDept,receiver_uid:receiver.uid,receiver_name:receiver.name||'',week_id:weekId,owner_task_id:task.task_id,task_snapshot:_collabSnapshot(task),status:old&&old.status&&old.status!=='revoked'?old.status:'pending',responded_at:old&&old.responded_at||null,revoked_at:null,created_at:old&&old.created_at||now,updated_at:now});
+      prepared.push({requestId:requestId,task:task,receiver:receiver});
     }
   }
-  if(rows.length){
-    var upsert=await supabase.from(_collabTable()).upsert(rows,{onConflict:'request_id'});
+  if(unresolved.length){
+    var uniqueUnresolved=unresolved.filter(function(name,index,list){return list.indexOf(name)===index;});
+    var validationError=new Error('无法发起协同：「'+uniqueUnresolved.join('、')+'」没有可用账号或存在重名，请重新选择协同人');
+    validationError.code='COLLAB_INVALID_SUPPORTER';throw validationError;
+  }
+  var existingResp=await supabase.from(_collabTable()).select('*').eq('owner_uid',ownerUid).eq('week_id',weekId);
+  if(existingResp.error)throw existingResp.error;
+  var existing={};
+  for(var e=0;e<(existingResp.data||[]).length;e++)existing[existingResp.data[e].request_id]=existingResp.data[e];
+  var newRows=[],updateRows=[];
+  for(var p=0;p<prepared.length;p++){
+    var item=prepared[p],task=item.task,receiver=item.receiver,old=existing[item.requestId];
+    var version=now,oldVersionMs=old&&Date.parse(old.updated_at);
+    if(old&&old.updated_at&&!isNaN(oldVersionMs)&&Date.parse(version)<=oldVersionMs)version=new Date(oldVersionMs+1).toISOString();
+    var base={request_id:item.requestId,owner_uid:ownerUid,owner_name:fromName,owner_dept:ownerDept,receiver_uid:receiver.uid,receiver_name:receiver.name||'',week_id:weekId,owner_task_id:task.task_id,task_snapshot:_collabSnapshot(task),revoked_at:null,updated_at:version};
+    if(!old){
+      newRows.push(Object.assign({},base,{status:'pending',responded_at:null,created_at:now}));
+      continue;
+    }
+    var reactivated=!!(old.revoked_at||old.status==='revoked'),contentChanged=_collabSnapshotDiffers(old,task);
+    var metaChanged=old.owner_name!==fromName||old.owner_dept!==ownerDept||old.receiver_name!==(receiver.name||'');
+    if(!reactivated&&!contentChanged&&!metaChanged)continue;
+    var row=Object.assign({},base,{created_at:old.created_at||now});
+    if(reactivated||contentChanged){row.status='pending';row.responded_at=null;}
+    updateRows.push(row);
+  }
+  var batches=[newRows,updateRows];
+  for(var b=0;b<batches.length;b++){
+    if(!batches[b].length)continue;
+    var upsert=await supabase.from(_collabTable()).upsert(batches[b],{onConflict:'request_id'});
     if(upsert.error)throw upsert.error;
   }
   var revokeIds=[];
@@ -3025,22 +3138,38 @@ async function _syncCollabTasks(plan,fromName,year,month,week){
     var revoked=await supabase.from(_collabTable()).update({status:'revoked',revoked_at:now,updated_at:now}).in('request_id',revokeIds);
     if(revoked.error)throw revoked.error;
   }
-  _loadCollabRequests();
+  await _loadCollabRequests();
 }
-// 接收方只修改自己的一条独立请求。请求已被 A 撤回时，更新条件会拒绝写入并立即刷新。
+// 接收方只修改自己的一条独立请求，并校验所见的 updated_at 版本；内容更新或撤回后不能提交旧响应。
 async function _collabRespond(btn){
   var requestId=btn&&btn.getAttribute('data-request-id'), status=btn&&btn.getAttribute('data-status');
   var myUid=(currentUser&&currentUser._uid)||'';
-  if(!requestId||!myUid||['pending','accepted','rejected'].indexOf(status)<0)return;
-  btn.disabled=true;
+  if(!requestId||!myUid||['pending','accepted','rejected'].indexOf(status)<0||_wpCollabResponsePending[requestId])return;
+  var request=null;
+  for(var i=0;i<_wpCollabRequests.length;i++){if(_wpCollabRequests[i].request_id===requestId){request=_wpCollabRequests[i];break;}}
+  var expectedVersion=(btn.getAttribute('data-request-version')||(request&&request.updated_at)||'');
+  if(!expectedVersion){showToast('协同信息尚未加载完成，请刷新后重试');return;}
+  _wpCollabResponsePending[requestId]=true;
+  var buttons=[];
+  if(typeof document!=='undefined'){
+    var candidates=document.querySelectorAll('#collabTaskArea button[data-request-id]');
+    for(var b=0;b<candidates.length;b++){if(candidates[b].getAttribute('data-request-id')===requestId){candidates[b].disabled=true;buttons.push(candidates[b]);}}
+  }
+  if(buttons.indexOf(btn)<0){btn.disabled=true;buttons.push(btn);}
   try{
-    var now=_collabNow();
-    var resp=await supabase.from(_collabTable()).update({status:status,responded_at:now,updated_at:now}).eq('request_id',requestId).eq('receiver_uid',myUid).is('revoked_at',null).select('request_id');
+    var now=_collabNow(),expectedMs=Date.parse(expectedVersion);
+    if(!isNaN(expectedMs)&&Date.parse(now)<=expectedMs)now=new Date(expectedMs+1).toISOString();
+    var query=supabase.from(_collabTable()).update({status:status,responded_at:now,updated_at:now}).eq('request_id',requestId).eq('receiver_uid',myUid).eq('updated_at',expectedVersion).is('revoked_at',null).select('request_id');
+    var resp=await query;
     if(resp.error)throw resp.error;
-    if(!resp.data||!resp.data.length){showToast('该协同任务已被发起人撤回');}
+    if(!resp.data||!resp.data.length){showToast('该协同任务已更新或撤回，请按最新内容重新确认');}
     else showToast(status==='accepted'?'已接受协同任务':status==='rejected'?'已拒绝协同任务':'已恢复待响应');
-  }catch(e){showToast('协同状态同步失败，请重试');console.warn('[Collab V0.6.4] 响应失败:',e.message);}
-  finally{btn.disabled=false;_loadCollabRequests();}
+  }catch(e){showToast('协同状态同步失败，请重试');console.warn('[Collab] 响应失败:',e.message);}
+  finally{
+    await _loadCollabRequests();
+    delete _wpCollabResponsePending[requestId];
+    for(var j=0;j<buttons.length;j++)buttons[j].disabled=false;
+  }
 }
 function _getTaskSupportersForDisplay(plan,taskIndex,rawSupporters){
   var fieldKey='tasks.'+taskIndex+'.supporters', displayVal=rawSupporters;
@@ -3557,6 +3686,7 @@ function renderWPTable(plan){
 
   // 填写参考默认收纳，避免规则与统计信息抢占任务首屏。
   html+=_renderTimeManagementPanel(plan);
+  if(typeof _renderAnnualPriorityPanel==='function')html+=_renderAnnualPriorityPanel(plan);
 
   // 合计行仅显示积分合计，沿用原任务积分净额。
   var _taskTotal=0;
@@ -4150,6 +4280,9 @@ function startEditCell(cell){
       function createChipFromInput(inputEl,forcedVal){
         var v=(forcedVal!==undefined?forcedVal:inputEl.value).trim();
         if(!v)return;
+        var accounts=_supporterAccountsByName(v);
+        if(!accounts.length){showToast('该员工暂无可用周计划账号，无法发起协同');inputEl.value='';return;}
+        if(accounts.length>1){showToast('检测到重名账号，请先由管理员区分账号姓名后再发起协同');inputEl.value='';return;}
         if(editor.querySelectorAll('.supporter-chip').length>=2){showToast('最多只能设定 2 名协同人');inputEl.value='';return;}
         var chip2=document.createElement('span');
         chip2.className='supporter-chip';
@@ -4164,7 +4297,7 @@ function startEditCell(cell){
         var pool=(typeof allEmployees!=='undefined'&&allEmployees&&allEmployees.length>0)?allEmployees:_getEmpDB();
         var hits=[];
         for(var i=0;i<pool.length;i++){
-          var e=pool[i];if(!e||!e.name)continue;
+          var e=pool[i];if(!e||!e.name||_supporterAccountsByName(e.name).length!==1)continue;
           if(!q||e.name.indexOf(q)>=0){
             var dup=false;for(var j=0;j<hits.length;j++)if(hits[j].name===e.name){dup=true;break;}
             if(!dup)hits.push(e);
@@ -5102,13 +5235,13 @@ function _renderTimeManagementPanel(plan){
   html+='<section class="wp-overview" id="wpTimeMgmtPanel" onmouseenter="_cancelWPOverviewAutoCollapse()" onmouseleave="_scheduleWPOverviewAutoCollapse()" onfocusin="_cancelWPOverviewAutoCollapse()" onfocusout="_scheduleWPOverviewAutoCollapse()">';
   html+='<button type="button" class="wp-overview-toggle" onclick="toggleWPOverview()" aria-expanded="'+(_wpOverviewExpanded?'true':'false')+'"><span class="wp-overview-title">本周概览</span><span class="wp-overview-hint">规则、积分与进度</span><span class="wp-overview-icon" id="wpOverviewIcon">'+(_wpOverviewExpanded?'收起明细 ▲':'展开明细 ▼')+'</span></button>';
   html+='<div class="wp-overview-cockpit">';
+  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
   html+='<div class="wp-overview-metrics">';
   html+='<div class="wp-overview-metric wp-overview-metric--score"><small>本年度净积分</small><strong>'+(_ytdNet>=0?'+':'')+_ytdNet+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>计划提交</small><strong>'+_planSubmitText+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>小结提交</small><strong>'+_summarySubmitText+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>本周任务</small><strong>'+_overviewTasks.length+' 项</strong></div>';
   html+='</div>';
-  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
   html+='<div class="wp-overview-tabs" role="tablist">';
   var tabs=[{key:'matrix',label:'任务分布'},{key:'scores',label:'积分明细'},{key:'rules',label:'规则说明'}];
   for(var ti=0;ti<tabs.length;ti++){
@@ -5137,8 +5270,7 @@ function _renderTimeManagementPanel(plan){
   html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂停中”终止计算，积分=0；逾期未超 5 个工作日为逾期完成，超 5 个工作日自动判定未做。</p></div>';
   // 先关闭可折叠的概览明细，再放小备忘：无论明细展开或收起，小备忘始终可见。
   html+='</div>';
-  html+='<div class="wp-overview-memo wp-overview-memo--always"><textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
-  if(_memoEditable)html+='<small>输入即自动保存</small>';
+  html+='<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录'+(_memoEditable?'<span>（输入即自动保存）</span>':'')+'</div><textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
   html+='</div></div></section>';
   return html;
 }
