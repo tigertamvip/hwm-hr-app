@@ -5232,7 +5232,8 @@ function exportCurrentWP(){
   var years=_getWPExportYears(),yearOptions='',monthOptions='',weekOptions='';
   for(var yi=0;yi<years.length;yi++)yearOptions+='<option value="'+years[yi]+'"'+(years[yi]===Number(p.year)?' selected':'')+'>'+years[yi]+'年</option>';
   for(var m=1;m<=12;m++)monthOptions+='<option value="'+m+'"'+(m===Number(p.month)?' selected':'')+'>'+m+'月</option>';
-  for(var w=1;w<=6;w++)weekOptions+='<option value="'+w+'"'+(w===Number(p.week)?' selected':'')+'>第'+w+'周</option>';
+  var defaultExportWeek=Math.min(4,Math.max(1,Number(p.week)||1));
+  for(var w=1;w<=4;w++)weekOptions+='<option value="'+w+'"'+(w===defaultExportWeek?' selected':'')+'>第'+w+'周</option>';
   var currentLabel=p.year+'年'+p.month+'月 第'+p.week+'周';
   var html='<div class="_confirm-overlay hwm-dialog-overlay" id="wpExportDialog">'+
     '<div class="_confirm-card hwm-dialog-card wp-export-dialog" role="dialog" aria-modal="true" aria-labelledby="wpExportDialogTitle">'+
@@ -5324,13 +5325,22 @@ function _exportWPPlanToExcel(p){
     var headStyle={font:{bold:true,sz:9,name:'Microsoft YaHei',color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1A3C5E'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{top:{style:'thin',color:{rgb:'D0D0D0'}},bottom:{style:'thin',color:{rgb:'D0D0D0'}},left:{style:'thin',color:{rgb:'D0D0D0'}},right:{style:'thin',color:{rgb:'D0D0D0'}}}};
     ws['!rows']=[{hpx:28},{hpx:30}];
     for(var r=0;r<rows.length;r++){
-      if(r>=2)ws['!rows'][r]={hpx:r<2+taskCount?28:((rows[r][0]===WP_EXCEL_LABELS.memo||(r>0&&(rows[r-1][0]===WP_EXCEL_LABELS.achievements||rows[r-1][0]===WP_EXCEL_LABELS.strengths)))?64:34)};
+      var isBlankRow=rows[r].every(function(value){return value===''||value===null||typeof value==='undefined';});
+      if(r>=2)ws['!rows'][r]={hpx:isBlankRow?10:(r<2+taskCount?28:((rows[r][0]===WP_EXCEL_LABELS.memo||(r>0&&(rows[r-1][0]===WP_EXCEL_LABELS.achievements||rows[r-1][0]===WP_EXCEL_LABELS.strengths)))?64:34))};
       for(var c=0;c<hdrs.length;c++){
-        var ref=XLSX.utils.encode_cell({r:r,c:c});if(!ws[ref])continue;
-        if(r===0){ws[ref].s=titleStyle;continue;}
+        var ref=XLSX.utils.encode_cell({r:r,c:c});
+        // 空白单元格也补入样式，确保有效区域边框连续完整。
+        if(!ws[ref])ws[ref]={t:'s',v:''};
+        if(r===0){ws[ref].s=Object.assign({},titleStyle,{border:headStyle.border});continue;}
         if(r===1){ws[ref].s=headStyle;continue;}
         var isTask=r>=2&&r<2+taskCount;
-        ws[ref].s={font:{sz:9,name:'Microsoft YaHei',bold:!isTask&&Object.keys(WP_EXCEL_LABELS).some(function(k){return ws[ref].v===WP_EXCEL_LABELS[k];})},fill:{fgColor:{rgb:isTask&&(r%2===0)?'F5F8FC':'FFFFFF'}},alignment:{horizontal:isTask&&[5,13,14,15].indexOf(c)<0?'center':'left',vertical:isTask?'center':'top',wrapText:true},border:isTask?headStyle.border:undefined};
+        var isFeedbackLabel=!isTask&&Object.keys(WP_EXCEL_LABELS).some(function(k){return ws[ref].v===WP_EXCEL_LABELS[k];});
+        ws[ref].s={
+          font:{sz:9,name:'Microsoft YaHei',bold:isFeedbackLabel},
+          fill:{fgColor:{rgb:isFeedbackLabel?'F0F5F8':(isTask&&(r%2===0)?'F5F8FC':'FFFFFF')}},
+          alignment:{horizontal:isTask&&[5,13,14,15].indexOf(c)<0?'center':'left',vertical:isTask||isFeedbackLabel?'center':'top',wrapText:true},
+          border:headStyle.border
+        };
       }
     }
     ws['!freeze']={xSplit:0,ySplit:2};
