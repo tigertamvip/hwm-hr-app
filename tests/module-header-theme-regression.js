@@ -2,7 +2,9 @@ const fs = require('fs');
 const { chromium } = require('playwright-core');
 
 const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8765/app.html?headertheme=1';
-if (!/^http:\/\/(127\.0\.0\.1|localhost):8765\//.test(baseUrl)) throw new Error('仅允许本地隔离测试');
+const isLocal = /^http:\/\/(127\.0\.0\.1|localhost):8765\//.test(baseUrl);
+const isOnline = /^https:\/\/hwm\.tiger-buddy\.com\//.test(baseUrl);
+if (!isLocal && !isOnline) throw new Error('仅允许本地隔离测试或 hwm 正式环境只读验收');
 
 const modules = [
   { key: 'hr', name: '员工档案', view: 'appView', header: '#appView .header', title: '#appView .header h1', button: '#appView .hr-btn--ghost' },
@@ -104,7 +106,7 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
     check('页眉回归所有非GET请求均被隔离', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });
   } finally {
     const report = { passed: results.filter(item => item.pass).length, failed: results.filter(item => !item.pass).length, results, pageErrors, interceptedNonGet: nonGet.length, productionWrites: 0 };
-    fs.writeFileSync('/tmp/hwm-module-header-theme-report.json', JSON.stringify(report, null, 2));
+    fs.writeFileSync(isOnline ? '/tmp/hwm-module-header-online-report.json' : '/tmp/hwm-module-header-theme-report.json', JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     await browser.close();
     if (report.failed) process.exitCode = 1;

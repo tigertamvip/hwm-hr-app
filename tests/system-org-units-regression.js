@@ -2,8 +2,10 @@ const fs = require('fs');
 const { chromium } = require('playwright-core');
 
 const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8765/app.html?orgtest=1';
-if (!/^http:\/\/(127\.0\.0\.1|localhost):8765\//.test(baseUrl)) {
-  throw new Error('本回归仅允许访问本地隔离环境');
+const isLocal = /^http:\/\/(127\.0\.0\.1|localhost):8765\//.test(baseUrl);
+const isOnline = /^https:\/\/hwm\.tiger-buddy\.com\//.test(baseUrl);
+if (!isLocal && !isOnline) {
+  throw new Error('本回归仅允许访问本地隔离环境或 hwm 正式环境只读验收');
 }
 
 const results = [];
@@ -36,7 +38,7 @@ function check(name, pass, details) {
   });
 
   try {
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: isOnline ? 60000 : 30000 });
     await page.waitForFunction(() => typeof sysOpenAddUser === 'function' && typeof getUserOrgUnits === 'function');
     await page.evaluate(() => {
       const permissions = { maintenance: true, mbo: true, hr: false, editHr: false, kpi: false, talent: false, dashboard: false };
@@ -199,7 +201,7 @@ function check(name, pass, details) {
     });
     check('花名册同步写入独立 center 与 dept', rosterSynced.center === '制造中心' && rosterSynced.dept === '设备部' && rosterSynced.role === 'staff', rosterSynced);
 
-    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: isOnline ? 60000 : 30000 });
     await page.waitForFunction(() => typeof currentUser !== 'undefined' && currentUser && typeof sysOpenAddUser === 'function');
     const restored = await page.evaluate(() => ({
       role: currentUser.role,
@@ -248,7 +250,7 @@ function check(name, pass, details) {
       interceptedNonGet: blockedWrites.length,
       productionWrites: 0
     };
-    fs.writeFileSync('/tmp/hwm-system-org-units-report.json', JSON.stringify(report, null, 2));
+    fs.writeFileSync(isOnline ? '/tmp/hwm-system-org-units-online-report.json' : '/tmp/hwm-system-org-units-report.json', JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     await browser.close();
     if (report.failed) process.exitCode = 1;
