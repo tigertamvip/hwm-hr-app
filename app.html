@@ -3186,15 +3186,17 @@ function togglePortalTips(){
         <div style="font-size:13px;color:rgba(255,255,255,.55);margin-top:2px;letter-spacing:.3px" data-page-node-id="O7Tff7FC9P9zuV5E9GeGYD">Employee Profiles</div>
         <div class="header-sub" id="headerUser" data-page-node-id="iH9JGC2tQwomIsnHcMATn3">随时随地查询员工信息</div>
       </div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:16px" data-page-node-id="z7tygBhfQCf9nKCwwEZsQD">
-      <div style="display:flex;gap:8px" data-page-node-id="qgG6y33tgw7MzoXizmoRBB">
-        <button class="btn btn-outline btn-sm" id="btnAdd" onclick="showAddEmployee()" style="display:none" data-page-node-id="3aby1QYBCsTky7sGWsqm2F">新增</button>
-        <button class="btn btn-outline btn-sm" id="btnImport" onclick="showImport()" data-page-node-id="GAgefKNaX5IlDijKZkFGnL">导入</button>
-        <button class="btn btn-outline btn-sm" id="btnExport" onclick="showExport()" style="display:none" data-page-node-id="WnGeJnOEdlAbnabJiYlBCq">导出</button>
-        <button class="btn btn-danger-ghost" id="btnClearAll" onclick="clearAllEmployeesConfirm()" data-page-node-id="KoPAeeqgpAv9EsVYr6W0Rw">一键清空</button>
-        <button class="btn btn-return-mbo" onclick="goHome()" data-page-node-id="AA3mqdQYAmqSEFIfzmHJ8b">← 返回首页</button>
+    <div class="hr-header-actions" data-page-node-id="z7tygBhfQCf9nKCwwEZsQD">
+      <div class="hr-header-group" data-page-node-id="qgG6y33tgw7MzoXizmoRBB">
+        <button class="hr-btn hr-btn--primary" id="btnAdd" onclick="showAddEmployee()" style="display:none" data-page-node-id="3aby1QYBCsTky7sGWsqm2F">新增</button>
+        <button class="hr-btn hr-btn--ghost" id="btnImport" onclick="showImport()" data-page-node-id="GAgefKNaX5IlDijKZkFGnL">导入</button>
+        <button class="hr-btn hr-btn--ghost" id="btnExport" onclick="showExport()" style="display:none" data-page-node-id="WnGeJnOEdlAbnabJiYlBCq">导出</button>
       </div>
-      <button type="button" onclick="toggleEmpStats()" id="empStatsToggleBtn" style="padding:4px 12px;border:none;border-radius:4px;background:rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .25s ease;white-space:nowrap;backdrop-filter:blur(4px)" data-page-node-id="GNqlDffzxJbETD5QGrwBwY"><span id="empStatsToggleIcon" style="color:#fff;font-size:11px" data-page-node-id="CcvGRFI4EfICD6WfOAmTAK">▼</span><span id="empStatsToggleText" data-page-node-id="wpxtfQsNHOndSa0SYWbxzV">展开</span></button>
+      <div class="hr-header-group">
+        <button type="button" class="hr-btn hr-btn--ghost" onclick="toggleEmpStats()" id="empStatsToggleBtn" data-page-node-id="GNqlDffzxJbETD5QGrwBwY"><span id="empStatsToggleIcon" class="hr-toggle-icon" data-page-node-id="CcvGRFI4EfICD6WfOAmTAK">▼</span><span id="empStatsToggleText" data-page-node-id="wpxtfQsNHOndSa0SYWbxzV">展开</span></button>
+        <button class="hr-btn hr-btn--ghost" onclick="goHome()" data-page-node-id="AA3mqdQYAmqSEFIfzmHJ8b">返回首页</button>
+        <button class="hr-btn hr-btn--danger-ghost" id="btnClearAll" onclick="clearAllEmployeesConfirm()" data-page-node-id="KoPAeeqgpAv9EsVYr6W0Rw">清空数据</button>
+      </div>
     </div>
   </div>
 </div>
@@ -3207,7 +3209,7 @@ function togglePortalTips(){
   <!-- ★ V0.1.99n: 人员结构数据看板 -->
   <div class="demographics-bar" id="demographicsBar" data-page-node-id="k9bEBGezxG9bKZdxu0chqG">
     <div class="demo-card" id="demoGender" data-page-node-id="7FDh2h4jqvO7ctW1MaTHQy">
-      <div class="demo-card-title" data-page-node-id="OMyWIXSZVrktSpBNAay6JL">👥 性别分布</div>
+      <div class="demo-card-title" data-page-node-id="OMyWIXSZVrktSpBNAay6JL">性别分布</div>
       <div class="demo-ring-wrap" data-page-node-id="DfpdFLM07HUhnUUDg9jGFj">
         <div class="demo-ring" id="demoRingGender" data-page-node-id="Pr8vp8CqFji8neGfK0DXtb"></div>
         <div class="demo-ring-center" data-page-node-id="coA6EhFXg4GKe8vrddFong">
@@ -3218,15 +3220,15 @@ function togglePortalTips(){
       <div class="demo-legend" id="demoGenderLegend" data-page-node-id="76d54KuBECja5xxKJFvq0H"></div>
     </div>
     <div class="demo-card" id="demoEdu" data-page-node-id="G6IcDkMTqKRrwiLrG6Fgpy">
-      <div class="demo-card-title" data-page-node-id="kOAjz7mhD699sen0vzFKqH">🎓 学历分布</div>
+      <div class="demo-card-title" data-page-node-id="kOAjz7mhD699sen0vzFKqH">学历分布</div>
       <div class="demo-bars" id="demoEduBars" data-page-node-id="87iy5nKmCa3TKn5dte6JVN"></div>
     </div>
     <div class="demo-card" id="demoDept" data-page-node-id="VSiXvzC5eff8CfBQomfXfH">
-      <div class="demo-card-title" data-page-node-id="lPIbSD7VnWMRM4kiFSzSDp">🏢 部门人数</div>
+      <div class="demo-card-title" data-page-node-id="lPIbSD7VnWMRM4kiFSzSDp">部门人数</div>
       <div class="demo-bars" id="demoDeptBars" data-page-node-id="HvOpBrQTRV5eKMib1FCPi9"></div>
     </div>
     <div class="demo-card demo-card-worker" id="demoWorker" data-page-node-id="ocohr4LCTWjz8OhiSLFhPz">
-      <div class="demo-card-title" data-page-node-id="fbWSTaVbEvsp9MeP7lsiJR">🏭 一线人员</div>
+      <div class="demo-card-title" data-page-node-id="fbWSTaVbEvsp9MeP7lsiJR">一线人员</div>
       <div class="demo-two-rows" data-page-node-id="gsGlDXGwdZhPK2GteH1Kzf">
         <div class="demo-row-item" data-page-node-id="SB0RB62Gncb4FiqzeEpz79">
           <div class="demo-row-label" data-page-node-id="IByLsBEyTbVAstZV8lGCYI">生产工人</div>
@@ -7473,6 +7475,44 @@ function doSearch(){
   }
 }
 
+// 按指定日期回溯员工是否在职：入职日期不晚于该日，且离职日期晚于该日（或尚未离职）。
+function _hrActiveOn(e,date){
+  if(!e||e.deleted)return false;
+  var entry=_parseDate(e.entryDate),resign=_parseDate(e.resignDate);
+  if(entry&&entry>date)return false;
+  if(resign&&resign<=date)return false;
+  // 已标记离职但缺离职日期时，不回溯为在职，避免虚增历史人数。
+  if(e.status==='已离职'&&!resign)return false;
+  return true;
+}
+function _calcHRHeadcountMetrics(pool,now){
+  now=now||new Date();
+  var Y=now.getFullYear(),M=now.getMonth(),today=new Date(Y,M,now.getDate(),23,59,59,999);
+  var monthStart=new Date(Y,M,1),monthEnd=new Date(Y,M+1,0,23,59,59,999);
+  var lastMonthEnd=new Date(Y,M,0,23,59,59,999);
+  var yearStart=new Date(Y,0,1);
+  function inRange(e,field,start,end){var d=_parseDate(e[field]);return d&&d>=start&&d<=end;}
+  var metrics={
+    current:pool.filter(isActive).length,
+    lastMonth:pool.filter(function(e){return _hrActiveOn(e,lastMonthEnd);}).length,
+    monthNew:pool.filter(function(e){return inRange(e,'entryDate',monthStart,monthEnd);}).length,
+    monthResigned:pool.filter(function(e){return inRange(e,'resignDate',monthStart,monthEnd);}).length,
+    ytdNew:pool.filter(function(e){return inRange(e,'entryDate',yearStart,today);}).length,
+    ytdResigned:pool.filter(function(e){return inRange(e,'resignDate',yearStart,today);}).length,
+    monthlySeries:[]
+  };
+  var total=0;
+  for(var m=0;m<=M;m++){
+    var asOf=m===M?today:new Date(Y,m+1,0,23,59,59,999);
+    var count=pool.filter(function(e){return _hrActiveOn(e,asOf);}).length;
+    metrics.monthlySeries.push({year:Y,month:m+1,count:count});
+    total+=count;
+  }
+  metrics.monthlyAvg=metrics.monthlySeries.length?Math.round(total/metrics.monthlySeries.length):0;
+  metrics.turnoverRate=metrics.monthlyAvg>0?(metrics.ytdResigned/metrics.monthlyAvg*100).toFixed(1):'0.0';
+  return metrics;
+}
+
 function updateStats(){
   var bar=document.getElementById('statsBar');
   bar.style.display='flex';
@@ -7501,49 +7541,29 @@ function updateStats(){
   });
   console.log('[Stats] status分布:',JSON.stringify(statusMap));
   console.log('[Stats] 有resignDate:'+hasRD+' 无resignDate:'+noRD);
-  var hasRd=resigned.length>0;
-  var ms=new Date(Y,M,1),me=new Date(Y,M+1,0);
-  var mn=pool.filter(function(e){var d=parseD(e.entryDate);return d&&d>=ms&&d<=me;}).length;
-  var mr=pool.filter(function(e){var d=parseD(e.resignDate);return d&&d>=ms&&d<=me;}).length;
-  // 本月标题：支持 admin/data_admin 点击编辑月份
   var monthLabel=localStorage.getItem('stats_month_label')||(Y+'年'+(M+1)+'月');
-  // ★ V0.7.1ge: currentUser 判空——未登录时 initApp→renderAll 在此崩溃，后续初始化全被中断（要闻永不加载的根因）
   var _curRole=(typeof currentUser!=='undefined'&&currentUser)?currentUser.role:'';
   var canEditMonth=(_curRole==='admin'||_curRole==='data_admin');
   var monthEditClass=canEditMonth?' stats-month-editable':'';
   var monthEditHint=canEditMonth?' title="点击修改月份" style="cursor:pointer;border-bottom:1px dashed #02314D"':'';
-  var b1='<div class="stats-box-title">本月情况（<span class="stats-month-text'+monthEditClass+'" '+monthEditHint+' onclick="editStatsMonth(event)">'+monthLabel+'</span>）</div>';
-  b1+='<div class="stats-row"><span class="stats-row-label">当前在职人数</span><span class="stats-row-num">'+active.length+'</span></div>';
-  b1+='<div class="stats-row"><span class="stats-row-label">本月新增人数</span><span class="stats-row-num small">'+mn+'</span></div>';
-  b1+='<div class="stats-row"><span class="stats-row-label">本月离职人数</span><span class="stats-row-num small">'+(hasRd?mr:'TBD')+'</span></div>';
-  document.getElementById('statsBox1').innerHTML=b1;
-  var lm=new Date(Y,M-1,1),lme=new Date(Y,M,0);
-  var ln=pool.filter(function(e){var d=parseD(e.entryDate);return d&&d>=lm&&d<=lme;}).length;
-  var lr=pool.filter(function(e){var d=parseD(e.resignDate);return d&&d>=lm&&d<=lme;}).length;
-  var b2='<div class="stats-box-title">上月回顾</div>';
-  b2+='<div class="stats-row"><span class="stats-row-label">上月末在职人数</span><span class="stats-row-num">241</span></div>';
-  if(ln>0){b2+='<div class="stats-row"><span class="stats-row-label">上月新增人数</span><span class="stats-row-num small">'+ln+'</span></div>';}
-  if(lr>0){b2+='<div class="stats-row"><span class="stats-row-label">上月离职人数</span><span class="stats-row-num small">'+lr+'</span></div>';}
-  document.getElementById('statsBox2').innerHTML=b2;
-  var ys=new Date(Y,0,1);
-  var yn=pool.filter(function(e){var d=parseD(e.entryDate);return d&&d>=ys&&d<=today;}).length;
-  var yr=pool.filter(function(e){var d=parseD(e.resignDate);return d&&d>=ys&&d<=today;}).length;
-  // ★ 月均在职人数：基准值=2026年6月241人
-  // 公式：(6月基准 + 当月在职) / 统计月数
-  var juneBase=241;
-  var trackedMonths=M-5+1; // 从6月到当月共多少个月（M=5即6月）
-  var monthlyAvg;
-  if(trackedMonths<=1){
-    monthlyAvg=juneBase; // 仅6月：月均=241
-  }else{
-    monthlyAvg=Math.round((juneBase+active.length)/trackedMonths);
+  var metrics=_calcHRHeadcountMetrics(pool,now);
+  function kpi(label,value,hint,tone,onClick){
+    return '<div class="hr-kpi-card'+(tone?' hr-kpi-card--'+tone:'')+(onClick?' hr-kpi-card--clickable':'')+'"'+(onClick||'')+'>'+
+      '<div class="hr-kpi-label">'+label+'</div><div class="hr-kpi-value">'+value+'</div><div class="hr-kpi-hint">'+hint+'</div></div>';
   }
-  var b3='<div class="stats-box-title">今年以来</div>';
-  b3+='<div class="stats-row"><span class="stats-row-label">月均在职人数</span><span class="stats-row-num">'+monthlyAvg+'</span></div>';
-  b3+='<div class="stats-row stats-row-clickable" onclick="_drillDownStat(\'newHire\')" title="点击筛选今年以来新增人员"><span class="stats-row-label">📥 新增人数</span><span class="stats-row-num small">'+yn+'</span></div>';
-  b3+='<div class="stats-row stats-row-clickable" onclick="_drillDownStat(\'resigned\')" title="点击筛选今年以来离职人员"><span class="stats-row-label">📤 离职人数</span><span class="stats-row-num small">'+yr+'</span></div>';
-  b3+='<div class="stats-row"><span class="stats-row-label" style="color:#dc2626">离职率</span><span class="stats-row-num small" style="color:#dc2626">'+((active.length>0?(yr/active.length*100).toFixed(1):'0.0')+'%')+'</span></div>';
-  document.getElementById('statsBox3').innerHTML=b3;
+  var header='<div class="hr-kpi-header"><div class="hr-kpi-header-title">人员流动概览 · <span class="stats-month-text'+monthEditClass+'" '+monthEditHint+' onclick="editStatsMonth(event)">'+monthLabel+'</span></div><div class="hr-kpi-header-note">按当前档案与入离职日期计算</div></div>';
+  var grid='<div class="hr-kpi-grid">'+
+    kpi('当前在职',metrics.current,'当前档案状态','primary')+
+    kpi('上月末在职',metrics.lastMonth,'上月末日期回溯','')+
+    kpi('月均在职',metrics.monthlyAvg,'今年各月在职均值','')+
+    kpi('今年离职率',metrics.turnoverRate+'%','今年离职 ÷ 月均在职','danger')+
+    kpi('本月新增',metrics.monthNew,monthLabel+'新增','')+
+    kpi('本月离职',metrics.monthResigned,monthLabel+'离职','')+
+    kpi('今年新增',metrics.ytdNew,'点击查看员工','clickable',' onclick="_drillDownStat(\'newHire\')"')+
+    kpi('今年离职',metrics.ytdResigned,'点击查看员工','clickable',' onclick="_drillDownStat(\'resigned\')"')+
+    '</div>';
+  bar.classList.add('hr-kpi-bar');
+  bar.innerHTML=header+grid;
   // ★ V0.1.99n: 渲染人员结构数据看板
   renderDemographics();
 }
@@ -7599,7 +7619,13 @@ function _classifyDeptEmployees(active){
 
 // ★ V0.1.99n: 人员结构数据看板渲染
 function renderDemographics(){
-  var active = allEmployees.filter(function(e){ return e.status && e.status !== '已离职' && !e.deleted; });
+  var pool=allEmployees.filter(function(e){return !e.deleted;});
+  if(currentUser&&currentUser.role==='center_head'&&currentUser.centerKeyword){
+    var kw=currentUser.centerKeyword;
+    pool=pool.filter(function(e){return (e.center||'').indexOf(kw)>=0;});
+  }
+  // 与updateStats/doSearch共用isActive口径，避免空状态被漏算及负责人看到其他中心数据。
+  var active = pool.filter(isActive);
   var total = active.length;
   if(total === 0) return;
 
@@ -8747,6 +8773,43 @@ window.toggleSoonNav=toggleSoonNav;
   .hwm-dialog-footer{padding:0 16px 16px!important}
 }
 @media(prefers-reduced-motion:reduce){.hwm-dialog-card{animation:none!important}._confirm-overlay{transition:none!important}}
+</style>
+<style>
+/* 员工档案：弹窗吸顶页眉、统一按钮与高级简洁统计卡 */
+.emp-stats-panel{max-height:1200px}
+#modalOverlay .modal-header{position:sticky;top:0;z-index:6;flex-shrink:0;background:rgba(255,255,255,.92)!important;backdrop-filter:blur(14px) saturate(1.1)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1)!important;border-bottom:1px solid rgba(229,236,242,.9)!important}
+#modalHeaderContent{min-width:0}
+#modalHeaderContent>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+#modalBody{position:relative;z-index:1}
+.hr-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+.hr-header-group{display:flex;align-items:center;gap:6px;padding:4px 6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:6px}
+.hr-btn{height:34px;padding:0 13px;border:1px solid transparent;border-radius:4px;background:transparent;color:#fff;font-size:12px;font-weight:500;line-height:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.hr-btn--primary{background:#2F648F;border-color:#2F648F;color:#FFF}
+.hr-btn--primary:hover{background:#285476;border-color:#285476}
+.hr-btn--ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.88)}
+.hr-btn--ghost:hover{background:rgba(255,255,255,.16);color:#FFF;border-color:rgba(255,255,255,.3)}
+.hr-btn--danger-ghost{background:transparent;border-color:transparent;color:#E7B1AF;font-size:11px;padding:0 8px}
+.hr-btn--danger-ghost:hover{background:rgba(166,83,91,.18);color:#FFD7D5}
+.hr-toggle-icon{font-size:10px;margin-right:4px}
+.stats-bar.hr-kpi-bar{display:block!important;padding:4px 16px 0!important;background:transparent!important;border:0!important}
+.hr-kpi-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.hr-kpi-header-title{color:#2C465C;font-size:13px;font-weight:600}
+.hr-kpi-header-note{color:#8A98A6;font-size:11px;white-space:nowrap}
+.hr-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hr-kpi-card{min-width:0;padding:14px 16px;border:1px solid #E4EBF1;border-radius:6px;background:#FAFCFD}
+.hr-kpi-card--primary{background:#F0F5F9;border-color:#D7E2EA}
+.hr-kpi-card--clickable{cursor:pointer;transition:background-color .15s,border-color .15s}
+.hr-kpi-card--clickable:hover{background:#F0F5F8;border-color:#C8D9E5}
+.hr-kpi-label{color:#6E8192;font-size:11px;white-space:nowrap}
+.hr-kpi-value{margin-top:4px;color:#245B87;font-size:26px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.hr-kpi-hint{margin-top:5px;color:#98A6B2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-kpi-card--danger .hr-kpi-value{color:#A6535B}
+.demographics-bar{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;margin:14px 16px 0!important}
+.demo-card{border:1px solid #E4EBF1!important;border-radius:6px!important;background:#FFF!important;padding:16px!important;box-shadow:none!important}
+.demo-card-title{color:#3F5D74!important;font-size:12px!important;font-weight:600!important;letter-spacing:.2px!important}
+@media(max-width:1000px){.hr-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-header-actions{gap:8px}.hr-header-group{flex-wrap:wrap}}
+@media(max-width:700px){.demographics-bar{grid-template-columns:1fr!important;margin:10px 8px 0!important}.hr-kpi-header{align-items:flex-start;flex-direction:column;gap:4px}.hr-kpi-header-note{white-space:normal}.hr-header-group{padding:3px 4px}.hr-btn{height:32px;padding:0 10px}}
+@media(max-width:480px){.hr-kpi-grid{gap:8px}.hr-kpi-card{padding:12px}.hr-kpi-value{font-size:22px}}
 </style>
 <script>
 (function(){
