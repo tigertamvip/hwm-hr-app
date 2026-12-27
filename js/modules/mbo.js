@@ -59,6 +59,19 @@ function _calcRemainingDays(plannedDate,actualDate){
   return'<span style="color:#6D9D39">'+diff+'天</span>';
 }
 
+// Excel 专用纯文本剩余日：与页面计算口径一致，但不携带任何 HTML 标记。
+function _getWPRemainingDaysText(plannedDate,actualDate){
+  if(actualDate)return'0';
+  if(!plannedDate)return'';
+  var today=_getTodayStr();
+  var pd=new Date(plannedDate+'T00:00:00');
+  var td=new Date(today+'T00:00:00');
+  var diff=Math.floor((pd-td)/(1000*60*60*24));
+  if(diff<0)return'已超'+Math.abs(diff)+'天';
+  if(diff===0)return'今天截止';
+  return diff+'天';
+}
+
 // ★ V0.4.91e: 计算任务耗时（工作日，排除周末+法定假日）
 function _calcTaskDuration(task){
   if(!task||!task.startDate)return null;
@@ -5196,7 +5209,7 @@ function _buildWPExcelRows(p){
     var score=p._taskScores&&typeof p._taskScores[i]!=='undefined'?p._taskScores[i]:'';
     rows.push([
       p.name||'',p.dept||'',p.position||'',i+1,t.status||'',t.work||'',t.goal||'',
-      t.startDate||'',t.plannedDate||'',_calcRemainingDays(t.plannedDate||'',t.actualDate||''),
+      t.startDate||'',t.plannedDate||'',_getWPRemainingDaysText(t.plannedDate||'',t.actualDate||''),
       t.actualDate||'',score,supporters,_getWPExcelCollabStatusText(p,i,t.supporters),t.remarks||'',t.bossFeedback||''
     ]);
   }
