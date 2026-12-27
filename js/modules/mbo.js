@@ -1538,14 +1538,17 @@ function renderWPSharedView(){
     else otherNames.push(nm);
   }
   var total=superiorNames.length+otherNames.length;
-  custom.style.display=total>0?'':'none';
+  custom.style.display=''; // ★ 入口始终可见：让所有下属都知道可在此对齐上级/同事周计划
   // 触发器文字：查看共享时显示当前人名，否则显示默认
   var triggerText=document.getElementById('wpSharedViewTriggerText');
   if(triggerText)triggerText.textContent=_wpViewingShared?_wpViewingShared:'查看共享周计划';
   // 下拉内容：直属上级组置顶 + 其他同事组
   var dd=document.getElementById('wpSharedViewDropdown');
   if(!dd)return;
-  if(total===0){dd.innerHTML='';return;}
+  if(total===0){
+    dd.innerHTML='<div style="padding:12px 14px;font-size:13px;color:#6b7280;line-height:1.7;max-width:260px">暂无同事分享周计划给你。<br>可联系你的上级或同事，通过「共享我的周计划」授权你查看，便于对齐工作、形成合力。</div>';
+    return;
+  }
   var html='';
   if(superiorNames.length>0){
     html+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">直属上级</div>';
