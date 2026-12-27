@@ -3511,102 +3511,46 @@ function _bindWPStickyTableHeader(content){
   requestSync();
 }
 
-function _wpToolbarChevron(){return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';}
-function _closeWPToolbarMenus(exceptId){
-  if(typeof document==='undefined')return;
-  var nestedIds=['wpSubDropdown','wpSharedViewDropdown'];
-  for(var n=0;n<nestedIds.length;n++){
-    var nested=document.getElementById(nestedIds[n]);
-    if(nested){nested.style.display='none';if(typeof _returnDropdownToParent==='function')_returnDropdownToParent(nested);}
-  }
-  document.removeEventListener('click',_wpCloseSubDropdown);
-  document.removeEventListener('click',_wpCloseSharedViewDropdown);
-  var menus=document.querySelectorAll('#wpToolbar .wp-toolbar-popover');
-  for(var i=0;i<menus.length;i++)if(menus[i].id!==exceptId)menus[i].style.display='none';
-  var triggers=document.querySelectorAll('#wpToolbar .wp-toolbar-menu-trigger');
-  for(var j=0;j<triggers.length;j++)triggers[j].setAttribute('aria-expanded',exceptId&&triggers[j].getAttribute('aria-controls')===exceptId?'true':'false');
-}
-function _toggleWPToolbarMenu(event,menuId){
-  if(event){event.preventDefault();event.stopPropagation();}
-  var menu=document.getElementById(menuId);if(!menu)return;
-  var willOpen=menu.style.display==='none'||!menu.style.display;
-  _closeWPToolbarMenus(willOpen?menuId:'');
-  menu.style.display=willOpen?'block':'none';
-  var trigger=document.querySelector('#wpToolbar [aria-controls="'+menuId+'"]');
-  if(trigger)trigger.setAttribute('aria-expanded',willOpen?'true':'false');
-}
-function _makeWPToolbarTrigger(label,menuId,className){
-  var button=document.createElement('button');
-  button.type='button';button.className='wp-toolbar-menu-trigger '+(className||'');
-  button.setAttribute('aria-haspopup','true');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',menuId);
-  button.setAttribute('onclick','_toggleWPToolbarMenu(event,\''+menuId+'\')');
-  button.innerHTML='<span>'+label+'</span>'+_wpToolbarChevron();
-  return button;
-}
-function _makeWPToolbarPopover(id,className){var menu=document.createElement('div');menu.id=id;menu.className='wp-toolbar-popover '+(className||'');menu.style.display='none';return menu;}
-function _bindWPToolbarMenuEvents(){
-  if(window._wpToolbarMenuEventsBound)return;
-  window._wpToolbarMenuEventsBound=true;
-  document.addEventListener('click',function(event){
-    if(!event.target.closest('#wpToolbar')){_closeWPToolbarMenus('');return;}
-    if(event.target.closest('.wp-toolbar-popover button:not(.wp-toolbar-menu-trigger),.wp-toolbar-popover .wp-custom-option'))_closeWPToolbarMenus('');
-  });
-  document.addEventListener('keydown',function(event){if(event.key==='Escape')_closeWPToolbarMenus('');});
-  window.addEventListener('resize',function(){_closeWPToolbarMenus('');});
-}
 function _arrangeWPToolbar(){
   var toolbar=document.getElementById('wpToolbar');
   if(!toolbar||toolbar.querySelector('.wp-toolbar-group'))return;
   toolbar.classList.add('wp-toolbar--workflow');
-  var view=document.createElement('div');view.className='wp-toolbar-group wp-toolbar-group--view';
-  var workflow=document.createElement('div');workflow.className='wp-toolbar-group wp-toolbar-group--workflow';
-  var tools=document.createElement('div');tools.className='wp-toolbar-group wp-toolbar-group--tools';
+  var view=document.createElement('div');
+  view.className='wp-toolbar-group wp-toolbar-group--view';
+  var workflow=document.createElement('div');
+  workflow.className='wp-toolbar-group wp-toolbar-group--workflow';
+  var tools=document.createElement('div');
+  tools.className='wp-toolbar-group wp-toolbar-group--tools';
   var sub=toolbar.querySelector('#wpSubSelect');
-  var workflowNodes=[],toolNodes=[];
+  if(sub)view.appendChild(sub);
   var nodes=Array.from(toolbar.children);
   for(var i=0;i<nodes.length;i++){
-    var node=nodes[i];if(node===sub)continue;
+    var node=nodes[i];
+    if(node===sub)continue;
     if(node.id==='wpImportFileInput'){tools.appendChild(node);continue;}
     var action=node.getAttribute('onclick')||'';
-    if(/exportCurrentWP|importCurrentWP|deleteCurrentWPPlan|viewBossEval/.test(action)||node.classList.contains('wp-toolbar-divider'))toolNodes.push(node);
-    else workflowNodes.push(node);
+    if(/exportCurrentWP|importCurrentWP|deleteCurrentWPPlan|viewBossEval/.test(action)||node.classList.contains('wp-toolbar-divider'))tools.appendChild(node);
+    else workflow.appendChild(node);
   }
-  if(sub){
-    var viewMenu=_makeWPToolbarPopover('wpCollabHubMenu','wp-toolbar-popover--view');viewMenu.appendChild(sub);
-    view.appendChild(_makeWPToolbarTrigger('协作与共享','wpCollabHubMenu','wp-toolbar-trigger--view'));view.appendChild(viewMenu);
+  var stepButtons=Array.from(workflow.querySelectorAll('button'));
+  var marked=[];
+  for(var j=0;j<stepButtons.length;j++){
+    var button=stepButtons[j],text=button.textContent.replace(/\s+/g,'');
+    var step=/周计划|周任务|周行动项/.test(text)?1:text.indexOf('周小结')>=0?2:0;
+    if(!step)continue;
+    button.classList.add('wp-workflow-step');
+    button.setAttribute('data-step',/已提交|撤回/.test(text)?'✓':String(step));
+    marked.push(button);
   }
-  var main=null;
-  for(var w=0;w<workflowNodes.length;w++){
-    var candidate=workflowNodes[w];
-    if(candidate.tagName==='BUTTON'&&(candidate.classList.contains('wp-btn-primary')||candidate.classList.contains('wp-btn-summary'))){main=candidate;break;}
+  if(marked.length>1){
+    var connector=document.createElement('span');
+    connector.className='wp-workflow-connector';
+    connector.setAttribute('aria-hidden','true');
+    workflow.insertBefore(connector,marked[1]);
   }
-  if(!main){
-    for(var w2=0;w2<workflowNodes.length;w2++){
-      var action=workflowNodes[w2].getAttribute&&workflowNodes[w2].getAttribute('onclick')||'';
-      if(/openBossEval|toggleWPFreeze/.test(action)){main=workflowNodes[w2];break;}
-    }
-  }
-  var workflowMenu=_makeWPToolbarPopover('wpWorkflowMenu','wp-toolbar-popover--workflow');
-  var overflowCount=0;
-  for(var w3=0;w3<workflowNodes.length;w3++){
-    if(workflowNodes[w3]===main)continue;
-    if(workflowNodes[w3].classList&&workflowNodes[w3].classList.contains('wp-toolbar-divider'))continue;
-    workflowMenu.appendChild(workflowNodes[w3]);overflowCount++;
-  }
-  if(main){
-    main.classList.add('wp-toolbar-main-action');
-    var split=document.createElement('div');split.className='wp-workflow-split';split.appendChild(main);
-    if(overflowCount){var flowTrigger=_makeWPToolbarTrigger('','wpWorkflowMenu','wp-toolbar-trigger--split');flowTrigger.setAttribute('aria-label','展开本周流程操作');split.appendChild(flowTrigger);split.appendChild(workflowMenu);}
-    workflow.appendChild(split);
-  }else{
-    var completed=workflowNodes.length>0&&workflowNodes.every(function(node){return node.tagName!=='BUTTON'||/已提交|撤回/.test(node.textContent);});
-    workflow.appendChild(_makeWPToolbarTrigger(completed?'本周已完成':'本周流程','wpWorkflowMenu','wp-toolbar-trigger--workflow'));workflow.appendChild(workflowMenu);
-  }
-  var moreMenu=_makeWPToolbarPopover('wpMoreMenu','wp-toolbar-popover--more');
-  for(var t=0;t<toolNodes.length;t++)moreMenu.appendChild(toolNodes[t]);
-  tools.appendChild(_makeWPToolbarTrigger('更多','wpMoreMenu','wp-toolbar-trigger--more'));tools.appendChild(moreMenu);
-  toolbar.appendChild(view);toolbar.appendChild(workflow);toolbar.appendChild(tools);
-  _bindWPToolbarMenuEvents();
+  toolbar.appendChild(view);
+  toolbar.appendChild(workflow);
+  toolbar.appendChild(tools);
 }
 
 function renderWPTable(plan){
@@ -5284,13 +5228,13 @@ function _renderTimeManagementPanel(plan){
   html+='<section class="wp-overview" id="wpTimeMgmtPanel" onmouseenter="_cancelWPOverviewAutoCollapse()" onmouseleave="_scheduleWPOverviewAutoCollapse()" onfocusin="_cancelWPOverviewAutoCollapse()" onfocusout="_scheduleWPOverviewAutoCollapse()">';
   html+='<button type="button" class="wp-overview-toggle" onclick="toggleWPOverview()" aria-expanded="'+(_wpOverviewExpanded?'true':'false')+'"><span class="wp-overview-title">本周概览</span><span class="wp-overview-hint">规则、积分与进度</span><span class="wp-overview-icon" id="wpOverviewIcon">'+(_wpOverviewExpanded?'收起明细 ▲':'展开明细 ▼')+'</span></button>';
   html+='<div class="wp-overview-cockpit">';
+  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
   html+='<div class="wp-overview-metrics">';
   html+='<div class="wp-overview-metric wp-overview-metric--score"><small>本年度净积分</small><strong>'+(_ytdNet>=0?'+':'')+_ytdNet+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>计划提交</small><strong>'+_planSubmitText+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>小结提交</small><strong>'+_summarySubmitText+'</strong></div>';
   html+='<div class="wp-overview-metric"><small>本周任务</small><strong>'+_overviewTasks.length+' 项</strong></div>';
   html+='</div>';
-  html+='<div class="wp-overview-content" id="wpOverviewContent" style="'+(_wpOverviewExpanded?'max-height:1600px;opacity:1':'max-height:0;opacity:0')+'">';
   html+='<div class="wp-overview-tabs" role="tablist">';
   var tabs=[{key:'matrix',label:'任务分布'},{key:'scores',label:'积分明细'},{key:'rules',label:'规则说明'}];
   for(var ti=0;ti<tabs.length;ti++){

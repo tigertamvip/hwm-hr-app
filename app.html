@@ -2844,35 +2844,20 @@ body{
   #wpToolbar .wp-workflow-step::before{width:16px;height:16px;flex-basis:16px;font-size:9px}
 }
 
-/* 周计划轻量工具栏：仅当前主动作使用主色，其余入口保持中性 */
-#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-trigger{height:36px!important;padding:0 13px!important;border:1px solid #DCE4EA!important;border-radius:4px;background:#FFF;color:#526B82;font-size:12px;font-weight:500;box-shadow:none;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
-#wpToolbar .wp-toolbar-menu-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
-#wpToolbar .wp-toolbar-main-action,#wpToolbar .wp-toolbar-main-action.wp-btn-summary{border-color:#2F648F!important;background:#2F648F!important;color:#FFF!important}
-#wpToolbar .wp-toolbar-main-action:hover{border-color:#285476!important;background:#285476!important;color:#FFF!important}
-#wpToolbar.wp-toolbar--workflow button:hover,#wpToolbar .wp-custom-trigger:hover{transform:none;box-shadow:none;border-color:#BCCBD6!important;background:#F4F7F9;color:#35546D}
-#wpToolbar .wp-toolbar-main-action:hover{background:#285476!important;color:#FFF!important}
+/* 周计划毛玻璃工具栏：淡雅底条承托通透按钮 */
+#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-trigger{height:36px!important;padding:0 12px!important;border:1px solid rgba(255,255,255,.72)!important;border-radius:4px;background:rgba(255,255,255,.48)!important;backdrop-filter:blur(12px) saturate(1.12)!important;-webkit-backdrop-filter:blur(12px) saturate(1.12)!important;color:#3D5B72;font-size:12px;font-weight:500;box-shadow:inset 0 1px 0 rgba(255,255,255,.38);white-space:nowrap;transition:background-color .16s ease,border-color .16s ease,color .16s ease}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary{border-color:rgba(255,255,255,.34)!important;background:rgba(47,100,143,.72)!important;color:#FFF}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-summary{background:rgba(232,241,247,.58)!important;color:#2C6089}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-delete{border-color:rgba(255,255,255,.46)!important;background:rgba(166,83,91,.12)!important;color:#9B535B}
+#wpToolbar.wp-toolbar--workflow button:hover,#wpToolbar .wp-custom-trigger:hover{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);border-color:rgba(255,255,255,.9)!important;background:rgba(255,255,255,.68)!important;color:#284A63}
+#wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary:hover{background:rgba(47,100,143,.82)!important;color:#FFF}
+#wpToolbar .wp-toolbar-group--tools button.wp-btn-delete:hover{background:rgba(166,83,91,.18)!important;color:#873F47}
 #wpToolbar.wp-toolbar--workflow button:active{transform:none}
 #wpToolbar.wp-toolbar--workflow button:focus-visible,#wpToolbar .wp-custom-trigger:focus-visible{outline:2px solid #739DBE;outline-offset:2px}
-#wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{border-color:#E1E6EA!important;background:#F1F4F6!important;color:#8A98A6!important;box-shadow:none!important;cursor:not-allowed}
-#wpToolbar .wp-toolbar-group{position:relative}
-#wpToolbar .wp-workflow-split{position:relative;display:flex;align-items:center}
-#wpToolbar .wp-workflow-split>.wp-toolbar-main-action{border-radius:4px 0 0 4px!important}
-#wpToolbar .wp-workflow-split>.wp-toolbar-main-action:only-child{border-radius:4px!important}
-#wpToolbar .wp-toolbar-trigger--split{width:34px!important;min-width:34px!important;padding:0!important;margin-left:-1px;border-radius:0 4px 4px 0!important}
-#wpToolbar .wp-toolbar-trigger--split span{display:none}
-#wpToolbar .wp-toolbar-popover{position:absolute;top:calc(100% + 6px);z-index:10020;width:max-content;min-width:220px;max-width:min(340px,calc(100vw - 24px));padding:6px;border:1px solid #DFE7ED;border-radius:6px;background:#FFF;box-shadow:0 12px 30px rgba(31,54,73,.12);box-sizing:border-box}
-#wpToolbar .wp-toolbar-popover--view{left:0}
-#wpToolbar .wp-toolbar-popover--workflow{right:0}
-#wpToolbar .wp-toolbar-popover--more{right:0}
-#wpToolbar .wp-toolbar-popover>button,#wpToolbar .wp-toolbar-popover .wp-btn-visibility,#wpToolbar .wp-toolbar-popover .wp-btn-myplan{display:flex!important;align-items:center;justify-content:flex-start;width:100%!important;min-width:0!important;margin:0;border-color:transparent!important;text-align:left}
-#wpToolbar .wp-toolbar-popover>button:hover{background:#F2F6F8!important}
-#wpToolbar .wp-toolbar-popover .wp-sub-select{display:flex!important;flex-direction:column;align-items:stretch;gap:4px;width:100%;min-width:230px}
-#wpToolbar .wp-toolbar-popover .wp-custom-select{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important}
-#wpToolbar .wp-toolbar-popover .wp-custom-trigger{display:flex!important;align-items:center;justify-content:space-between;width:100%!important;border-color:transparent!important}
-#wpToolbar .wp-toolbar-popover .wp-custom-dropdown{z-index:10030}
-#wpToolbar .wp-toolbar-popover .wp-btn-delete{margin-top:5px;border-top:1px solid #E9DCDD!important;border-radius:0 0 4px 4px!important;color:#A6535B!important}
-#wpToolbar .wp-toolbar-popover .wp-btn-delete:hover{background:#FBF4F4!important;color:#913F48!important}
-#wpToolbar .wp-toolbar-popover span[style*="只读模式"]{display:block;padding:8px;color:#6B7F90;font-size:12px;font-weight:400}
+#wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{border-color:rgba(255,255,255,.5)!important;background:rgba(229,235,239,.46)!important;color:#8A98A6!important;box-shadow:none!important;cursor:not-allowed}
+#wpToolbar .wp-workflow-step::before{background:rgba(255,255,255,.42);color:#52778A}
+#wpToolbar .wp-workflow-step.wp-btn-primary::before{background:rgba(255,255,255,.82);color:#2F648F}
+#wpToolbar .wp-workflow-step.wp-btn-toggle-submitted::before,#wpToolbar .wp-workflow-step.wp-btn-toggle-locked::before{background:rgba(255,255,255,.45);color:#52778A}
 
 /* 周计划导出范围弹窗 */
 .wp-export-dialog{width:460px!important;max-width:min(92vw,460px)!important}
@@ -2890,21 +2875,21 @@ body{
 .wp-export-note{margin-top:12px;color:#8A98A6;font-size:11px;line-height:1.65}
 @media(max-width:480px){.wp-export-week-picker{grid-template-columns:1fr}.wp-export-option{padding:10px}}
 
-/* 三入口布局：协作共享 / 当前流程 / 更多 */
-#wpToolbar.wp-toolbar--workflow{display:flex!important;justify-content:space-between;align-items:center;gap:12px;flex-wrap:nowrap;padding:6px 0 10px!important;overflow:visible!important}
+/* 原八按钮三段布局：整条淡雅蓝灰底色，组内保持通透毛玻璃 */
+#wpToolbar.wp-toolbar--workflow{display:flex!important;justify-content:space-between;align-items:center;gap:12px;flex-wrap:nowrap;margin-bottom:8px;padding:8px 10px!important;border:1px solid #E1EAF0;border-radius:6px;background:rgba(223,234,241,.68);box-shadow:inset 0 1px 0 rgba(255,255,255,.46);overflow:visible!important}
 #wpToolbar .wp-toolbar-group{display:flex!important;align-items:center;gap:6px;flex-wrap:nowrap;background:transparent;border:0;padding:0}
 #wpToolbar .wp-toolbar-group--view{justify-content:flex-start}
 #wpToolbar .wp-toolbar-group--workflow{justify-content:center}
 #wpToolbar .wp-toolbar-group--tools{justify-content:flex-end}
+#wpToolbar .wp-sub-select{display:flex!important;align-items:center;gap:6px;min-width:0}
 #wpToolbar .wp-workflow-connector,#wpToolbar .wp-toolbar-divider{display:none!important}
-#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:auto!important;min-width:0!important;flex:none!important;white-space:nowrap}
-#wpToolbar .wp-toolbar-popover .wp-custom-select{width:100%!important}
+#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:132px!important;min-width:132px!important;flex:none!important;white-space:nowrap}
 #wpToolbar .wp-custom-select .wp-custom-trigger{width:100%!important}
+@media(max-width:1400px){
+  #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:120px!important;min-width:120px!important}
+}
 @media(max-width:1000px){
-  #wpToolbar.wp-toolbar--workflow{flex-wrap:wrap;justify-content:space-between;gap:10px}
-  #wpToolbar .wp-toolbar-group--workflow{order:1;width:100%;margin-bottom:2px}
-  #wpToolbar .wp-toolbar-group--view{order:2}
-  #wpToolbar .wp-toolbar-group--tools{order:3}
+  #wpToolbar.wp-toolbar--workflow{flex-wrap:wrap;justify-content:center;gap:10px}
 }
 
 /* ─── 系统维护模块 ─── */
@@ -8998,13 +8983,8 @@ window.toggleSoonNav=toggleSoonNav;
   .wp-main-table{min-width:1320px}
   .wp-table th:nth-child(-n+6),.wp-table td:nth-child(-n+6){position:static!important}
   .wp-table.merged-urgent thead th:nth-child(-n+6),.wp-table.merged-urgent tbody td:nth-child(-n+6){position:static!important}
-  #wpToolbar .wp-toolbar-group{max-width:100%;box-sizing:border-box}
-  #wpToolbar .wp-toolbar-group--workflow{width:100%;justify-content:center}
-  #wpToolbar .wp-toolbar-group--view,#wpToolbar .wp-toolbar-group--tools{width:auto;flex:1 1 calc(50% - 6px)}
-  #wpToolbar .wp-toolbar-group--view>.wp-toolbar-menu-trigger,#wpToolbar .wp-toolbar-group--tools>.wp-toolbar-menu-trigger{width:100%!important}
-  #wpToolbar .wp-workflow-split>.wp-toolbar-main-action{width:auto!important;min-width:150px!important;flex:0 1 auto!important}
-  #wpToolbar .wp-toolbar-trigger--split{width:36px!important;min-width:36px!important;flex:none!important}
-  #wpToolbar .wp-toolbar-popover .wp-custom-select{width:100%!important;flex:none!important}
+  #wpToolbar .wp-toolbar-group{width:100%;max-width:100%;flex-wrap:wrap;box-sizing:border-box;justify-content:flex-start}
+  #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:calc(50% - 3px)!important;min-width:0!important;flex:1 1 calc(50% - 3px)!important}
   .hr-detail-section>.detail-form-grid{grid-template-columns:1fr!important}
   .sys-main-content{max-width:100%;padding:10px;overflow-x:hidden}
   .sys-table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;max-height:calc(100vh - 170px)}
