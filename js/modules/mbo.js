@@ -5289,11 +5289,12 @@ function _parseWPExcelAOA(aoa,p){
   var headers=(aoa[1]||[]).map(_wpExcelCellText);
   for(var h=0;h<WP_EXCEL_TASK_HEADERS.length;h++)if(headers.indexOf(WP_EXCEL_TASK_HEADERS[h])<0)throw new Error('缺少「'+WP_EXCEL_TASK_HEADERS[h]+'」列，请使用系统最新导出模板');
   function col(name){return headers.indexOf(name);}
-  var tasks=[],feedback={},inFeedback=false;
+  var tasks=[],feedback={},seenLabels={},inFeedback=false;
   for(var r=2;r<aoa.length;r++){
     var row=aoa[r]||[],label=_wpExcelCellText(row[0]);
     if(label===WP_EXCEL_LABELS.achievements&&_wpExcelCellText(row[4])===WP_EXCEL_LABELS.improvements){
       inFeedback=true;
+      seenLabels[WP_EXCEL_LABELS.achievements]=true;seenLabels[WP_EXCEL_LABELS.improvements]=true;seenLabels[WP_EXCEL_LABELS.reflections]=true;seenLabels[WP_EXCEL_LABELS.innovation]=true;
       var summaryValues=aoa[r+1]||[];
       feedback[WP_EXCEL_LABELS.achievements]=_wpExcelCellText(summaryValues[0]);
       feedback[WP_EXCEL_LABELS.improvements]=_wpExcelCellText(summaryValues[4]);
@@ -5301,8 +5302,8 @@ function _parseWPExcelAOA(aoa,p){
       feedback[WP_EXCEL_LABELS.innovation]=_wpExcelCellText(summaryValues[12]);
       r++;continue;
     }
-    if(label===WP_EXCEL_LABELS.strengths){inFeedback=true;if(_wpExcelCellText(row[8])===WP_EXCEL_LABELS.expectations)r++;continue;}
-    if(label.charAt(0)==='【'){inFeedback=true;feedback[label]=_wpExcelCellText(row[1]);continue;}
+    if(label===WP_EXCEL_LABELS.strengths){inFeedback=true;seenLabels[label]=true;if(_wpExcelCellText(row[8])===WP_EXCEL_LABELS.expectations){seenLabels[WP_EXCEL_LABELS.expectations]=true;r++;}continue;}
+    if(label.charAt(0)==='【'){inFeedback=true;seenLabels[label]=true;feedback[label]=_wpExcelCellText(row[1]);continue;}
     if(inFeedback)continue;
     var hasContent=false;
     for(var rc=0;rc<row.length;rc++)if(_wpExcelCellText(row[rc])){hasContent=true;break;}
@@ -5319,6 +5320,11 @@ function _parseWPExcelAOA(aoa,p){
       supporters:_wpExcelCellText(row[col('协同人')]),remarks:_wpExcelCellText(row[col('所需支持')])
     });
     if(tasks.length>200)throw new Error('任务超过200项，请分周整理后再导入');
+  }
+  var labelKeys=Object.keys(WP_EXCEL_LABELS);
+  for(var lk=0;lk<labelKeys.length;lk++){
+    var requiredLabel=WP_EXCEL_LABELS[labelKeys[lk]];
+    if(!seenLabels[requiredLabel])throw new Error('缺少「'+requiredLabel+'」区域，请使用系统最新导出模板');
   }
   return {
     tasks:tasks,
