@@ -3806,10 +3806,13 @@ function renderWPTable(plan){
       html+='<span class="wp-rating-emoji '+md.cls+(currentRating===md.key?' rating-selected':'')+'" data-tip="'+md.label+'" onclick="saveWPRating(\''+md.key+'\',this)" title="'+md.label+'">'+md.emoji+'</span>';
     }
     html+='</div>';
-  }else if(reviewContent||reviewStrengths||reviewExpectations){
+  }else{
+    // 员工查看自己的周计划时也固定显示双栏；未评价不再退回单栏空状态。
+    var hasSupervisorReview=!!(reviewContent||reviewStrengths||reviewExpectations);
+    var reviewEmptyLabel=hasSupervisorReview?'（未填写）':'暂未评价';
     html+='<div class="wp-summary-grid wp-supervisor-grid">';
-    html+='<div class="wp-summary-field"><label>亮点与进步：哪些值得肯定？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewStrengths||'（未填写）')+'</div></div>';
-    html+='<div class="wp-summary-field"><label>新的期望：如何更进一步？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewExpectations||'（未填写）')+'</div></div>';
+    html+='<div class="wp-summary-field"><label>亮点与进步：哪些值得肯定？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewStrengths||reviewEmptyLabel)+'</div></div>';
+    html+='<div class="wp-summary-field"><label>新的期望：如何更进一步？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewExpectations||reviewEmptyLabel)+'</div></div>';
     html+='</div>';
     // 非上级看下属时显示其评级
     var ratingRead=plan.weeklyRating||'';
@@ -3818,8 +3821,6 @@ function renderWPTable(plan){
       var rd=ratingMap[ratingRead];
       if(rd) html+='<div class="wp-rating-display"><span class="wp-rating-display-emoji">'+rd.emoji+'</span> '+rd.label+'</div>';
     }
-  }else{
-    html+='<div class="wp-feedback-empty">暂未评价</div>';
   }
   html+='</div>';
   
