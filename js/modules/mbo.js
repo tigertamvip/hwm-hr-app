@@ -5263,8 +5263,7 @@ function _renderTimeManagementPanel(plan){
   html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂停中”终止计算，积分=0；逾期未超 5 个工作日为逾期完成，超 5 个工作日自动判定未做。</p></div>';
   // 先关闭可折叠的概览明细，再放小备忘：无论明细展开或收起，小备忘始终可见。
   html+='</div>';
-  html+='<div class="wp-overview-memo wp-overview-memo--always"><textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
-  if(_memoEditable)html+='<small>输入即自动保存</small>';
+  html+='<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录'+(_memoEditable?'<span>（输入即自动保存）</span>':'')+'</div><textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
   html+='</div></div></section>';
   return html;
 }
