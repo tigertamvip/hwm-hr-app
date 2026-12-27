@@ -3184,8 +3184,7 @@ function togglePortalTips(){
     <div data-page-node-id="3DTU7AvPk91NmidoyvWRnf">
         <h1 data-page-node-id="oP9sCrLNa0QDgkAYkF1GPF">员工档案</h1>
         <div style="font-size:13px;color:rgba(255,255,255,.55);margin-top:2px;letter-spacing:.3px" data-page-node-id="O7Tff7FC9P9zuV5E9GeGYD">Employee Profiles</div>
-        <div class="header-sub" id="headerUser" data-page-node-id="iH9JGC2tQwomIsnHcMATn3">随时随地查询员工信息</div>
-      </div>
+              </div>
     <div class="hr-header-actions" data-page-node-id="z7tygBhfQCf9nKCwwEZsQD">
       <div class="hr-header-group" data-page-node-id="qgG6y33tgw7MzoXizmoRBB">
         <button class="hr-btn hr-btn--primary" id="btnAdd" onclick="showAddEmployee()" style="display:none" data-page-node-id="3aby1QYBCsTky7sGWsqm2F">新增</button>
@@ -6183,6 +6182,31 @@ function _parseDate(s){
   return null;
 }
 
+// 将历史日期值规范为原生date输入框接受的YYYY-MM-DD格式。
+function _normalizeHRDateInput(value){
+  var text=String(value||'').trim();
+  var m=text.match(/^(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
+  if(m)return m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');
+  return text;
+}
+// 根据出生日期自动计算周岁：打开详情和修改出生日期时统一更新，年龄只读且不参与保存。
+function _calcHRAge(birthStr,now){
+  if(!birthStr)return'';
+  var m=String(birthStr).match(/(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
+  if(!m)return'';
+  var by=Number(m[1]),bm=Number(m[2]),bd=Number(m[3]);
+  var today=now||new Date(),birth=new Date(by,bm-1,bd);
+  if(isNaN(birth.getTime())||birth>today)return'';
+  var age=today.getFullYear()-by;
+  if(today.getMonth()+1<bm||(today.getMonth()+1===bm&&today.getDate()<bd))age--;
+  return age>=0?String(age):'';
+}
+function _syncHRAgeField(){
+  var birth=document.querySelector('#modalBody [data-field="birthDate"]');
+  var age=document.getElementById('modalAgeField');
+  if(age)age.value=_calcHRAge(birth?birth.value:'');
+}
+
 function _clearDrillFilter(){
   _drillFilter = null;
   renderActiveFilterChips();
@@ -6846,13 +6870,7 @@ var HR_FIELD_CONFIG=[
   {section:'薪酬信息',key:'currentMonthlySalary',label:'当前固定月薪（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'yearEndBonus',label:'当前年终奖金（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'otherBonus',label:'当前其他奖金（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'lastSalaryAdjDate',label:'最近一次薪资调整日期',type:'date',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'preAdjMonthlySalary',label:'调整前固定月薪（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'salaryAdjReason',label:'本次薪资调整原因',type:'dropdown',opts:['职务晋升','职务代理','兼任职责','年度调整','绩效优异','其他原因'],editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'lastYearTotalIncome',label:'最近一年全年总收入（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'lastYearMonthlyAvgIncome',label:'最近一年月均总收入（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'insuranceCity',label:'当前五险一金缴纳地',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'insuranceMethod',label:'当前五险一金缴纳方式',type:'dropdown',opts:['公司缴纳','委托第三方缴纳','其他方式代缴'],editors:'admin,data_admin'},
+    {section:'薪酬信息',key:'insuranceMethod',label:'当前五险一金缴纳方式',type:'dropdown',opts:['公司缴纳','委托第三方缴纳','其他方式代缴'],editors:'admin,data_admin'},
   {section:'薪酬信息',key:'socialInsuranceBase',label:'当前五险一金基数（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'housingFundBase',label:'当前公积金缴纳基数（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'lastYearPerformance',label:'上年绩效等级',type:'dropdown',opts:['+2（优异）','+1（良好）','0（合格）','-1（有差距）','-2（严重偏离目标）'],editors:'admin,data_admin,center_head'},
@@ -7781,6 +7799,48 @@ function editStatsMonth(e){
   });
 }
 
+// 盖洛普优势识别器（来源：桌面《盖洛普优势识别器 改（V1).xls》“定义”sheet E10:E43）
+var HR_TOP5_OPTIONS=[
+  {group:'执行力',items:['成就','统筹','信仰','审慎','纪律','公平','专注','责任','排难']},
+  {group:'战略思维',items:['分析','回顾','前瞻','理念','搜集','思维','学习','战略']},
+  {group:'影响力',items:['行动','统率','沟通','竞争','完美','自信','追求','取悦']},
+  {group:'关系建立',items:['适应','关联','伯乐','体谅','和谐','包容','个别','积极','交往']}
+];
+function _hrTop5Parse(value){
+  var valid={};HR_TOP5_OPTIONS.forEach(function(g){g.items.forEach(function(name){valid[name]=true;});});
+  return String(value||'').split(/[、,，;；\n]/).map(function(s){return s.trim();}).filter(function(s){return s&&valid[s];}).slice(0,5);
+}
+function _hrTop5ButtonText(value){var selected=_hrTop5Parse(value);return selected.length?('已选 '+selected.length+'/5 项'):'请选择技能优势（TOP5）';}
+function openHRTop5Picker(){
+  var input=document.getElementById('hrTop5Value');if(!input)return;
+  var selected=_hrTop5Parse(input.value),html='<div class="_confirm-overlay hwm-dialog-overlay" id="hrTop5Dialog"><div class="_confirm-card hwm-dialog-card hr-top5-card" role="dialog" aria-modal="true"><div class="_confirm-title hwm-dialog-head" data-eyebrow="技能优势 · TOP5"><h2>选择技能优势（最多5项）</h2><button type="button" class="_confirm-close hwm-dialog-close" onclick="closeHRTop5Picker()" aria-label="关闭">×</button></div><div class="hr-top5-body">';
+  HR_TOP5_OPTIONS.forEach(function(group){
+    html+='<div class="hr-top5-group"><div class="hr-top5-group-title">'+group.group+'</div><div class="hr-top5-items">';
+    group.items.forEach(function(name){
+      var checked=selected.indexOf(name)>=0?' checked':'';
+      html+='<label class="hr-top5-option"><input type="checkbox" value="'+esc(name)+'"'+checked+' onchange="toggleHRTop5Option(this)"><span>'+esc(name)+'</span></label>';
+    });
+    html+='</div></div>';
+  });
+  html+='</div><div class="hwm-dialog-footer"><span class="hr-top5-count" id="hrTop5Count">已选 '+selected.length+'/5 项</span><button type="button" class="hwm-dialog-secondary" onclick="closeHRTop5Picker()">取消</button><button type="button" class="hwm-dialog-primary" onclick="confirmHRTop5Picker()">确定</button></div></div></div>';
+  document.body.insertAdjacentHTML('beforeend',html);
+  var overlay=document.getElementById('hrTop5Dialog');if(overlay)overlay.addEventListener('click',function(e){if(e.target===overlay)closeHRTop5Picker();});
+}
+function closeHRTop5Picker(){var dialog=document.getElementById('hrTop5Dialog');if(dialog)dialog.remove();}
+function toggleHRTop5Option(box){
+  var checked=document.querySelectorAll('#hrTop5Dialog input[type="checkbox"]:checked');
+  if(checked.length>5){box.checked=false;showToast('最多选择5项技能优势');return;}
+  var count=document.getElementById('hrTop5Count');if(count)count.textContent='已选 '+checked.length+'/5 项';
+}
+function confirmHRTop5Picker(){
+  var selected=Array.from(document.querySelectorAll('#hrTop5Dialog input[type="checkbox"]:checked')).map(function(box){return box.value;});
+  var input=document.getElementById('hrTop5Value');if(!input)return;
+  input.value=selected.join('、');
+  var text=document.getElementById('hrTop5ButtonText');if(text)text.textContent=_hrTop5ButtonText(input.value);
+  __hasUnsavedEdits=true;
+  closeHRTop5Picker();
+}
+
 function showDetail(empId){
   currentDetailEmpId=empId;
   const e=allEmployees.find(function(x){return (x.empId||x.empid)===empId;});
@@ -7915,7 +7975,12 @@ function showDetail(empId){
   function _renderField(key,label,type,opts,val,readonly){
     var rkey=(key==='_age'?'':key);
     var displayVal=val||'';
-    if(type==='auto')displayVal=val||'—';
+    if(type==='top5'&&!readonly){
+      return '<div class="detail-form-field"><div class="detail-form-label">'+esc(label)+'</div><div class="detail-form-input-wrap"><input type="hidden" id="hrTop5Value" data-field="top5" value="'+esc(displayVal)+'"><button type="button" class="hr-top5-button" onclick="openHRTop5Picker()"><span id="hrTop5ButtonText">'+_hrTop5ButtonText(displayVal)+'</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></div></div>';
+    }
+    if(type==='auto'){
+      return '<div class="detail-form-field"><div class="detail-form-label">'+esc(label)+'</div><div class="detail-form-input-wrap"><input id="modalAgeField" type="text" value="'+esc(displayVal)+'" placeholder="自动计算" readonly tabindex="-1" title="根据出生年月自动计算，无需填写"></div></div>';
+    }
     if(!readonly){
       var input='';
       if(type==='dropdown'){
@@ -7924,7 +7989,7 @@ function showDetail(empId){
         if(opts){for(var o=0;o<opts.length;o++){input+='<option value="'+esc(opts[o])+'"'+(displayVal===opts[o]?' selected':'')+'>'+esc(opts[o])+'</option>';}}
         input+='</select>';
       }else if(type==='date'){
-        input='<input type="date" data-field="'+rkey+'" value="'+esc(displayVal)+'">';
+        input='<input type="date" data-field="'+rkey+'" value="'+esc(_normalizeHRDateInput(displayVal))+'"'+(rkey==='birthDate'?' oninput="_syncHRAgeField()" onchange="_syncHRAgeField()"':'')+'>';
       }else{
         input='<input type="text" data-field="'+rkey+'" value="'+esc(displayVal)+'" placeholder="'+esc(label)+'">';
       }
@@ -7935,7 +8000,7 @@ function showDetail(empId){
     }
   }
   function _v2(key){return e[key]||'';}
-  var _ageVal=calcAge(e.birthDate||e.birthDay||'');
+  var _ageVal=_calcHRAge(e.birthDate||e.birthDay||'');
   var editable=!!canEditBasic;
   // ★ 分组定义：每组 = {title, fields: [ {key,label,type,opts} ]}
   var _groups=[
@@ -7950,7 +8015,7 @@ function showDetail(empId){
       {k:'center',l:'中心',t:'text'},{k:'dept',l:'部门',t:'text'},
       {k:'position',l:'岗位',t:'text'},{k:'title',l:'专业职称',t:'text'},
       {k:'entryDate',l:'入职日期',t:'date'},{k:'workplace',l:'工作地点',t:'text'},
-      {k:'professionalSkills',l:'技能特长',t:'text'}
+      {k:'professionalSkills',l:'技能特长',t:'text'},{k:'top5',l:'技能优势（TOP5）',t:'top5'}
     ]},
     {title:'联系信息', fields:[
       {k:'phone',l:'手机号',t:'text'},{k:'email',l:'邮箱',t:'text'}
@@ -8008,6 +8073,7 @@ function showDetail(empId){
     basicRows+
     hrRows;
   document.getElementById('modalOverlay').style.display='flex';
+  _syncHRAgeField();
 }
 
 async function saveHREdits(empId){
@@ -8711,12 +8777,26 @@ window.toggleSoonNav=toggleSoonNav;
 .hr-detail-section>.detail-form-grid{gap:14px 24px;padding:0 0 16px}
 .hr-detail-section .detail-form-label{color:#7B8B9B;font-size:11px}
 .hr-detail-section .detail-form-input-wrap input,.hr-detail-section .detail-form-input-wrap select{background:#FAFCFD;border-color:#E3EAF0}
+.hr-top5-button{display:flex;align-items:center;justify-content:space-between;width:100%;height:36px;padding:0 12px;border:1px solid #E3EAF0;border-radius:4px;background:#FAFCFD;color:#526577;font-size:12px;cursor:pointer;text-align:left}
+.hr-top5-button:hover{border-color:#8FB0C6;background:#FFF}
+.hr-top5-button svg{flex-shrink:0;color:#8AA0B0}
+.hr-top5-card{width:min(92vw,560px);background:#FFF!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.hr-top5-card .hr-top5-body{background:#FFF!important;color:#2C465C!important}
+.hr-top5-body{max-height:60vh;overflow-y:auto;padding:4px 22px 12px}
+.hr-top5-group{margin-top:12px}
+.hr-top5-group-title{margin-bottom:6px;color:#6E8192;font-size:11px;font-weight:600}
+.hr-top5-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hr-top5-option{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid #E5ECF2;border-radius:4px;background:#FAFCFD;color:#2C465C;font-size:12px;cursor:pointer;user-select:none}
+.hr-top5-option:has(input:checked){border-color:#8FB0C6;background:#F0F6FA}
+.hr-top5-option input{width:14px;height:14px;flex-shrink:0;accent-color:#2F648F}
+.hr-top5-count{margin-right:auto;color:#6E8192;font-size:11px}
 #modalOverlay .hwm-dialog-footer{position:sticky;bottom:0;z-index:6;align-items:center;padding:12px 24px!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-top:1px solid #E5ECF2!important}
 #modalOverlay .hwm-dialog-footer .modal-header-btn{min-width:0;box-shadow:none}
 #modalOverlay .hwm-dialog-footer .modal-header-btn--cancel{order:1!important;flex:0 0 auto!important;background:transparent!important;color:#7B8B9B!important;border:0!important}
 #modalOverlay .hwm-dialog-footer .modal-header-btn--delete{order:2!important;flex:0 0 auto!important;background:transparent!important;color:#A6535B!important;border:1px solid #E4C3C6!important}
 #modalOverlay .hwm-dialog-footer .modal-header-btn--save{order:3!important;flex:1 1 50%!important;background:#2F648F!important;color:#FFF!important}
 @media(max-width:640px){
+  .hr-top5-items{grid-template-columns:repeat(2,minmax(0,1fr))}
   #modalOverlay .modal-body{padding:4px 16px 14px!important}
   #modalOverlay .hwm-dialog-footer{padding:10px 16px!important}
   #modalOverlay .hwm-dialog-footer .modal-header-btn--save{order:1!important;flex:1 0 100%!important}
