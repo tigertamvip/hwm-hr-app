@@ -322,6 +322,19 @@ function getSharedToMeList(){
   return result;
 }
 
+// ★ 查看共享周计划：反查当前用户的直属上级（遍历用户目录，谁的直接下属含我即为我的直属上级；矩阵管理下可有多个）
+function getDirectSuperiors(){
+  if(!currentUser||!currentUser.name)return[];
+  var myName=currentUser.name;
+  var result=[];
+  for(var uid in USERS){
+    if(!USERS[uid]||USERS[uid].name===myName)continue;
+    var detail=getSubordinatesDetail(uid);
+    if(detail&&detail[myName]==='direct')result.push(USERS[uid].name);
+  }
+  return result;
+}
+
 // 年度下拉仅保留 2026 年、当前年份和下一年，并按年份去重、升序排列。
 function _getWPYearOptions(now){
   var current=(now||new Date()).getFullYear();
@@ -383,7 +396,7 @@ function initWPModule(){
     try{renderWPUserInfo();}catch(e){console.warn('renderWPUserInfo failed:',e);}
     try{renderWPSubSelect();}catch(e){console.warn('renderWPSubSelect failed:',e);}
     // ★ V0.5.79b: 加载可见性 + 分享下拉
-    try{loadWPVisibility();renderWPSharedSelect();}catch(e){console.warn('renderWPSharedSelect failed:',e);}
+    try{loadWPVisibility();renderWPSharedView();}catch(e){console.warn('renderWPSharedView failed:',e);}
     try{onWPMonthChange();}catch(e){console.warn('onWPMonthChange failed:',e);}
     // ★ V0.4.77: 员工本人进入MBO时自动导航到当前周（避免空白状态）
     if(_wpCurrent&&!_wpCurrent.plan&&!_wpViewingSubordinate&&!_wpViewingDeptMember){
@@ -1210,6 +1223,13 @@ function _getWPSubSelectMarkup(){
       '</div>'+
       '<div class="wp-custom-dropdown" id="wpSubDropdown" style="display:none"></div>'+
     '</div>'+
+    '<div class="wp-custom-select" id="wpSharedViewCustom" style="display:none">'+
+      '<div class="wp-custom-trigger" id="wpSharedViewTrigger" onclick="toggleWPSharedViewDropdown()">'+
+        '<span id="wpSharedViewTriggerText">查看共享周计划</span>'+
+        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'+
+      '</div>'+
+      '<div class="wp-custom-dropdown" id="wpSharedViewDropdown" style="display:none"></div>'+
+    '</div>'+
     '<button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周计划可见性">共享我的周计划</button>'+
     '<button class="wp-btn-myplan" id="wpBtnMyPlan" onclick="switchToMyWP()" title="回到我的计划" style="display:none">回到我的计划</button>'+
   '</div>';
@@ -1266,11 +1286,7 @@ function renderWPSubSelect(){
     _wpSubData.options.push({name:nonDirect[i],rel:'indirect'});
     _wpSubData.details[nonDirect[i]]='indirect';
   }
-  // ★ V0.6.1j: 加入共享同事
-  for(var i=0;i<sharedNames.length;i++){
-    _wpSubData.options.push({name:sharedNames[i],rel:'shared'});
-    _wpSubData.details[sharedNames[i]]='shared';
-  }
+  // 共享同事已移至独立"查看共享周计划"下拉，不再并入下属数据源
 
   // 更新触发器文字
   var triggerText=document.getElementById('wpSubTriggerText');
@@ -1281,14 +1297,14 @@ function renderWPSubSelect(){
     }else if(_wpViewingDeptMember){
       triggerText.textContent=_wpViewingDeptMember;
       _wpSubData.selected=_wpViewingDeptMember;
-    }else if(_wpViewingShared){
-      triggerText.textContent=_wpViewingShared;
-      _wpSubData.selected=_wpViewingShared;
     }else{
       triggerText.textContent='审阅下属周计划';triggerText.style.color='';
       _wpSubData.selected='';
     }
   }
+  // ★ 仅在有下属时显示"审阅下属"下拉；共享同事改由独立"查看共享周计划"下拉承载
+  var subCustom=document.getElementById('wpSubCustom');
+  if(subCustom)subCustom.style.display=(subs.length>0||nonDirect.length>0)?'':'none';
 
   // ★ 分组渲染下拉内容
   var dd=document.getElementById('wpSubDropdown');
@@ -1317,17 +1333,7 @@ function renderWPSubSelect(){
         ddHtml+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSubOption(\''+esc(nonDirect[i])+'\',\''+esc(nonDirect[i])+'\',\'indirect\')"><span style="margin-right:8px;color:#3b82f6">●</span>'+esc(nonDirect[i])+'</div>';
       }
     }
-    // ★ V0.6.1j: 分隔线 + 其他同事（授权我阅览其周计划的同事）
-    if(sharedNames.length>0){
-      if(directOpts.length>0||nonDirect.length>0){
-        ddHtml+='<div style="border-top:1px solid #e5e7eb;margin:6px 0"></div>';
-      }
-      ddHtml+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">其他同事</div>';
-      for(var i=0;i<sharedNames.length;i++){
-        var isActive=(sharedNames[i]===_wpViewingShared)?' active':'';
-        ddHtml+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSubOption(\''+esc(sharedNames[i])+'\',\''+esc(sharedNames[i])+'\',\'shared\')"><span style="margin-right:8px;color:#f59e0b">●</span>'+esc(sharedNames[i])+'</div>';
-      }
-    }
+    // 共享同事组已移至独立"查看共享周计划"下拉
     ddHtml+='<div style="height:12px"></div>';
     dd.innerHTML=ddHtml;
   }
@@ -1336,6 +1342,8 @@ function renderWPSubSelect(){
   var myBtn=document.getElementById('wpBtnMyPlan');
   var viewingOtherPlan=_wpViewingSubordinate||_wpViewingDeptMember||_wpViewingShared||_wpViewingMergedUrgent;
   if(myBtn)myBtn.style.display=viewingOtherPlan?'inline-flex':'none';
+  // ★ 同步渲染"查看共享周计划"独立下拉（可见性+触发器+分组内容）
+  try{renderWPSharedView();}catch(e){console.warn('renderWPSharedView failed:',e);}
 }
 
 function switchToMyWP(){
@@ -1350,8 +1358,8 @@ function switchToMyWP(){
   _wpCurrent.mergedTasks=null;
   var triggerText=document.getElementById('wpSubTriggerText');
   if(triggerText){triggerText.textContent='审阅下属周计划';triggerText.style.color='';}
-  var sharedTriggerText=document.getElementById('wpSharedTriggerText');
-  if(sharedTriggerText)sharedTriggerText.textContent='📖 查看授权我阅览其周计划的同事';
+  var sharedViewTriggerText=document.getElementById('wpSharedViewTriggerText');
+  if(sharedViewTriggerText)sharedViewTriggerText.textContent='查看共享周计划';
   // ★ V0.6.1dg: 清理合并视图的残留 DOM
   var content=document.getElementById('wpContent');
   if(content){
@@ -1363,7 +1371,7 @@ function switchToMyWP(){
   loadWPData();
   renderWPUserInfo();
   renderWPSubSelect();
-  renderWPSharedSelect();
+  renderWPSharedView();
   showWPEmpty();
   
   // ★ V0.5.50: 同步计算当前周并选中，避免双重渲染导致的跳动
@@ -1514,6 +1522,97 @@ function selectWPSubOption(val,name,rel){
     onWPSubordinateChange(val);
   }
 }
+
+// ★ 查看共享周计划：独立下拉 — 直属上级★置顶 / 其他同事●，点击查看复用 _wpViewingShared 只读视图
+function renderWPSharedView(){
+  var custom=document.getElementById('wpSharedViewCustom');
+  if(!custom)return;
+  var shared=getSharedToMeList();
+  var myName=(currentUser&&currentUser.name)||'';
+  var superiors=getDirectSuperiors();
+  var superiorNames=[],otherNames=[];
+  for(var i=0;i<shared.length;i++){
+    var nm=shared[i].name;
+    if(!nm||nm===myName||_isResignedByName(nm))continue;
+    if(superiors.indexOf(nm)>=0)superiorNames.push(nm);
+    else otherNames.push(nm);
+  }
+  var total=superiorNames.length+otherNames.length;
+  custom.style.display=total>0?'':'none';
+  // 触发器文字：查看共享时显示当前人名，否则显示默认
+  var triggerText=document.getElementById('wpSharedViewTriggerText');
+  if(triggerText)triggerText.textContent=_wpViewingShared?_wpViewingShared:'查看共享周计划';
+  // 下拉内容：直属上级组置顶 + 其他同事组
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(!dd)return;
+  if(total===0){dd.innerHTML='';return;}
+  var html='';
+  if(superiorNames.length>0){
+    html+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">直属上级</div>';
+    for(var i=0;i<superiorNames.length;i++){
+      var nm=superiorNames[i];
+      var isActive=(nm===_wpViewingShared)?' active':'';
+      html+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSharedView(\''+esc(nm)+'\')"><span style="margin-right:8px;color:#1B2A4A">★</span>'+esc(nm)+'</div>';
+    }
+  }
+  if(otherNames.length>0){
+    if(superiorNames.length>0)html+='<div style="border-top:1px solid #e5e7eb;margin:6px 0"></div>';
+    html+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">其他同事</div>';
+    for(var i=0;i<otherNames.length;i++){
+      var nm=otherNames[i];
+      var isActive=(nm===_wpViewingShared)?' active':'';
+      html+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSharedView(\''+esc(nm)+'\')"><span style="margin-right:8px;color:#f59e0b">●</span>'+esc(nm)+'</div>';
+    }
+  }
+  html+='<div style="height:12px"></div>';
+  dd.innerHTML=html;
+}
+function toggleWPSharedViewDropdown(){
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(!dd)return;
+  var isOpen=dd.style.display==='block';
+  if(isOpen){dd.style.display='none';_returnDropdownToParent(dd);return;}
+  var trigger=document.getElementById('wpSharedViewTrigger');
+  if(trigger){_positionDropdown(dd,trigger);}
+  dd.style.display='block';
+  _setupDropdownScrollHint(dd);
+  setTimeout(function(){document.addEventListener('click',_wpCloseSharedViewDropdown);},50);
+}
+function _wpCloseSharedViewDropdown(e){
+  var trigger=document.getElementById('wpSharedViewTrigger');
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(!dd)return;
+  if(trigger&&trigger.contains(e.target))return;
+  if(dd.contains(e.target))return;
+  dd.style.display='none';
+  _returnDropdownToParent(dd);
+  document.removeEventListener('click',_wpCloseSharedViewDropdown);
+}
+function selectWPSharedView(name){
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(dd){dd.style.display='none';_returnDropdownToParent(dd);}
+  document.removeEventListener('click',_wpCloseSharedViewDropdown);
+  _wpViewingSubordinate=null;
+  _wpViewingDeptMember=null;
+  _wpViewingShared=name;
+  _wpRevisionMode=false;
+  _wpCurrent={year:null,month:null,week:null,plan:null};
+  loadWPData();
+  renderWPUserInfo();
+  renderWPSubSelect();
+  showWPEmpty();
+  onWPMonthChange();
+  var yEl=document.getElementById('wpYear');
+  var mEl=document.getElementById('wpMonth');
+  var autoY=yEl?parseInt(yEl.value):new Date().getFullYear();
+  var autoM=mEl?parseInt(mEl.value):(new Date().getMonth()+1);
+  var sCurrISO=getCurrentISOWeek();
+  var sMapped=isoWeekToMonthWeek(sCurrISO.week);
+  if(sCurrISO.year!==autoY) sMapped={month:1,week:1};
+  setTimeout(function(){ try{selectWP(autoY,sMapped.month,sMapped.week);}catch(e){console.warn('auto-selectWP after shared view failed:',e);} }, 100);
+}
+window.selectWPSharedView=selectWPSharedView;
+window.toggleWPSharedViewDropdown=toggleWPSharedViewDropdown;
 
 // ★ V0.6.1df: 下属重急事项合并视图
 async function _renderMergedUrgentView(){
@@ -5977,7 +6076,7 @@ function wpVisGrant(name){
   document.getElementById('wpVisSearch').value='';
   wpVisSearchMember();
   // 重新渲染顶栏下拉
-  renderWPSharedSelect();
+  renderWPSharedView();
   showToast('已授权 '+name+' 查看您的周计划');
 }
 
@@ -5987,7 +6086,7 @@ function wpVisRevoke(name){
   if(idx>=0)_wpVisibility.sharedTo.splice(idx,1);
   saveWPVisibility();
   renderWPVisGrantList();
-  renderWPSharedSelect();
+  renderWPSharedView();
   showToast('已取消 '+name+' 的查看权限');
 }
 
@@ -6026,7 +6125,7 @@ function selectWPSharedOption(name){
   if(triggerText)triggerText.textContent='📖 '+name;
   loadWPData();
   renderWPSubSelect();
-  renderWPSharedSelect();
+  renderWPSharedView();
   renderWPUserInfo();
   // 切换到当前年月
   var nowD=new Date();
