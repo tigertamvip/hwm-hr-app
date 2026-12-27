@@ -8920,6 +8920,24 @@ window.toggleSoonNav=toggleSoonNav;
 @media(max-width:700px){.demographics-bar{grid-template-columns:1fr!important;margin:10px 8px 0!important}.hr-kpi-header{align-items:flex-start;flex-direction:column;gap:4px}.hr-kpi-header-note{white-space:normal}.hr-header-group{padding:3px 4px}.hr-btn{height:32px;padding:0 10px}}
 @media(max-width:480px){.hr-kpi-grid{gap:8px}.hr-kpi-card{padding:12px}.hr-kpi-value{font-size:22px}}
 </style>
+<style>
+/* 手机端宽表格：惯性横滑 + 窄屏解除过宽冻结列 */
+@media(max-width:768px){
+  .wp-page-scroll{max-width:100vw;padding:12px}
+  .wp-table-x-scroll{display:block;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-gutter:auto}
+  .wp-table-wrap{width:1320px;min-width:1320px}
+  .wp-main-table{min-width:1320px}
+  .wp-table th:nth-child(-n+6),.wp-table td:nth-child(-n+6){position:static!important}
+  .wp-table.merged-urgent thead th:nth-child(-n+6),.wp-table.merged-urgent tbody td:nth-child(-n+6){position:static!important}
+  #wpToolbar .wp-toolbar-group{width:100%;max-width:100%;flex-wrap:wrap;box-sizing:border-box;justify-content:flex-start}
+  #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:calc(50% - 3px)!important;min-width:0!important;flex:1 1 calc(50% - 3px)!important}
+  .hr-detail-section>.detail-form-grid{grid-template-columns:1fr!important}
+  .sys-main-content{max-width:100%;padding:10px;overflow-x:hidden}
+  .sys-table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;max-height:calc(100vh - 170px)}
+  .sys-user-table .sys-col-center,.sys-user-table .sys-col-dept,.sys-user-table .sys-col-name,.sys-user-table .sys-col-position,.sys-user-table .sys-col-uid,.sys-user-table .sys-col-action,.sys-user-table .sys-col-sub,.sys-user-table .sys-col-email{position:static!important;box-shadow:none}
+  .sys-toolbar{flex-wrap:wrap}
+}
+</style>
 <script>
 (function(){
   var overlaySelector='._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal';
