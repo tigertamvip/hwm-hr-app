@@ -2238,6 +2238,35 @@ body{
 .wp-total-row td{background:#f6f8fc;font-weight:600;padding:14px 6px;font-size:12px;border-top:2px solid #C5C9CE}
 .wp-total-row td.wp-total-num{color:#6b7280;font-size:13px;font-variant-numeric:tabular-nums}
 
+/* ===== 公司与部门年度三件大事：默认折叠、双栏对齐 ===== */
+.ap-panel{margin-top:12px;border:1px solid #E5EAF0;border-radius:6px;background:#FBFCFE;overflow:hidden}
+.ap-toggle{display:flex;align-items:center;width:100%;min-height:42px;padding:10px 14px;border:0;background:transparent;color:#2A476A;text-align:left;cursor:pointer;font:inherit;gap:8px}
+.ap-title{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.ap-title svg{color:#5B84A5}
+.ap-subtitle{color:#94A1AF;font-size:11px;font-weight:400}
+.ap-toggle-icon{margin-left:auto;color:#7B8FA2;font-size:11px;font-weight:400;white-space:nowrap}
+.ap-update-dot{width:7px;height:7px;border-radius:50%;background:#7A9CB5;flex:0 0 7px}
+.ap-body{padding:0 12px 12px}
+.ap-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ap-card{min-width:0;padding:12px 14px;border:1px solid #E7EEF4;border-radius:6px;background:#FFF}
+.ap-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ap-card-head h3{margin:0;color:#36546D;font-size:12px;font-weight:600;line-height:1.5}
+.ap-card-head>span{flex:0 0 auto;padding:1px 6px;border-radius:4px;background:#F0F5F8;color:#718696;font-size:10px;font-weight:400}
+.ap-source{margin-top:3px;color:#98A6B2;font-size:10px;line-height:1.5}
+.ap-read-item{display:flex;align-items:flex-start;gap:8px;margin-top:10px;color:#40566B;font-size:12px;line-height:1.65}
+.ap-read-item>span{flex:0 0 18px;color:#8296A6;font-variant-numeric:tabular-nums}
+.ap-read-item>div{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ap-edit-item{display:flex;align-items:flex-start;gap:8px;margin-top:8px}
+.ap-edit-item>span{padding-top:7px;color:#8296A6;font-size:12px}
+.ap-edit-item textarea{flex:1;min-width:0;min-height:48px;padding:7px 9px;border:1px solid #DFE8EE;border-radius:4px;background:#F8FAFC;color:#40566B;font-family:inherit;font-size:12px;line-height:1.55;resize:vertical;box-sizing:border-box}
+.ap-edit-item textarea:focus{outline:0;border-color:#9EB9CC;background:#FFF;box-shadow:0 0 0 2px rgba(80,120,150,.08)}
+.ap-save-line{display:flex;justify-content:flex-end;margin-top:6px;color:#8A9BA8;font-size:10px}
+.ap-empty{padding:18px 4px 12px;color:#9AA8B5;font-size:11px;text-align:center}
+.ap-state{display:flex;align-items:center;justify-content:center;min-height:64px;color:#8A9BA8;font-size:12px}
+.ap-state--error{justify-content:space-between;color:#8B6268}
+.ap-state--error button{padding:4px 10px;border:1px solid #DECFD1;border-radius:4px;background:#FFF;color:#8B565E;font-size:11px;cursor:pointer}
+@media(max-width:700px){.ap-grid{grid-template-columns:1fr}.ap-subtitle{display:none}.ap-card{padding:11px 12px}}
+
 /* ===== 协同任务面板：紧凑空态、明确加载状态、圆点状态 ===== */
 .wp-collab-panel{margin-top:16px;border:1px solid #E5EAF0;border-radius:6px;background:#FFF;overflow:hidden}
 .wp-collab-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:9px 14px;background:#FAFCFE;border-bottom:1px solid #EDF1F7;box-sizing:border-box}
@@ -8745,6 +8774,7 @@ if('serviceWorker' in navigator){
 <script>
 </script>
 <script src="js/modules/mbo.js?v=71hs"></script>
+<script src="js/modules/annual-priorities.js?v=1"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>

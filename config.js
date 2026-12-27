@@ -47,6 +47,12 @@ window.APP_CONFIG = {
     ideas:     false,  // 合理化建议（开发中）
     rdpm:      false,  // 研发PM（开发中）
   },
+
+  // ===== 年度三件大事负责人（可选显式指定；留空时仅在候选唯一时安全后备）=====
+  priorityOwners: {
+    generalManagerUid: '',
+    departmentHeads: {},
+  },
 };
 
 // ===== Supabase 数据库配置 =====
@@ -95,6 +101,8 @@ var SUPABASE_TABLE = 'hwm_employees';
 var SUPABASE_WP_TABLE = 'hwm_workplans';
 // 协同请求独立存储，避免周计划整份 JSON 回写导致已撤回任务复活。
 var SUPABASE_COLLAB_TABLE = 'hwm_collab_requests';
+// 公司与部门年度三件大事：每个范围每年一条权威记录
+var SUPABASE_ANNUAL_PRIORITIES_TABLE = 'hwm_annual_priorities';
 // 研发项目管理（Stage-Gate）：仅 type='研发' 的项目使用
 var SUPABASE_RD_STAGES_TABLE = 'rd_stages';
 var SUPABASE_RD_DELIVERABLES_TABLE = 'rd_deliverables';

@@ -3686,6 +3686,7 @@ function renderWPTable(plan){
 
   // 填写参考默认收纳，避免规则与统计信息抢占任务首屏。
   html+=_renderTimeManagementPanel(plan);
+  if(typeof _renderAnnualPriorityPanel==='function')html+=_renderAnnualPriorityPanel(plan);
 
   // 合计行仅显示积分合计，沿用原任务积分净额。
   var _taskTotal=0;
