@@ -95,6 +95,13 @@ body{
   box-shadow:0 2px 4px rgba(46,106,156,.25)!important;
   min-height:70px!important;
 }
+/* 全部业务模块页眉：仅背景层70%不透明，标题与按钮保持100%清晰。 */
+.header,.pm-header{background-image:none!important;background-color:#E8F0F5!important;isolation:isolate;box-shadow:0 1px 3px rgba(10,30,60,.10)!important}
+.header::before,.pm-header::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(2,49,77,.55),rgba(4,92,148,.45)),url('bg-guide.jpg?v=71gv') center 25%/cover no-repeat;opacity:.70}
+.header>*,.pm-header>*{position:relative;z-index:1}
+.kpi-topbar{background-image:none!important;background-color:#E8F0F5!important;isolation:isolate;box-shadow:0 1px 3px rgba(10,30,60,.10)!important}
+.kpi-topbar::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:#2E6A9C;opacity:.70}
+.kpi-topbar>*{position:relative;z-index:1}
 .pm-header .header-sub{color:rgba(255,255,255,.7)!important}
 .pm-header h1{color:#fff!important}
 .pm-header div[style*="rgba(15,44,74"]{color:rgba(255,255,255,.7)!important}
