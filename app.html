@@ -703,8 +703,8 @@ body{
 .modal-header-btn--delete:active{transform:translateY(0);box-shadow:0 2px 4px rgba(245,119,112,.2)}
 .modal-close{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--card);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary)}
 .modal-body{padding:24px 40px 40px;overflow-y:auto;flex:1;background:#fff}
-#exportModal,#clearPwdModal{align-items:center}
-#exportModal .modal,#clearPwdModal .modal{max-width:420px;border-radius:4px;max-height:none;overflow:visible;padding:0 0 20px}
+#exportModal{align-items:center}
+#exportModal .modal{max-width:420px;border-radius:4px;max-height:none;overflow:visible;padding:0 0 20px}
 .pwd-input{
   width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:4px;
   font-size:16px;outline:none;text-align:center;letter-spacing:4px;
@@ -1074,7 +1074,7 @@ body{
   .modal-body{padding:0 16px}
   .modal-header{padding:12px 16px 8px}
   .modal-header h2{font-size:16px}
-  #exportModal .modal,#clearPwdModal .modal{max-width:92%;margin:0 auto}
+  #exportModal .modal{max-width:92%;margin:0 auto}
 
   /* 详情 */
   .detail-label{width:80px;font-size:12px;color:var(--text);text-align:right;padding-right:8px}
@@ -3195,11 +3195,11 @@ function togglePortalTips(){
       <div class="hr-header-group">
         <button type="button" class="hr-btn hr-btn--ghost" onclick="toggleEmpStats()" id="empStatsToggleBtn" data-page-node-id="GNqlDffzxJbETD5QGrwBwY"><span id="empStatsToggleIcon" class="hr-toggle-icon" data-page-node-id="CcvGRFI4EfICD6WfOAmTAK">▼</span><span id="empStatsToggleText" data-page-node-id="wpxtfQsNHOndSa0SYWbxzV">展开</span></button>
         <button class="hr-btn hr-btn--ghost" onclick="goHome()" data-page-node-id="AA3mqdQYAmqSEFIfzmHJ8b">返回首页</button>
-        <button class="hr-btn hr-btn--danger-ghost" id="btnClearAll" onclick="clearAllEmployeesConfirm()" data-page-node-id="KoPAeeqgpAv9EsVYr6W0Rw">清空数据</button>
-      </div>
+              </div>
     </div>
   </div>
 </div>
+</div><!-- /sticky-header：仅模块页眉吸顶，统计内容恢复自然文档流 -->
 <div class="emp-stats-panel collapsed" id="empStatsPanel" data-page-node-id="EElGfIgXH8PEyTttvZFmEe">
   <div class="stats-bar" id="statsBar" data-page-node-id="kHBkcFjIebSgJBILJl84Vf">
     <div class="stats-box" id="statsBox1" data-page-node-id="g0rEn8eN6pDSZwPVkQ29u5"><div style="padding:10px;text-align:center;color:var(--text-hint);font-size:12px" data-page-node-id="8XWnLq7b8pzKjyYNEFwcUe">加载中…</div></div>
@@ -3293,7 +3293,6 @@ function togglePortalTips(){
 </div>
 <div class="active-filters" id="activeFilters" data-page-node-id="D3d8ToFQ8M9q9cwYgL3Xo8"></div>
 </div>
-</div><!-- /sticky-header -->
 <div class="scrollable-content" data-page-node-id="hOVKcil8iJexSMWjGfEe7b"><div class="list-section" id="listSection" data-page-node-id="AFhflPXbOt1GUtEavasADN"><div class="emp-empty" data-page-node-id="m3j8UVvd3nc4t4TEYYn3l7"><div class="emp-empty-icon" data-page-node-id="0FHGDvwEZZOnGm8UMk5YNN">⏳</div><h3 data-page-node-id="hFWhVAqIR7LqIg1DAkZzmV">正在加载档案数据...</h3></div></div></div><!-- /scrollable-content -->
 
 <div class="filter-panel-overlay" id="filterPanelOverlay" onclick="if(event.target===this)closeFilterPanel()" data-page-node-id="p25uPdsTueQZSrjySJkk8f">
@@ -3685,27 +3684,7 @@ function togglePortalTips(){
   </div>
 </div>
 
-<div id="clearPwdModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeClearPwd()" data-page-node-id="85WfX5E7mXkl43lsSR36Pk">
-  <div class="modal" data-page-node-id="uDamq67nUQv2sgME77LxQX">
-    <div class="modal-handle" data-page-node-id="ov4YSDayPJpvqoiUwQX1i9"></div>
-    <div class="modal-header" data-page-node-id="c7yFzOAohrkK64BYrD5gor">
-      <h2 data-page-node-id="YAg9ussMHBFCOvyrdfnUCj">⚠️ 清空全部数据</h2>
-      <button class="modal-close" onclick="closeClearPwd()" data-page-node-id="ACEprEWP4KhgGQw3TrQ4AQ">✕</button>
-    </div>
-    <div class="modal-body" style="padding:24px 20px;display:flex;flex-direction:column;gap:16px" data-page-node-id="YlqnkXWxfsN2LZ4TvzIV29">
-      <p style="color:var(--danger);font-size:14px;text-align:center" data-page-node-id="rn5lCxYwYqmEDIFiMFQgd3">此操作将删除全部 <strong id="clearCount" data-page-node-id="cA0CyH5gUG5opyGU3xBvoJ"></strong> 条员工记录，不可恢复！</p>
-      <p style="font-size:13px;color:var(--text-secondary);text-align:center" data-page-node-id="7xcYyVcT5SsFYv3sBOJVqO">请输入系统管理员密码确认</p>
-      <input type="password" id="clearPwdInput" class="pwd-input" placeholder="管理员密码" maxlength="20" onkeydown="if(event.key==='Enter')doClearWithPwd()" data-page-node-id="bS5aavOg4OM3giKj3nMtE1">
-      <div class="pwd-error" id="clearPwdError" data-page-node-id="zAGjlKTWSDgZNSD2buT55L"></div>
-      <div class="pwd-actions" data-page-node-id="Dfuemt05Jc6qLm2sLQNEnF">
-        <button class="pwd-btn-cancel" onclick="closeClearPwd()" data-page-node-id="rxpDiGiWWkpxhaFLBgdc1A">取消</button>
-        <button class="pwd-btn-confirm" onclick="doClearWithPwd()" data-page-node-id="BCX0oOQrBQolcMZ8iKgQDo">确认清空</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ===== 系统维护模块 ===== -->
+        <!-- ===== 系统维护模块 ===== -->
 <div id="sysMaintenanceView" style="display:none" data-page-node-id="50lGfyc4Wn4LGEh0JTOg92">
 <div class="page-container" data-page-node-id="m8tR9LC80eCHPFH4E5WeCn">
   <div class="sticky-header" data-page-node-id="tvgO9yH4rqQwL8ZRzDPsYP">
@@ -7827,7 +7806,7 @@ function showDetail(empId){
   var companyWY=calcWorkYears(e.entryDate);
   document.getElementById('modalHeaderContent').innerHTML=
     avatarHtml+
-    '<div><div style="font-size:19px;font-weight:600;color:var(--text)">'+esc(e.name)+'<span style="display:inline-block;font-size:10px;margin-left:8px;padding:1px 8px;border-radius:4px;font-weight:500;vertical-align:middle;'+(e.status==='已离职'?'background:#FCE8E6;color:#d93025':'background:#E6F4EA;color:#188038')+'">'+esc(e.status||'已转正')+'</span></div><div style="font-size:13px;color:var(--text-secondary)">'+esc(e.position||'')+(e.dept?' · '+esc(e.dept):'')+'</div><div style="font-size:12px;color:var(--text-hint);margin-top:2px">公司工龄：'+(companyWY||'—')+'</div></div>';
+    '<div class="hr-detail-identity"><div class="hr-detail-name">'+esc(e.name)+'<span class="hr-detail-status'+(e.status==='已离职'?' is-resigned':'')+'">'+esc(e.status||'已转正')+'</span></div><div class="hr-detail-role">'+esc(e.position||'')+(e.dept?' · '+esc(e.dept):'')+'</div><div class="hr-detail-meta">公司工龄：'+(companyWY||'—')+'</div></div>';
   const fields=[
     {label:'工号',value:e.empId},
     {label:'姓名',value:e.name},
@@ -7859,15 +7838,14 @@ function showDetail(empId){
   var currentGridFields=[];
   function _flushHRSection(){
     if(currentGridFields.length===0)return;
-    hrRows+='<div class="detail-form-group">';
-    hrRows+='<div class="detail-form-group-title">'+esc(currentSection)+' <span style="font-size:10px;color:#9CA3AF;font-weight:400">· '+currentGridFields.length+'</span></div>';
+    hrRows+='<details class="hr-detail-section"><summary>'+esc(currentSection)+'</summary>';
     hrRows+='<div class="detail-form-grid">';
     for(var fi=0;fi<currentGridFields.length;fi++){
       var f=currentGridFields[fi];
       var fv=(e[f.key]||'');
       hrRows+=_renderField(f.key,f.label,f.type,f.opts,fv,!f.editable);
     }
-    hrRows+='</div></div>';
+    hrRows+='</div></details>';
     currentGridFields=[];
   }
   for(var i=0;i<HR_FIELD_CONFIG.length;i++){
@@ -7998,8 +7976,7 @@ function showDetail(empId){
       }
       if(!grpHasAny)continue;
     }
-    basicRows+='<div class="detail-form-group">';
-    basicRows+='<div class="detail-form-group-title">'+esc(grp.title)+' <span style="font-size:10px;color:#9CA3AF;font-weight:400">· '+grp.fields.length+'</span></div>';
+    basicRows+='<details class="hr-detail-section"'+(gi===0?' open':'')+'><summary>'+esc(grp.title)+'</summary>';
     basicRows+='<div class="detail-form-grid">';
     for(var fi=0;fi<grp.fields.length;fi++){
       var f=grp.fields[fi];
@@ -8007,7 +7984,7 @@ function showDetail(empId){
       // 工号是IndexedDB/Supabase主键及跨模块关联键：已有员工只读，避免误改产生重复档案。
       basicRows+=_renderField(f.k,f.l,f.t,f.o,fv,!editable||(f.k==='empId'&&!e.isNew));
     }
-    basicRows+='</div></div>';
+    basicRows+='</div></details>';
   }
   // admin/data_admin 的删除/恢复按钮
   var deleteBtn='';
@@ -8333,65 +8310,6 @@ function _showAlert(message,title,autoCloseMs){
       if(okBtn){okBtn.addEventListener('click',cleanup);okBtn.focus();}
     }
   });
-}
-
-function resetDatabase(){
-  // 不再使用硬编码密码弹窗，统一走管理员校验与危险操作确认。
-  clearAllEmployeesConfirm();
-}
-
-function closeClearPwd(){
-  document.getElementById('clearPwdModal').style.display='none';
-}
-
-function doClearWithPwd(){
-  // 兼容旧入口：不再校验硬编码密码，统一进入管理员校验与二次确认。
-  closeClearPwd();
-  clearAllEmployeesConfirm();
-}
-
-function _canClearAllEmployees(){return !!(currentUser&&currentUser.role==='admin');}
-
-// ★ V0.6.1.hs: 一键清空（统一设计警告弹窗）
-function clearAllEmployeesConfirm(){
-  if(!_canClearAllEmployees()){_showAlert('仅管理员可执行员工数据清空操作。');return;}
-  _showConfirm(
-    '⚠️ 确定要删除所有员工信息吗？\n\n此操作将清空本地浏览器与云端所有员工数据，且不可撤销。\n\n删除后，你可以：\n• 手动重新输入员工\n• 通过花名册 Excel 重新导入\n\n请确认是否继续？',
-    '⚠️ 危险操作确认'
-  ).then(function(ok){
-    if(ok)clearAllEmployeesExecute();
-  });
-}
-
-async function clearAllEmployeesExecute(){
-  if(!_canClearAllEmployees()){_showAlert('仅管理员可执行员工数据清空操作。');return;}
-  try{
-    showToast('正在清空所有员工数据…');
-    // 清空 Supabase
-    if(supabase){
-      var delResult=await supabase.from(SUPABASE_TABLE).delete().neq('empid','___NONE___');
-      if(delResult.error){
-        throw new Error(delResult.error.message||'云端清空失败，已中止本地清空');
-      }
-    }
-    // 清空 IndexedDB
-    allEmployees=[];
-    await saveAllToDB([]);
-    // 清空筛选元数据
-    filterMeta={};
-    activeFilters={};
-    pendingFilters={};
-    // 刷新 UI
-    buildFilterMeta();
-    doSearch();
-    updateStats();
-    document.getElementById('activeFilters').innerHTML='';
-    document.getElementById('filterBadge').classList.remove('show');
-    _showAlert('✅ 已成功清空所有员工信息。\n\n你可以手动重新输入，或通过花名册 Excel 重新导入。','清空完成');
-  }catch(e){
-    _showAlert('清空失败：'+e.message,'❌ 清空错误');
-    console.error('[清空] 失败：',e);
-  }
 }
 
 window.addEventListener('DOMContentLoaded',initApp);
@@ -8729,7 +8647,7 @@ window.toggleSoonNav=toggleSoonNav;
 .modal-overlay>.modal{max-width:min(92vw,560px)!important}
 #modalOverlay .modal,#sysSubPanel .modal{max-width:min(92vw,760px)!important}
 #sysUserModal .modal,#newsViewModal .modal{max-width:min(92vw,720px)!important}
-#exportModal .modal,#clearPwdModal .modal,._confirm-card{max-width:min(92vw,420px)!important;padding:0!important}
+#exportModal .modal,._confirm-card{max-width:min(92vw,420px)!important;padding:0!important}
 .ds-rating-modal-card{max-width:min(92vw,720px)!important}
 .import-panel{max-width:min(92vw,640px)!important}
 #pm-form-modal>div{max-width:min(92vw,576px)!important}
@@ -8777,6 +8695,34 @@ window.toggleSoonNav=toggleSoonNav;
 <style>
 /* 员工档案：弹窗吸顶页眉、统一按钮与高级简洁统计卡 */
 .emp-stats-panel{max-height:1200px}
+#modalOverlay .modal{max-width:860px}
+#modalOverlay .modal-body{padding:6px 24px 18px!important;background:#FFF!important}
+.hr-detail-identity{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hr-detail-name{display:flex;align-items:center;gap:10px;color:#17324D;font-size:19px;font-weight:600;line-height:1.35}
+.hr-detail-status{display:inline-flex;align-items:center;padding:2px 8px;border-radius:2px;background:#E6F4EA;color:#188038;font-size:10px;font-weight:500;white-space:nowrap}
+.hr-detail-status.is-resigned{background:#FCE8E6;color:#A6535B}
+.hr-detail-role{color:#526577;font-size:13px;line-height:1.45}
+.hr-detail-meta{color:#8A98A6;font-size:11px;line-height:1.4}
+.hr-detail-section{display:block;border:0;border-bottom:1px solid #EDF2F6;background:transparent}
+.hr-detail-section>summary{position:relative;display:flex;align-items:center;justify-content:space-between;padding:14px 2px;color:#2C465C;font-size:13px;font-weight:600;line-height:1.4;list-style:none;cursor:pointer;user-select:none}
+.hr-detail-section>summary::-webkit-details-marker{display:none}
+.hr-detail-section>summary::after{content:'+';color:#8AA0B0;font-size:17px;font-weight:400;line-height:1}
+.hr-detail-section[open]>summary::after{content:'−'}
+.hr-detail-section>.detail-form-grid{gap:14px 24px;padding:0 0 16px}
+.hr-detail-section .detail-form-label{color:#7B8B9B;font-size:11px}
+.hr-detail-section .detail-form-input-wrap input,.hr-detail-section .detail-form-input-wrap select{background:#FAFCFD;border-color:#E3EAF0}
+#modalOverlay .hwm-dialog-footer{position:sticky;bottom:0;z-index:6;align-items:center;padding:12px 24px!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-top:1px solid #E5ECF2!important}
+#modalOverlay .hwm-dialog-footer .modal-header-btn{min-width:0;box-shadow:none}
+#modalOverlay .hwm-dialog-footer .modal-header-btn--cancel{order:1!important;flex:0 0 auto!important;background:transparent!important;color:#7B8B9B!important;border:0!important}
+#modalOverlay .hwm-dialog-footer .modal-header-btn--delete{order:2!important;flex:0 0 auto!important;background:transparent!important;color:#A6535B!important;border:1px solid #E4C3C6!important}
+#modalOverlay .hwm-dialog-footer .modal-header-btn--save{order:3!important;flex:1 1 50%!important;background:#2F648F!important;color:#FFF!important}
+@media(max-width:640px){
+  #modalOverlay .modal-body{padding:4px 16px 14px!important}
+  #modalOverlay .hwm-dialog-footer{padding:10px 16px!important}
+  #modalOverlay .hwm-dialog-footer .modal-header-btn--save{order:1!important;flex:1 0 100%!important}
+  #modalOverlay .hwm-dialog-footer .modal-header-btn--delete{order:2!important}
+  #modalOverlay .hwm-dialog-footer .modal-header-btn--cancel{order:3!important}
+}
 #modalOverlay .modal-header{position:sticky;top:0;z-index:6;flex-shrink:0;background:rgba(255,255,255,.92)!important;backdrop-filter:blur(14px) saturate(1.1)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1)!important;border-bottom:1px solid rgba(229,236,242,.9)!important}
 #modalHeaderContent{min-width:0}
 #modalHeaderContent>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
