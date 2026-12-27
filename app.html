@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hz" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.1ia" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2026-12-26-23-56 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -2838,7 +2838,7 @@ body{
 
 @media(max-width:768px){
   .wp-layout{flex-direction:column}
-  /* V0.7.1hz：手机侧栏完整参与文档流，禁止160px高度截断后覆盖工具栏与主内容。 */
+  /* V0.7.1ia：手机侧栏完整参与文档流，禁止160px高度截断后覆盖工具栏与主内容。 */
   .wp-sidebar{width:100%;min-width:0;height:auto;max-height:none;flex-shrink:0}
   .wp-scroll-area,.wp-page-scroll{padding:12px}
   .wp-toolbar{gap:4px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:8px}
@@ -4056,7 +4056,7 @@ function togglePortalTips(){
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="lib/supabase.min.js"></script>
-<script src="config.js?v=71hz"></script>
+<script src="config.js?v=71ia"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="stheiti-font.js?v=2" defer onerror="console.warn('stheiti-font load failed')"></script>
@@ -8371,7 +8371,21 @@ async function saveHREdits(empId){
   buildFilterMeta();
   doSearch();
   closeModal();
-  showToast(wasNew?'已新增：'+emp.name:'已保存 ✓');
+  // V0.7.1ia：档案本地保存成功后，同步既有系统用户；不自动创建账号，不阻断档案保存。
+  var orgSyncStatus='';
+  var orgChanged=String(_beforeEdit.center||'')!==String(emp.center||'')||
+    String(_beforeEdit.dept||'')!==String(emp.dept||'')||
+    String(_beforeEdit.position||'')!==String(emp.position||'');
+  if(orgChanged&&!isResigned(emp)&&typeof syncUserOrgFromEmployee==='function'){
+    try{
+      var orgSyncResult=syncUserOrgFromEmployee(emp);
+      orgSyncStatus=orgSyncResult&&orgSyncResult.status||'';
+    }catch(syncError){
+      orgSyncStatus='error';
+      console.warn('[HR→系统维护] 组织信息自动同步失败:',syncError);
+    }
+  }
+  showToast(wasNew?'已新增：'+emp.name:(orgSyncStatus==='updated'?'已保存并同步系统维护 ✓':(orgSyncStatus==='error'?'档案已保存，系统维护同步失败':'已保存 ✓')));
   syncToSupabase(emp);
   __hasUnsavedEdits=false;
   // ★ V0.7.1en: 状态改为"已离职"（或填写了离职日期）→ 级联清除系统维护账号+所有人下属列表中的引用（通用机制，对以后所有离职员工生效）
@@ -8840,12 +8854,12 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hz"></script>
+<script src="js/modules/mbo.js?v=71ia"></script>
 <script src="js/modules/annual-priorities.js?v=1"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
-<script src="js/modules/system.js?v=71hz"></script>
+<script src="js/modules/system.js?v=71ia"></script>
 <script src="js/modules/dashboard.js?v=71fo"></script>
 <script>
 // PWA Service Worker Registration — V0.1.52 永久根治缓存
@@ -9228,7 +9242,7 @@ window.toggleSoonNav=toggleSoonNav;
 <style>
 /* dev-expert · anti-slop: P5 H5 E5 S5 R5 V5 */
 :root{
-  /* V0.7.1hz：两层灰色底色的不透明度均降低20%，提升通透感。 */
+  /* V0.7.1ia：两层灰色底色的不透明度均降低20%，提升通透感。 */
   --module-header-surface:rgba(247,250,252,.35);
   --module-header-gradient:linear-gradient(rgba(252,253,254,.70),rgba(241,245,248,.64));
   --module-header-border:rgba(148,163,184,.22);
@@ -9278,7 +9292,7 @@ window.toggleSoonNav=toggleSoonNav;
   border-color:var(--module-header-button-border-hover)!important;
   box-shadow:0 3px 8px var(--module-header-shadow)!important;
 }
-/* V0.7.1hz：周计划页眉使用50%透明浅蓝毛玻璃；保存按钮与其他页眉保持一致。 */
+/* V0.7.1ia：周计划页眉使用50%透明浅蓝毛玻璃；保存按钮与其他页眉保持一致。 */
 #wpHeader{background-color:rgba(218,235,247,.50)!important}
 #wpHeader::before{
   background:linear-gradient(rgba(218,235,247,.50),rgba(218,235,247,.50)),url('bg-guide.jpg?v=71gv') center 25%/cover no-repeat!important;
