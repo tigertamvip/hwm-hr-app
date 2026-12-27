@@ -7810,7 +7810,7 @@ function _hrTop5Parse(value){
   var valid={};HR_TOP5_OPTIONS.forEach(function(g){g.items.forEach(function(name){valid[name]=true;});});
   return String(value||'').split(/[、,，;；\n]/).map(function(s){return s.trim();}).filter(function(s){return s&&valid[s];}).slice(0,5);
 }
-function _hrTop5ButtonText(value){var selected=_hrTop5Parse(value);return selected.length?('已选 '+selected.length+'/5 项'):'请选择技能优势（TOP5）';}
+function _hrTop5ButtonText(value){var selected=_hrTop5Parse(value);return selected.length?selected.join('、'):'请选择技能优势（TOP5）';}
 function openHRTop5Picker(){
   var input=document.getElementById('hrTop5Value');if(!input)return;
   var selected=_hrTop5Parse(input.value),html='<div class="_confirm-overlay hwm-dialog-overlay" id="hrTop5Dialog"><div class="_confirm-card hwm-dialog-card hr-top5-card" role="dialog" aria-modal="true"><div class="_confirm-title hwm-dialog-head" data-eyebrow="技能优势 · TOP5"><h2>选择技能优势（最多5项）</h2><button type="button" class="_confirm-close hwm-dialog-close" onclick="closeHRTop5Picker()" aria-label="关闭">×</button></div><div class="hr-top5-body">';
@@ -7976,7 +7976,7 @@ function showDetail(empId){
     var rkey=(key==='_age'?'':key);
     var displayVal=val||'';
     if(type==='top5'&&!readonly){
-      return '<div class="detail-form-field"><div class="detail-form-label">'+esc(label)+'</div><div class="detail-form-input-wrap"><input type="hidden" id="hrTop5Value" data-field="top5" value="'+esc(displayVal)+'"><button type="button" class="hr-top5-button" onclick="openHRTop5Picker()"><span id="hrTop5ButtonText">'+_hrTop5ButtonText(displayVal)+'</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></div></div>';
+      return '<div class="detail-form-field"><div class="detail-form-label">'+esc(label)+'<span class="hr-top5-label-note">依据Gallup优势识别器体系</span></div><div class="detail-form-input-wrap"><input type="hidden" id="hrTop5Value" data-field="top5" value="'+esc(displayVal)+'"><button type="button" class="hr-top5-button" onclick="openHRTop5Picker()" title="点击修改已选优势"><span id="hrTop5ButtonText">'+_hrTop5ButtonText(displayVal)+'</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></div></div>';
     }
     if(type==='auto'){
       return '<div class="detail-form-field"><div class="detail-form-label">'+esc(label)+'</div><div class="detail-form-input-wrap"><input id="modalAgeField" type="text" value="'+esc(displayVal)+'" placeholder="自动计算" readonly tabindex="-1" title="根据出生年月自动计算，无需填写"></div></div>';
@@ -8777,7 +8777,8 @@ window.toggleSoonNav=toggleSoonNav;
 .hr-detail-section>.detail-form-grid{gap:14px 24px;padding:0 0 16px}
 .hr-detail-section .detail-form-label{color:#7B8B9B;font-size:11px}
 .hr-detail-section .detail-form-input-wrap input,.hr-detail-section .detail-form-input-wrap select{background:#FAFCFD;border-color:#E3EAF0}
-.hr-top5-button{display:flex;align-items:center;justify-content:space-between;width:100%;height:36px;padding:0 12px;border:1px solid #E3EAF0;border-radius:4px;background:#FAFCFD;color:#526577;font-size:12px;cursor:pointer;text-align:left}
+.hr-top5-label-note{margin-left:6px;color:#98A6B2;font-size:10px;font-weight:400}
+.hr-top5-button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;height:auto;padding:7px 12px;border:1px solid #E3EAF0;border-radius:4px;background:#FAFCFD;color:#526577;font-size:12px;line-height:1.5;cursor:pointer;text-align:left}
 .hr-top5-button:hover{border-color:#8FB0C6;background:#FFF}
 .hr-top5-button svg{flex-shrink:0;color:#8AA0B0}
 .hr-top5-card{width:min(92vw,560px);background:#FFF!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
