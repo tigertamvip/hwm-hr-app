@@ -2803,7 +2803,7 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-toolbar-group--view{justify-content:flex-end}
 .wp-toolbar-group--workflow{justify-content:center}
 .wp-toolbar-group--tools{justify-content:flex-start}
-#wpToolbar.wp-toolbar--workflow button{height:36px!important;padding:0 13px!important;min-width:0;border-radius:4px;font-size:12px;font-weight:500;box-shadow:none;white-space:nowrap}
+#wpToolbar.wp-toolbar--workflow button{height:36px!important;padding:0 10px!important;min-width:0;border-radius:4px;font-size:12px;font-weight:500;box-shadow:none;white-space:nowrap}
 #wpToolbar.wp-toolbar--workflow button:hover{transform:none;box-shadow:none}
 #wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary{background:#2F648F;border-color:#2F648F;color:#FFF}
 #wpToolbar .wp-toolbar-group--workflow button.wp-btn-summary{background:#E8F1F7;border-color:#C4D6E4;color:#2C6089}
@@ -2853,14 +2853,14 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 #wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{background:#E1E6EA!important;color:#8A98A6!important;border-color:transparent!important;box-shadow:none!important;cursor:not-allowed}
 #wpToolbar.wp-toolbar--workflow button:disabled:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled:hover{transform:none;box-shadow:none;background:#E1E6EA!important;color:#8A98A6!important}
 
-/* 六列等宽等距网格：六个菜单同宽、同距，窄屏自动换行 */
-#wpToolbar.wp-toolbar--workflow{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px!important;align-items:center}
+/* 工具栏按钮一行等宽：列数随按钮数量自适应（grid-auto-flow:column），任意数量同宽同距排一行，窄屏自动换行 */
+#wpToolbar.wp-toolbar--workflow{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;grid-template-columns:none!important;gap:6px!important;align-items:center}
 #wpToolbar .wp-toolbar-group,#wpToolbar .wp-sub-select{display:contents!important}
 #wpToolbar .wp-workflow-connector,#wpToolbar .wp-toolbar-divider{display:none!important}
 #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:auto!important;min-width:0!important;flex:none!important;overflow:hidden;text-overflow:ellipsis}
 #wpToolbar .wp-custom-select .wp-custom-trigger{width:100%!important}
 @media(max-width:900px){
-  #wpToolbar.wp-toolbar--workflow{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #wpToolbar.wp-toolbar--workflow{grid-auto-flow:row!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #wpToolbar .wp-custom-select{order:3}
   #wpToolbar .wp-btn-visibility{order:4}
   #wpToolbar .wp-btn-primary{order:1}
