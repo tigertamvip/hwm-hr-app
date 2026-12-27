@@ -2157,6 +2157,10 @@ body{
 /* ★ V0.6.1cz: 所有列统一浅黄，无边框/阴影，无列间竖线 */
 .wp-table td:nth-child(n+7){background:#f6f8fc}
 .wp-table th:nth-child(n+7){background:#F3F6F8}
+/* 周计划列标题毛玻璃：原表头与吸顶复制表头同源，滚动内容仅留模糊轮廓。 */
+.wp-table thead th,.wp-sticky-table-header .wp-table th{background:rgba(243,246,248,.62)!important;backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);background-clip:padding-box}
+.wp-sticky-table-header{background:rgba(243,246,248,.18);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1)}
+.wp-sticky-table-header .wp-table-wrap,.wp-sticky-table-header .wp-table{background:transparent}
 .wp-table td.col-remaining{text-align:center;font-size:12px;min-width:80px}
 /* ★ V0.6.1cr: 合计行和标题行也冻结前3列 */
 .wp-table .wp-total-row td:nth-child(1){position:sticky;left:0;z-index:2;background:#f6f8fc}
