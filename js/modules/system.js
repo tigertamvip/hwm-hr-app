@@ -27,6 +27,30 @@ function getUserOrgRole(user){
   if(/经理|主管|总监|负责人/.test(position))return 'dept_manager';
   return 'staff';
 }
+function getRosterOrgRole(employee,existingUser){
+  var position=String(employee&&employee.position||'').trim();
+  if(/董事长/.test(position))return 'chairman';
+  if(/总经理/.test(position))return 'general_manager';
+  if(/中心级负责人|中心负责人/.test(position))return 'center_head';
+  if(existingUser&&(existingUser.org_role==='center_head'||existingUser.role==='center_head'))return 'center_head';
+  if(/专家顾问/.test(position))return 'advisor';
+  if(/外部合作伙伴/.test(position))return 'external_partner';
+  if(/模块主管/.test(position))return 'module_manager';
+  if(/经理|主管|总监|负责人/.test(position))return 'dept_manager';
+  return 'staff';
+}
+function isRosterWorkerExcluded(employee){
+  var center=String(employee&&employee.center||'').trim();
+  var position=String(employee&&employee.position||'').trim();
+  var workerPositions=(typeof ROSTER_WORKER_POSITIONS!=='undefined'&&ROSTER_WORKER_POSITIONS)?ROSTER_WORKER_POSITIONS:['检验员'];
+  for(var w=0;w<workerPositions.length;w++)if(position.indexOf(workerPositions[w])>=0)return true;
+  if(center!=='制造中心')return false;
+  var genericPositions=(typeof MANUFACTURING_WORKER_POSITIONS!=='undefined'&&MANUFACTURING_WORKER_POSITIONS)?MANUFACTURING_WORKER_POSITIONS:['员工','生产员工','一线员工'];
+  if(genericPositions.indexOf(position)>=0)return true;
+  var keywords=(typeof SKIP_POSITIONS!=='undefined'&&SKIP_POSITIONS)?SKIP_POSITIONS:[];
+  for(var i=0;i<keywords.length;i++)if(position.indexOf(keywords[i])>=0)return true;
+  return false;
+}
 function getOrgRoleLabel(value){
   for(var i=0;i<ORG_ROLE_OPTIONS.length;i++)if(ORG_ROLE_OPTIONS[i].value===value)return ORG_ROLE_OPTIONS[i].label;
   return '一般职员';
@@ -51,12 +75,10 @@ function getUserOrgUnits(user){
   var legacyDept=String(u.dept||'').trim();
   var rosterCenter=getRosterCenterForName(u.name)||'';
   var rosterDept=getRosterDeptForName(u.name)||'';
-  var center=String(u.center||'').trim();
-  var hasExplicitCenter=!!center;
+  var center=rosterCenter||String(u.center||'').trim();
   var isLegacyCenter=legacyDept&&(_sysHasOptionValue('sysFormCenter',legacyDept)||u.role==='center_head'||u.org_role==='center_head');
-  if(!center)center=rosterCenter||(isLegacyCenter?legacyDept:'');
-  var dept=legacyDept||rosterDept;
-  if(!hasExplicitCenter&&isLegacyCenter&&rosterDept)dept=rosterDept;
+  if(!center&&isLegacyCenter)center=legacyDept;
+  var dept=rosterDept||legacyDept;
   return {center:center,dept:dept};
 }
 
@@ -632,24 +654,23 @@ function sysCloseModal(){
   _sysEditingUid=null;
 }
 
-// ★ V0.6.1ex: 同步花名册 — 两阶段预览确认，透明安全
-// 阶段1：扫描花名册 → 过滤蓝领/离职 → 对比差异 → 展示预览
+// ★ V0.6.1ex: 从员工档案导入 — 两阶段预览确认，透明安全
+// 阶段1：扫描员工档案 → 过滤制造中心生产工人及检验员/非在职 → 对比差异 → 展示预览
 // 阶段2：用户确认后才执行新增/删除
 function sysRosterSync(){
   var emps=(typeof allEmployees!=='undefined'&&allEmployees)?allEmployees:[];
   if(emps.length===0){_showAlert('暂无团队人才数据，请先到"人才团队"导入花名册','提示');return;}
-  var skips=(typeof SKIP_POSITIONS!=='undefined'&&SKIP_POSITIONS)?SKIP_POSITIONS:[];
   var skipStatus=(typeof SKIP_STATUS!=='undefined'&&SKIP_STATUS)?SKIP_STATUS:[];
   var activeStatus=(typeof ACTIVE_STATUS!=='undefined'&&ACTIVE_STATUS)?ACTIVE_STATUS:[];
   var toAdd=[];
+  var toUpdate=[];
   var toRemove=[];
-  var skipped=[];   // 工人/检验员（不导入）
-  var rosterNames={}; // 花名册中所有在职白领
+  var skipped=[];   // 制造中心生产工人及检验员及其他非在职状态
+  var rosterNames={}; // 符合导入条件的在职员工
   var userCount=Object.keys(USERS).length;
 
   for(var i=0;i<emps.length;i++){
     var e=emps[i];if(!e||!e.name)continue;
-    var pos=(e.position||'').trim();
     var status=(e.status||'').trim();
     // 状态过滤：已离职 → 记录到清理列表（如果 USERS 中有同名用户）
     var isResigned=false;
@@ -664,45 +685,55 @@ function sysRosterSync(){
       for(var as=0;as<activeStatus.length;as++){if(status===activeStatus[as]){isActive=true;break;}}
       if(!isActive){skipped.push(e);continue;}
     }
-    // 职位过滤 — 工人/检验员等不导入
-    var isSkipped=false;
-    for(var s=0;s<skips.length;s++){if(pos.indexOf(skips[s])>=0){isSkipped=true;break;}}
-    if(isSkipped){skipped.push(e);continue;}
-    // 在职白领：记录名字
+    // 仅制造中心生产工人及检验员不导入，其他在职岗位全部保留
+    if(isRosterWorkerExcluded(e)){skipped.push(e);continue;}
+    // 符合导入条件的在职员工：记录名字
     rosterNames[e.name]=true;
-    if(!USERS[e.name])toAdd.push(e);
+    var existing=USERS[e.name];
+    if(!existing){
+      toAdd.push(e);
+    }else{
+      var nextOrgRole=getRosterOrgRole(e,existing);
+      if(String(existing.center||'')!==String(e.center||'')||
+         String(existing.dept||'')!==String(e.dept||'')||
+         String(existing.position||'')!==String(e.position||'')||
+         getUserOrgRole(existing)!==nextOrgRole){
+        toUpdate.push({employee:e,orgRole:nextOrgRole});
+      }
+    }
   }
 
   // ★ 关键安全设计：只清理"花名册中标记为离职"的用户，不碰其他任何 USERS
   // 管理员手动添加的用户、不在花名册中的用户，统统保留
 
-  if(toAdd.length===0&&toRemove.length===0){
-    _showAlert('系统用户已与花名册在职白领完全一致，无需操作','✅ 同步花名册');
+  if(toAdd.length===0&&toUpdate.length===0&&toRemove.length===0){
+    _showAlert('符合导入条件的在职员工均已在系统列表中，组织信息无需更新','从员工档案导入');
     return;
   }
 
   // ★ 安全阈值：新增过多时强制确认
   if(toAdd.length>30){
-    _showConfirm('⚠️ 本次将新增 '+toAdd.length+' 个用户（超过30人安全阈值）\n\n花名册在职白领 '+(Object.keys(rosterNames).length)+' 人，现有用户 '+userCount+' 人\n\n是否继续？','新增安全确认').then(function(ok){
+    _showConfirm('⚠️ 本次将新增 '+toAdd.length+' 个用户（超过30人安全阈值）\n\n符合导入条件的在职员工 '+(Object.keys(rosterNames).length)+' 人，现有用户 '+userCount+' 人\n\n是否继续？','新增安全确认').then(function(ok){
       if(!ok)return;
-      showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount);
+      showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate);
     });
     return;
   }
 
-  showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount);
+  showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate);
 }
 
-function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal){
-  var unchanged=userTotal-toRemove.length;
+function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate){
+  toUpdate=toUpdate||[];
+  var unchanged=Math.max(0,userTotal-toRemove.length-toUpdate.length);
   var html='<div class="_confirm-card" style="max-width:580px">';
-  html+='<div class="_confirm-title" style="padding:18px 24px 12px">📋 同步花名册</div>';
+  html+='<div class="_confirm-title" style="padding:18px 24px 12px">从员工档案导入</div>';
   html+='<div class="_confirm-body" style="padding:0 24px 12px;line-height:1.6">';
-  html+='<div style="font-size:12px;color:#6b7280;margin-bottom:12px">花名册 '+empTotal+' 人（不含蓝领）→ 现有 '+userTotal+' 个系统用户</div>';
+  html+='<div style="font-size:12px;color:#6b7280;margin-bottom:12px">员工档案 '+empTotal+' 人 → 现有 '+userTotal+' 个系统用户</div>';
 
   // 新增
   if(toAdd.length>0){
-    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#2563EB;font-size:16px">➕</span><strong style="color:#2563EB">新增 '+toAdd.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（默认关闭全部模块权限）</span></div>';
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#2563EB;font-size:16px">➕</span><strong style="color:#2563EB">新增 '+toAdd.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（周计划默认开放，其他权限需单独授权）</span></div>';
     html+='<div style="background:#eff6ff;border-radius:4px;padding:6px 10px;margin-bottom:10px;max-height:140px;overflow-y:auto">';
     for(var a=0;a<toAdd.length;a++){
       var ae=toAdd[a];
@@ -710,6 +741,18 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal){
       if(ae.dept)html+=' <span style="color:#6b7280">'+esc(ae.dept)+'</span>';
       if(ae.position)html+=' <span style="color:#9ca3af">· '+esc(ae.position)+'</span>';
       html+='</div>';
+    }
+    html+='</div>';
+  }
+
+  // 既有用户组织信息更新
+  if(toUpdate.length>0){
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><strong style="color:#2F648F">更新组织信息 '+toUpdate.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（保留密码、系统权限与下属关系）</span></div>';
+    html+='<div style="background:#f4f7fa;border-radius:4px;padding:6px 10px;margin-bottom:10px;max-height:160px;overflow-y:auto">';
+    for(var u=0;u<toUpdate.length;u++){
+      var update=toUpdate[u],emp=update.employee;
+      html+='<div style="font-size:12px;padding:2px 0"><strong>'+esc(emp.name)+'</strong>';
+      html+=' <span style="color:#6b7280">'+esc(emp.center||'-')+' / '+esc(emp.dept||'-')+' / '+esc(emp.position||'-')+' / '+esc(getOrgRoleLabel(update.orgRole))+'</span></div>';
     }
     html+='</div>';
   }
@@ -727,13 +770,13 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal){
 
   // 已过滤
   if(skipped.length>0){
-    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;margin-top:8px"><span style="color:#9ca3af;font-size:14px">⏭</span><strong style="color:#9ca3af">已过滤 '+skipped.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（工人/检验员/非在职状态）</span></div>';
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;margin-top:8px"><span style="color:#9ca3af;font-size:14px">⏭</span><strong style="color:#9ca3af">已过滤 '+skipped.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（制造中心生产工人及检验员/非在职状态）</span></div>';
   }
 
   html+='</div>';
   html+='<div class="_confirm-actions" style="padding:0 24px 18px">';
   html+='<button class="_confirm-btn-cancel" onclick="document.getElementById(\'_sysSyncOverlay\').remove()">取消</button>';
-  html+='<button class="_confirm-btn-ok" onclick="sysDoRosterSync()">确认同步</button>';
+  html+='<button class="_confirm-btn-ok" onclick="sysDoRosterSync()">确认导入</button>';
   html+='</div></div>';
 
   var overlay=document.createElement('div');
@@ -741,6 +784,7 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal){
   overlay.className='_confirm-overlay';
   overlay.innerHTML=html;
   overlay._toAdd=toAdd;
+  overlay._toUpdate=toUpdate;
   overlay._toRemove=toRemove;
   overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
   document.body.appendChild(overlay);
@@ -750,13 +794,26 @@ function sysDoRosterSync(){
   var overlay=document.getElementById('_sysSyncOverlay');
   if(!overlay)return;
   var toAdd=overlay._toAdd||[];
+  var toUpdate=overlay._toUpdate||[];
   var toRemove=overlay._toRemove||[];
   var added=0;
   for(var i=0;i<toAdd.length;i++){
     var ae=toAdd[i];
     if(USERS[ae.name])continue;
-    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:false,kpi:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
+    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',org_role:getRosterOrgRole(ae,null),center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:true,kpi:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
     added++;
+  }
+  var updated=0;
+  for(var u=0;u<toUpdate.length;u++){
+    var update=toUpdate[u],emp=update.employee,existing=USERS[emp.name];
+    if(!existing)continue;
+    var nextUser=Object.assign({},existing);
+    nextUser.center=emp.center||'';
+    nextUser.dept=emp.dept||'';
+    nextUser.position=emp.position||'';
+    nextUser.org_role=update.orgRole;
+    USERS[emp.name]=nextUser;
+    updated++;
   }
   var removed=0;
   for(var j=0;j<toRemove.length;j++){
@@ -764,12 +821,13 @@ function sysDoRosterSync(){
     // ★ V0.7.1en: 级联清除所有上级下属列表中对该离职用户的引用（通用机制）
     if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toRemove[j]);
   }
-  if(added>0||removed>0){
+  if(added>0||updated>0||removed>0){
     saveUserSettings();if(typeof syncAllToCloud==='function')syncAllToCloud();sysRenderUserTable();
     var msg='';
     if(added>0)msg+='✅ 新增 '+added+' 个用户';
+    if(updated>0)msg+=(msg?'，':'')+'更新 '+updated+' 个用户组织信息';
     if(removed>0)msg+=(msg?'，':'')+'🗑 清理 '+removed+' 个离职用户';
-    _showAlert(msg,'同步花名册完成');
+    _showAlert(msg,'从员工档案导入完成');
   }
   overlay.remove();
 }
