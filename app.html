@@ -3849,7 +3849,18 @@ function togglePortalTips(){
         <div class="sys-form-row" data-page-node-id="dKvfYAJzWe0zCTDAFQEuFa">
           <div class="sys-form-group" data-page-node-id="zrH8P0jcYJXyqJtlSdQ89R">
             <label class="sys-form-label" data-page-node-id="K5AZoSNd6H21C80o9KrbIu">部门</label>
-            <input type="text" id="sysFormDept" class="form-input" placeholder="例如：人力资源部" maxlength="30" data-page-node-id="3FzYXCS9hCM2B11C470wCh">
+            <select id="sysFormDept" class="form-input">
+              <option value="">请选择部门</option>
+              <option value="总经办">总经办</option>
+              <option value="研发中心">研发中心</option>
+              <option value="制造中心">制造中心</option>
+              <option value="采购与供应链中心">采购与供应链中心</option>
+              <option value="营销中心（国内）">营销中心（国内）</option>
+              <option value="营销中心（海外）">营销中心（海外）</option>
+              <option value="人力资源行政部">人力资源行政部</option>
+              <option value="财务部">财务部</option>
+              <option value="外部专家顾问组">外部专家顾问组</option>
+            </select>
           </div>
           <div class="sys-form-group" data-page-node-id="B1kh13HVDIW5EDhfJUHg6r">
             <label class="sys-form-label" data-page-node-id="Khof0p4NLHopbd43f4svdv">角色</label>
@@ -3966,15 +3977,40 @@ function togglePortalTips(){
       <div style="max-height:400px;overflow-y:auto;border:1px solid var(--border);border-radius:4px" id="sysSubList" data-page-node-id="D0QBDWXvHTTEfke0xQyo7a">
         <div style="padding:20px;text-align:center;color:#797973" data-page-node-id="b47Q9nOFDJjsfhkITdnOHD">加载中...</div>
       </div>
-      <div style="margin-top:14px;padding:10px 14px;background:#F0F5FF;border-radius:4px;font-size:12px;color:#797973;display:flex;gap:16px;align-items:center" data-page-node-id="HC2L860owlpkyRsW4uCYDt">
-        <span style="display:inline-flex;align-items:center;gap:5px" data-page-node-id="HvKlOLytYWlaAGsRHnebI6"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10B981;box-shadow:0 0 0 2px rgba(16,185,129,.2)" data-page-node-id="Pf2AYI3ijVh7GWa4xkIKvN"></span>直属下属 — MBO/KPI中可查看、评价、修改</span>
-        <span style="display:inline-flex;align-items:center;gap:5px" data-page-node-id="0r4bRz6BXLuxoYVMAYKj2o"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#3B82F6;box-shadow:0 0 0 2px rgba(59,130,246,.2)" data-page-node-id="Cc1O5KxqJt7jFDyujpj5ZJ"></span>间接下属—MBO/KPI中可查看、修改但一般不建议隔级修改</span>
-        <span style="display:inline-flex;align-items:center;gap:5px" data-page-node-id="L0NAyXWLC2RGFITfyHHNn9"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#D1D5DB" data-page-node-id="PDT7iIFltP6MlZfh9QwHK1"></span>无 — 不关联</span>
+      <div class="sys-sub-legend" style="margin-top:10px;padding:8px 12px;background:#F5F8FA;border:1px solid #E4EBF2;border-radius:6px;font-size:11px;color:#7B8B99;display:flex;gap:14px;align-items:center">
+        <span class="sys-legend-direct">直属可查看、评价、修改</span>
+        <span class="sys-legend-indirect">间接可查看，不建议隔级修改</span>
+        <span class="sys-legend-none">无不关联</span>
       </div>
     </div>
   </div>
 </div>
 
+<style>
+/* 下属设置：紧凑筛选与三段式关系选择 */
+#sysSubStats{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sys-sub-stat{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:1px solid #E4EAF0;border-radius:4px;background:#FFF;color:#82919E;font-size:10px;font-weight:400;line-height:1.4}
+.sys-sub-stat strong{color:#526B82;font-weight:500}
+#sysSubList{max-height:48dvh}
+#sysSubList thead th{padding:7px 10px!important;font-size:11px!important}
+#sysSubList tbody td{padding:6px 10px!important;font-size:12px!important;line-height:1.35}
+.sys-rel-group{display:inline-flex;align-items:center;border:1px solid #DDE5EB;border-radius:4px;overflow:hidden;background:#FFF;vertical-align:middle}
+.sys-rel-option{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:50px;height:26px;padding:0 6px;border:0;border-right:1px solid #E5EAF0;background:#FFF;color:#82919E;font-size:11px;font-weight:400;cursor:pointer}
+.sys-rel-option:last-child{border-right:0}
+.sys-rel-option::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 5px}
+.sys-rel-option:hover{background:#F3F6F8}
+.sys-rel-option.is-active.sys-rel-direct{background:#EDF6F1;color:#3C7F5F}
+.sys-rel-option.is-active.sys-rel-indirect{background:#EDF3F8;color:#4E7A9B}
+.sys-rel-option.is-active.sys-rel-none{background:#F2F4F5;color:#6E7B86}
+.sys-legend-direct,.sys-legend-indirect,.sys-legend-none{display:inline-flex;align-items:center;gap:5px}
+.sys-legend-direct::before,.sys-legend-indirect::before,.sys-legend-none::before{content:"";width:6px;height:6px;border-radius:50%;flex:0 0 6px}
+.sys-legend-direct::before{background:#5D9B78}
+.sys-legend-indirect::before{background:#6B96C2}
+.sys-legend-none::before{background:#B0B8C1}
+#sysSubPanel .modal-body>div:first-child{gap:8px}
+#sysSubPanel .btn-primary.btn-sm{height:34px;padding:0 16px!important;border-radius:4px;background:#2F648F;color:#FFF;font-size:12px;box-shadow:none}
+@media(max-width:640px){.sys-rel-option{min-width:48px;padding:0 5px}.sys-sub-stat{padding:2px 6px}}
+</style>
 <script src="employees-data.js?v=15"></script>
 <!-- 员工照片(5MB)按需懒加载，不在初始加载时阻塞页面 -->
 <script>

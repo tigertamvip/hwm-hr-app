@@ -31,6 +31,13 @@ function getOrgRoleLabel(value){
   for(var i=0;i<ORG_ROLE_OPTIONS.length;i++)if(ORG_ROLE_OPTIONS[i].value===value)return ORG_ROLE_OPTIONS[i].label;
   return '一般职员';
 }
+function ensureSysDeptOption(dept){
+  var el=document.getElementById('sysFormDept');if(!el)return;
+  if(dept&&!el.querySelector('option[value="'+CSS.escape(dept)+'"]')){
+    var option=document.createElement('option');option.value=dept;option.textContent=dept;option.setAttribute('data-legacy','true');el.appendChild(option);
+  }
+  el.value=dept||'';
+}
 
 function sysInitModule(){
   console.log('HWM: sysInitModule called, currentUser:',currentUser?currentUser.name:'null','USERS keys:',typeof USERS==='undefined'?'UNDEFINED':Object.keys(USERS).length);
@@ -167,7 +174,7 @@ function sysNameAutocomplete(input){
   var html='';
   for(var i=0;i<matches.length;i++){
     var m=matches[i];
-    html+='<div onmousedown="event.preventDefault();sysSelectName('+i+')" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px" onmouseover="this.style.background=\'#f0f4ff\'" onmouseout="this.style.background=\'#fff\'">';
+    html+='<div onmousedown="event.preventDefault();sysSelectName('+i+')" style="padding:6px 10px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px" onmouseover="this.style.background=\'#f0f4ff\'" onmouseout="this.style.background=\'#fff\'">';
     html+='<strong>'+_h(m.name)+'</strong>';
     if(m.dept)html+=' <span style="color:var(--text-hint);font-size:12px">'+_h(m.dept)+'</span>';
     if(m.position)html+=' <span style="color:var(--text-hint);font-size:12px">'+_h(m.position)+'</span>';
@@ -221,8 +228,7 @@ function sysSelectName(idx){
     posEl.style.color='var(--text-hint)';
   }
   if(m.dept){
-    deptEl.value=m.dept;
-    deptEl.readOnly=true;
+    ensureSysDeptOption(m.dept);
     deptEl.style.background='#f5f5f5';
     deptEl.style.color='var(--text-hint)';
   }
@@ -289,7 +295,7 @@ function sysOpenEditUser(uid){
     // 编辑模式下也允许修改登录用户名（方便改名为真实姓名）
     document.getElementById('sysFormUid').disabled=false;
     document.getElementById('sysFormPwd').value=u.pwd||'';
-    document.getElementById('sysFormDept').value=u.dept||'';
+    ensureSysDeptOption(u.dept||'');
     document.getElementById('sysFormRole').value=getUserOrgRole(u);
     document.getElementById('sysDeleteUserBtn').style.display='inline-block';
     sysBuildPermGrid(u.permissions||{});
@@ -489,25 +495,23 @@ function sysRenderSubList(){
     var bg=i%2?'#FAFBFC':'white';
     var wpShared=sharedTo.indexOf(e.name)>=0;
     html+='<tr style="background:'+bg+';border-bottom:1px solid var(--border-light, #eee)">';
-    html+='<td style="padding:8px 12px;font-weight:500">'+_h(e.name)+'</td>';
-    html+='<td style="padding:8px 12px;color:#797973">'+_h(e.dept)+'</td>';
-    html+='<td style="padding:8px 12px;color:#797973">'+_h(e.position)+'</td>';
-    // ★ V0.6.1.ha: 用彩色 emoji 替代 "●" (Mac Chrome 下拉框忽略option颜色,emoji走OS彩色)
-    var selColor=rel==='direct'?'#16A34A':(rel==='indirect'?'#3B82F6':'#6B7280');
-    var selWeight=rel==='none'?'normal':'600';
-    html+='<td style="padding:6px 12px;text-align:center"><select onchange="sysToggleSubRel(\''+_h(e.name)+'\',this.value)" style="font-size:13px;padding:4px 8px;border-radius:4px;border:1px solid var(--border);cursor:pointer;color:'+selColor+';font-weight:'+selWeight+'">';
-    html+='<option value="none"'+(rel==='none'?' selected':'')+'>无</option>';
-    html+='<option value="direct"'+(rel==='direct'?' selected':'')+'>直属</option>';
-    html+='<option value="indirect"'+(rel==='indirect'?' selected':'')+'>间接</option>';
-    html+='</select></td>';
+    html+='<td style="padding:6px 10px;font-weight:500">'+_h(e.name)+'</td>';
+    html+='<td style="padding:6px 10px;color:#797973">'+_h(e.dept)+'</td>';
+    html+='<td style="padding:6px 10px;color:#797973">'+_h(e.position)+'</td>';
+    html+='<td style="padding:5px 10px;text-align:center"><div class="sys-rel-group" data-name="'+_h(e.name)+'">';
+    ['none','direct','indirect'].forEach(function(value){
+      var label=value==='direct'?'直属':value==='indirect'?'间接':'无';
+      html+='<button type="button" class="sys-rel-option sys-rel-'+value+(rel===value?' is-active':'')+'" data-value="'+value+'" onclick="sysToggleSubRel(\''+_h(e.name)+'\',\''+value+'\')">'+label+'</button>';
+    });
+    html+='</div></td>';
     // WP可见性复选框
-    html+='<td style="padding:8px 12px;text-align:center"><input type="checkbox" '+(wpShared?'checked':'')+' onchange="sysToggleWPShared(\''+_h(e.name)+'\',this.checked)" style="cursor:pointer;accent-color:#3B7DB4;width:16px;height:16px"></td>';
+    html+='<td style="padding:6px 10px;text-align:center"><input type="checkbox" '+(wpShared?'checked':'')+' onchange="sysToggleWPShared(\''+_h(e.name)+'\',this.checked)" style="cursor:pointer;accent-color:#3B7DB4;width:16px;height:16px"></td>';
     html+='</tr>';
   }
   if(emps.length===0)html+='<tr><td colspan="4" style="padding:30px;text-align:center;color:#797973">无匹配员工</td></tr>';
   html+='</tbody></table></div>';
   document.getElementById('sysSubList').innerHTML=html;
-  document.getElementById('sysSubStats').textContent='共 '+emps.length+' 人 | 直属 '+direct+' | 间接 '+indirect;
+  document.getElementById('sysSubStats').innerHTML='<span class="sys-sub-stat"><strong>'+emps.length+'</strong> 人</span><span class="sys-sub-stat">直属 <strong>'+direct+'</strong></span><span class="sys-sub-stat">间接 <strong>'+indirect+'</strong></span>';
 }
 
 function sysToggleSubRel(name,rel){
