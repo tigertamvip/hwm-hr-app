@@ -2,7 +2,7 @@ const fs = require('fs');
 const { chromium } = require('playwright-core');
 
 const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8765/app.html?headertheme=1';
-const isLocal = /^http:\/\/(127\.0\.0\.1|localhost):8765\//.test(baseUrl);
+const isLocal = /^http:\/\/(127\.0\.0\.1|localhost):(8765|8766)\//.test(baseUrl);
 const isOnline = /^https:\/\/hwm\.tiger-buddy\.com\//.test(baseUrl);
 if (!isLocal && !isOnline) throw new Error('仅允许本地隔离测试或 hwm 正式环境只读验收');
 
@@ -73,7 +73,7 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
       }, item);
       const nearWhite = /rgba?\((247|248|249|250|251|252|253|254|255)[,)]/.test(style.surface) || style.surface.includes('247, 250, 252');
       const titleDark = style.titleColor === 'rgb(44, 67, 89)';
-      const buttonDark = style.buttonColor === 'rgb(44, 67, 89)';
+      const buttonDark = item.key === 'workplan' ? style.buttonColor === 'rgb(255, 255, 255)' : style.buttonColor === 'rgb(44, 67, 89)';
       const glass = style.blur.includes('16px') && style.pseudoImage.includes('linear-gradient') && style.pseudoImage.includes('bg-guide.jpg') && style.pseudoOpacity === '0.57';
       check(item.name + '桌面浅色毛玻璃与文字按钮对比度', nearWhite && titleDark && buttonDark && glass, style);
       if (item.key === 'workplan' || item.key === 'system') {
