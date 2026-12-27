@@ -1926,7 +1926,7 @@ body{
 }
 
 /* ===== MBO模块样式 ===== */
-/* 周计划标题与保存入口置于深蓝页眉，侧栏仅保留周次导航。 */
+/* 周计划标题与保存入口置于浅色毛玻璃页眉，侧栏仅保留周次导航。 */
 .wp-header{flex:0 0 70px;min-height:70px!important}
 .wp-header .header-inner{gap:16px}
 .wp-header-title{display:flex;align-items:center;gap:8px;margin:0}
@@ -3846,11 +3846,11 @@ function togglePortalTips(){
             <input type="text" id="sysFormPwd" class="form-input" placeholder="登录密码" required maxlength="20" data-page-node-id="itiGlyT4LPOG1tFKCbbTup">
           </div>
         </div>
-        <div class="sys-form-row" data-page-node-id="dKvfYAJzWe0zCTDAFQEuFa">
+        <div class="sys-form-row sys-form-row--org" data-page-node-id="dKvfYAJzWe0zCTDAFQEuFa">
           <div class="sys-form-group" data-page-node-id="zrH8P0jcYJXyqJtlSdQ89R">
-            <label class="sys-form-label" data-page-node-id="K5AZoSNd6H21C80o9KrbIu">部门</label>
-            <select id="sysFormDept" class="form-input">
-              <option value="">请选择部门</option>
+            <label class="sys-form-label">中心</label>
+            <select id="sysFormCenter" class="form-input">
+              <option value="">请选择中心</option>
               <option value="总经办">总经办</option>
               <option value="研发中心">研发中心</option>
               <option value="制造中心">制造中心</option>
@@ -3862,8 +3862,34 @@ function togglePortalTips(){
               <option value="外部专家顾问组">外部专家顾问组</option>
             </select>
           </div>
+          <div class="sys-form-group">
+            <label class="sys-form-label">部门</label>
+            <select id="sysFormDept" class="form-input">
+              <option value="">请选择部门</option>
+              <option value="总经办">总经办</option>
+              <option value="财务部">财务部</option>
+              <option value="人力资源部">人力资源部</option>
+              <option value="行政部">行政部</option>
+              <option value="其他部门">其他部门</option>
+              <option value="产品研发部">产品研发部</option>
+              <option value="知识产权部">知识产权部</option>
+              <option value="注册部">注册部</option>
+              <option value="生产管理部">生产管理部</option>
+              <option value="设备部">设备部</option>
+              <option value="体系管理部">体系管理部</option>
+              <option value="质量管理部">质量管理部</option>
+              <option value="采购部">采购部</option>
+              <option value="仓库管理部">仓库管理部</option>
+              <option value="销售行政部">销售行政部</option>
+              <option value="国内销售部">国内销售部</option>
+              <option value="海外销售部">海外销售部</option>
+              <option value="医学市场部">医学市场部</option>
+              <option value="商务部">商务部</option>
+              <option value="技术服务部">技术服务部</option>
+            </select>
+          </div>
           <div class="sys-form-group" data-page-node-id="B1kh13HVDIW5EDhfJUHg6r">
-            <label class="sys-form-label" data-page-node-id="Khof0p4NLHopbd43f4svdv">角色</label>
+            <label class="sys-form-label">岗位</label>
             <select id="sysFormRole" class="form-input" data-page-node-id="iJSooBz0s0mxE40FCBwFzf">
               <option value="chairman">董事长</option>
               <option value="general_manager">总经理</option>
@@ -4029,7 +4055,7 @@ function togglePortalTips(){
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="lib/supabase.min.js"></script>
-<script src="config.js?v=71ht"></script>
+<script src="config.js?v=71hu"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="stheiti-font.js?v=2" defer onerror="console.warn('stheiti-font load failed')"></script>
@@ -4214,6 +4240,8 @@ var AUTH_SESSION_KEY='hr_auth_session';
 var AUTH_USER_KEY='hr_auth_user';
 var AUTH_ROLE_KEY='hr_auth_role';
 var AUTH_CENTER_KEY='hr_auth_center';
+var AUTH_ORG_CENTER_KEY='hr_auth_org_center';
+var AUTH_ORG_ROLE_KEY='hr_auth_org_role';
 var AUTH_UID_KEY='hr_auth_uid';
 var AUTH_DEPT_KEY='hr_auth_dept';
 
@@ -4714,7 +4742,7 @@ var currentUser=null;
 (function initAuth(){
   // Safari 无痕模式兼容：sessionStorage 可能不可用
   var isAuthed = false;
-  var uid='', u='', r='', c='', dept='';
+  var uid='', u='', r='', c='', dept='', orgCenter='', orgRole='';
   try {
     isAuthed = sessionStorage.getItem(AUTH_SESSION_KEY)==='1';
     if(isAuthed) {
@@ -4723,6 +4751,8 @@ var currentUser=null;
       r=sessionStorage.getItem(AUTH_ROLE_KEY)||'';
       c=sessionStorage.getItem(AUTH_CENTER_KEY)||'';
       dept=sessionStorage.getItem(AUTH_DEPT_KEY)||'';
+      orgCenter=sessionStorage.getItem(AUTH_ORG_CENTER_KEY)||'';
+      orgRole=sessionStorage.getItem(AUTH_ORG_ROLE_KEY)||'';
     }
   } catch(e) {
     // Safari 无痕模式：从内存 fallback 读取
@@ -4733,6 +4763,8 @@ var currentUser=null;
       r = window.__HWM_AUTH.role||'';
       c = window.__HWM_AUTH.center||'';
       dept = window.__HWM_AUTH.dept||'';
+      orgCenter = window.__HWM_AUTH.orgCenter||'';
+      orgRole = window.__HWM_AUTH.orgRole||'';
     }
   }
   if(isAuthed){
@@ -4743,9 +4775,9 @@ var currentUser=null;
     if(typeof syncFavoritesFromCloud==='function')syncFavoritesFromCloud();
     // 兼容旧版登录：如果 uid 为空，通过 name 反查 USERS
     if(!uid&&u){for(var uk in USERS){if(USERS.hasOwnProperty(uk)&&USERS[uk].name===u){uid=uk;try{sessionStorage.setItem(AUTH_UID_KEY,uid);}catch(e){}break;}}}
-    // 从 USERS 对象获取完整用户信息（含 dept/position）
+    // 从 USERS 对象获取完整用户信息（含 center/dept/org_role/position）
     var uobj = USERS[uid] || {};
-    currentUser={_uid:uid,name:uobj.name||u,role:r||uobj.role||'',centerKeyword:c,dept:uobj.dept||dept||(_DEFAULT_USERS[uid]&&_DEFAULT_USERS[uid].dept)||'',position:uobj.position||''};
+    currentUser={_uid:uid,name:uobj.name||u,role:r||uobj.role||'',org_role:uobj.org_role||orgRole,centerKeyword:c,center:uobj.center||orgCenter,dept:uobj.dept||dept||(_DEFAULT_USERS[uid]&&_DEFAULT_USERS[uid].dept)||'',position:uobj.position||''};
     document.getElementById('passwordGate').style.display='none';
     document.getElementById('appView').style.display='none';
     document.getElementById('hrPoliciesView').style.display='none';
@@ -4828,12 +4860,14 @@ function doLogin(username, user, pwdInput, err){
       sessionStorage.setItem(AUTH_USER_KEY,user.name);
       sessionStorage.setItem(AUTH_ROLE_KEY,user.role);
       sessionStorage.setItem(AUTH_CENTER_KEY,user.centerKeyword||'');
+      sessionStorage.setItem(AUTH_ORG_CENTER_KEY,user.center||'');
+      sessionStorage.setItem(AUTH_ORG_ROLE_KEY,user.org_role||'');
       sessionStorage.setItem(AUTH_DEPT_KEY,user.dept||'');
     } catch(e) {
       console.warn('[HWM] sessionStorage not available (Safari private mode?)', e);
-      window.__HWM_AUTH = { key: AUTH_SESSION_KEY, uid: username, user: user.name, role: user.role, center: user.centerKeyword||'', dept: user.dept||'' };
+      window.__HWM_AUTH = { key: AUTH_SESSION_KEY, uid: username, user: user.name, role: user.role, center: user.centerKeyword||'', orgCenter: user.center||'', orgRole: user.org_role||'', dept: user.dept||'' };
     }
-    currentUser={_uid:username,name:user.name,role:user.role,centerKeyword:user.centerKeyword||'',dept:user.dept||'',position:user.position||''};
+    currentUser={_uid:username,name:user.name,role:user.role,org_role:user.org_role||'',centerKeyword:user.centerKeyword||'',center:user.center||'',dept:user.dept||'',position:user.position||''};
     _wpViewingSubordinate=null;
     _wpViewingDeptMember=null;
     if(typeof syncFavoritesFromCloud==='function')syncFavoritesFromCloud(); // ★ V0.7.1gu: typeof 防御，防 policies.js 加载时序中断 doLogin
@@ -6151,6 +6185,8 @@ function logout(){
     sessionStorage.removeItem(AUTH_USER_KEY);
     sessionStorage.removeItem(AUTH_ROLE_KEY);
     sessionStorage.removeItem(AUTH_CENTER_KEY);
+    sessionStorage.removeItem(AUTH_ORG_CENTER_KEY);
+    sessionStorage.removeItem(AUTH_ORG_ROLE_KEY);
     sessionStorage.removeItem(AUTH_DEPT_KEY);
   } catch(e) {}
   window.__HWM_AUTH = null;
@@ -8810,12 +8846,12 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71ht"></script>
+<script src="js/modules/mbo.js?v=71hu"></script>
 <script src="js/modules/annual-priorities.js?v=1"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
-<script src="js/modules/system.js?v=71ht"></script>
+<script src="js/modules/system.js?v=71hu"></script>
 <script src="js/modules/dashboard.js?v=71fo"></script>
 <script>
 // PWA Service Worker Registration — V0.1.52 永久根治缓存
@@ -9088,6 +9124,7 @@ window.toggleSoonNav=toggleSoonNav;
 #sysUserModal .modal-close,#sysSubPanel .modal-close,#sysEmailConfigModal .modal-close{position:absolute;top:14px;right:16px}
 #sysUserModal .modal-body,#sysSubPanel .modal-body,#sysEmailConfigModal .modal-body{padding:16px 24px 18px!important;overflow-y:auto!important;overscroll-behavior:contain}
 #sysUserForm .sys-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin-bottom:14px}
+#sysUserForm .sys-form-row.sys-form-row--org{grid-template-columns:repeat(3,minmax(0,1fr))}
 #sysUserForm .sys-form-group{display:flex;flex-direction:column;gap:6px;min-width:0}
 #sysUserForm .sys-form-label{color:#6E8192;font-size:11px;font-weight:500}
 #sysUserForm .form-input,#sysSubPanel .form-input,#sysEmailConfigModal input,#sysEmailConfigModal select{height:38px;padding:8px 10px;border:1px solid #DCE6ED;border-radius:4px;background:#FFF;color:#2C465C;font-size:12px;box-sizing:border-box}
@@ -9122,7 +9159,7 @@ window.toggleSoonNav=toggleSoonNav;
 @media(max-width:640px){
   #sysUserModal .modal,#sysSubPanel .modal,#sysEmailConfigModal .modal{max-width:94vw!important;max-height:90dvh!important}
   #sysUserModal .modal-body,#sysSubPanel .modal-body,#sysEmailConfigModal .modal-body{padding:14px 16px 16px!important}
-  #sysUserForm .sys-form-row{grid-template-columns:1fr;gap:12px}
+  #sysUserForm .sys-form-row,#sysUserForm .sys-form-row.sys-form-row--org{grid-template-columns:1fr;gap:12px}
   #sysUserForm .sys-perm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   #sysSubPanel .modal-body>div:first-child{grid-template-columns:1fr}
   #sysSubList{max-height:48dvh}
@@ -9194,5 +9231,55 @@ window.toggleSoonNav=toggleSoonNav;
   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 })();
 </script>
+<style>
+/* dev-expert · anti-slop: P5 H5 E5 S5 R5 V5 */
+:root{
+  --module-header-surface:rgba(247,250,252,.58);
+  --module-header-gradient:linear-gradient(rgba(252,253,254,.88),rgba(241,245,248,.80));
+  --module-header-border:rgba(148,163,184,.22);
+  --module-header-shadow:rgba(15,44,75,.06);
+  --module-header-title:#2C4359;
+  --module-header-text:#5D7387;
+  --module-header-button-bg:rgba(255,255,255,.46);
+  --module-header-button-bg-hover:rgba(255,255,255,.72);
+  --module-header-button-border:rgba(118,142,163,.28);
+  --module-header-button-border-hover:rgba(118,142,163,.48);
+}
+.header,.pm-header,.kpi-topbar,.policies-topbar{
+  background-image:none!important;
+  background-color:var(--module-header-surface)!important;
+  backdrop-filter:blur(16px) saturate(1.12)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.12)!important;
+  isolation:isolate;
+  color:var(--module-header-text)!important;
+  border-bottom:1px solid var(--module-header-border)!important;
+  box-shadow:0 1px 3px var(--module-header-shadow)!important;
+}
+.header::before,.pm-header::before,.kpi-topbar::before,.policies-topbar::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:var(--module-header-gradient),url('bg-guide.jpg?v=71gv') center 25%/cover no-repeat;
+  opacity:.76;
+}
+.header>*,.pm-header>*,.kpi-topbar>*,.policies-topbar>*{position:relative;z-index:1}
+.header h1,.pm-header h1,.kpi-topbar-logo,.policies-topbar-logo{color:var(--module-header-title)!important}
+.header .header-sub,.pm-header .header-sub,
+.header [style*="color:rgba(255,255,255"],.pm-header [style*="color:rgba(255,255,255"],
+.pm-header div[style*="rgba(15,44,74"]{color:var(--module-header-text)!important}
+.pm-btn-primary,.pm-btn-ghost,.wp-header-save,.kpi-back-btn,.policies-back-btn,.hr-btn--ghost,
+.header .btn-return-mbo,.pm-header .btn-return-mbo{
+  background:var(--module-header-button-bg)!important;
+  color:var(--module-header-title)!important;
+  border:1px solid var(--module-header-button-border)!important;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 1px 2px var(--module-header-shadow)!important;
+}
+.pm-btn-primary:hover,.pm-btn-ghost:hover,.wp-header-save:hover,.kpi-back-btn:hover,.policies-back-btn:hover,.hr-btn--ghost:hover,
+.header .btn-return-mbo:hover,.pm-header .btn-return-mbo:hover{
+  background:var(--module-header-button-bg-hover)!important;
+  color:var(--module-header-title)!important;
+  border-color:var(--module-header-button-border-hover)!important;
+  box-shadow:0 3px 8px var(--module-header-shadow)!important;
+}
+</style>
 </body>
 </html>

@@ -31,12 +31,33 @@ function getOrgRoleLabel(value){
   for(var i=0;i<ORG_ROLE_OPTIONS.length;i++)if(ORG_ROLE_OPTIONS[i].value===value)return ORG_ROLE_OPTIONS[i].label;
   return '一般职员';
 }
-function ensureSysDeptOption(dept){
-  var el=document.getElementById('sysFormDept');if(!el)return;
-  if(dept&&!el.querySelector('option[value="'+CSS.escape(dept)+'"]')){
-    var option=document.createElement('option');option.value=dept;option.textContent=dept;option.setAttribute('data-legacy','true');el.appendChild(option);
+function _sysHasOptionValue(id,value){
+  var el=document.getElementById(id);if(!el||!value)return false;
+  for(var i=0;i<el.options.length;i++)if(el.options[i].value===value)return true;
+  return false;
+}
+function ensureSysOrgOption(id,value){
+  var el=document.getElementById(id);if(!el)return;
+  value=String(value||'').trim();
+  if(value&&!_sysHasOptionValue(id,value)){
+    var option=document.createElement('option');option.value=value;option.textContent=value;option.setAttribute('data-legacy','true');el.appendChild(option);
   }
-  el.value=dept||'';
+  el.value=value;
+}
+function ensureSysDeptOption(dept){ensureSysOrgOption('sysFormDept',dept);}
+function ensureSysCenterOption(center){ensureSysOrgOption('sysFormCenter',center);}
+function getUserOrgUnits(user){
+  var u=user||{};
+  var legacyDept=String(u.dept||'').trim();
+  var rosterCenter=getRosterCenterForName(u.name)||'';
+  var rosterDept=getRosterDeptForName(u.name)||'';
+  var center=String(u.center||'').trim();
+  var hasExplicitCenter=!!center;
+  var isLegacyCenter=legacyDept&&(_sysHasOptionValue('sysFormCenter',legacyDept)||u.role==='center_head'||u.org_role==='center_head');
+  if(!center)center=rosterCenter||(isLegacyCenter?legacyDept:'');
+  var dept=legacyDept||rosterDept;
+  if(!hasExplicitCenter&&isLegacyCenter&&rosterDept)dept=rosterDept;
+  return {center:center,dept:dept};
 }
 
 function sysInitModule(){
@@ -78,9 +99,10 @@ function sysRenderUserTable(){
   for(var i=0;i<uids.length;i++){
     var uid=uids[i],u=USERS[uid];
     var perms=u.permissions||_defaultPerms(u.role);
-    // ★ V0.6.1et: 从花名册自动获取中心/部门
-    var rosterCenter=u.dept||getRosterCenterForName(u.name)||'';
-    var rosterDept=u.dept||getRosterDeptForName(u.name)||'';
+    // 中心与部门分别取值，旧账号由统一兼容函数解析
+    var orgUnits=getUserOrgUnits(u);
+    var rosterCenter=orgUnits.center;
+    var rosterDept=orgUnits.dept;
     html+='<tr>';
     html+='<td class="sys-col-center" style="font-size:12px;color:var(--text-secondary);text-align:left;white-space:nowrap">'+_h(rosterCenter||'-')+'</td>';
     html+='<td class="sys-col-dept" style="font-size:12px;color:var(--text-secondary);text-align:left;white-space:nowrap">'+_h(rosterDept||'-')+'</td>';
@@ -176,6 +198,7 @@ function sysNameAutocomplete(input){
     var m=matches[i];
     html+='<div onmousedown="event.preventDefault();sysSelectName('+i+')" style="padding:6px 10px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:13px" onmouseover="this.style.background=\'#f0f4ff\'" onmouseout="this.style.background=\'#fff\'">';
     html+='<strong>'+_h(m.name)+'</strong>';
+    if(m.center)html+=' <span style="color:var(--text-hint);font-size:12px">'+_h(m.center)+'</span>';
     if(m.dept)html+=' <span style="color:var(--text-hint);font-size:12px">'+_h(m.dept)+'</span>';
     if(m.position)html+=' <span style="color:var(--text-hint);font-size:12px">'+_h(m.position)+'</span>';
     html+='</div>';
@@ -220,6 +243,7 @@ function sysSelectName(idx){
   if(!m)return;
   document.getElementById('sysFormName').value=m.name||'';
   var posEl=document.getElementById('sysFormPosition');
+  var centerEl=document.getElementById('sysFormCenter');
   var deptEl=document.getElementById('sysFormDept');
   if(m.position){
     posEl.value=m.position;
@@ -227,11 +251,13 @@ function sysSelectName(idx){
     posEl.style.background='#f5f5f5';
     posEl.style.color='var(--text-hint)';
   }
-  if(m.dept){
-    ensureSysDeptOption(m.dept);
-    deptEl.style.background='#f5f5f5';
-    deptEl.style.color='var(--text-hint)';
-  }
+  var orgUnits=getUserOrgUnits(m);
+  ensureSysCenterOption(orgUnits.center);
+  ensureSysDeptOption(orgUnits.dept);
+  centerEl.style.background='#f5f5f5';
+  centerEl.style.color='var(--text-hint)';
+  deptEl.style.background='#f5f5f5';
+  deptEl.style.color='var(--text-hint)';
   document.getElementById('sysNameDropdown').style.display='none';
   // 自动联动登录用户名：始终用真实中文姓名作为登录用户名
   var uidEl=document.getElementById('sysFormUid');
@@ -250,10 +276,13 @@ function sysCloseNameDropdown(){
 
 function sysResetNameFields(){
   var posEl=document.getElementById('sysFormPosition');
+  var centerEl=document.getElementById('sysFormCenter');
   var deptEl=document.getElementById('sysFormDept');
   posEl.readOnly=false;
   posEl.style.background='';
   posEl.style.color='';
+  centerEl.style.background='';
+  centerEl.style.color='';
   deptEl.readOnly=false;
   deptEl.style.background='';
   deptEl.style.color='';
@@ -270,6 +299,7 @@ function sysOpenAddUser(){
     document.getElementById('sysFormUid').value='';
     document.getElementById('sysFormUid').disabled=false;
     document.getElementById('sysFormPwd').value='';
+    document.getElementById('sysFormCenter').value='';
     document.getElementById('sysFormDept').value='';
     document.getElementById('sysFormRole').value='staff';
     document.getElementById('sysDeleteUserBtn').style.display='none';
@@ -295,7 +325,9 @@ function sysOpenEditUser(uid){
     // 编辑模式下也允许修改登录用户名（方便改名为真实姓名）
     document.getElementById('sysFormUid').disabled=false;
     document.getElementById('sysFormPwd').value=u.pwd||'';
-    ensureSysDeptOption(u.dept||'');
+    var orgUnits=getUserOrgUnits(u);
+    ensureSysCenterOption(orgUnits.center);
+    ensureSysDeptOption(orgUnits.dept);
     document.getElementById('sysFormRole').value=getUserOrgRole(u);
     document.getElementById('sysDeleteUserBtn').style.display='inline-block';
     sysBuildPermGrid(u.permissions||{});
@@ -353,31 +385,41 @@ function sysFlipPermItem(el,mod){
 }
 
 function sysSaveUser(){
+  var editingUid=_sysEditingUid;
   var uid=document.getElementById('sysFormUid').value.trim();
   var name=document.getElementById('sysFormName').value.trim();
   var position=document.getElementById('sysFormPosition').value.trim();
   var pwd=document.getElementById('sysFormPwd').value.trim();
+  var center=document.getElementById('sysFormCenter').value.trim();
   var dept=document.getElementById('sysFormDept').value.trim();
   var orgRole=document.getElementById('sysFormRole').value||'staff';
+  var oldU=(editingUid&&USERS[editingUid])||USERS[uid]||{};
   if(!uid){_showAlert('请输入登录用户名');return;}
   if(!name){_showAlert('请输入姓名');return;}
   if(!position){_showAlert('请输入职务');return;}
   if(!pwd){_showAlert('请输入登录密码');return;}
-  if(!_sysEditingUid&&USERS[uid]){_showAlert('用户名 "'+uid+'" 已存在，请换一个');return;}
-  if(_sysEditingUid&&_sysEditingUid!==uid){
+  if(!editingUid&&USERS[uid]){_showAlert('用户名 "'+uid+'" 已存在，请换一个');return;}
+  if(editingUid&&editingUid!==uid){
     if(USERS[uid]){_showAlert('用户名 "'+uid+'" 已存在');return;}
-    delete USERS[_sysEditingUid];
+    delete USERS[editingUid];
   }
   var items=document.querySelectorAll('#sysPermGrid .sys-perm-item');
   var perms={};
   for(var i=0;i<items.length;i++){perms[items[i].dataset.mod]=items[i].classList.contains('on');}
-  var oldU=USERS[uid]||{};
-  USERS[uid]={pwd:pwd,name:name,role:oldU.role||'staff',org_role:orgRole,dept:dept,position:position,centerKeyword:oldU.centerKeyword||'',permissions:perms,reports:oldU.reports||_defaultReports(),subordinates:oldU.subordinates||_sysEditingSubs||{}};
+  USERS[uid]={pwd:pwd,name:name,role:oldU.role||'staff',org_role:orgRole,center:center,dept:dept,position:position,centerKeyword:oldU.centerKeyword||'',permissions:perms,reports:oldU.reports||_defaultReports(),subordinates:oldU.subordinates||_sysEditingSubs||{}};
   saveUserSettings();
   sysCloseModal();
   sysRenderUserTable();
-  if(currentUser&&(_sysEditingUid===currentUser._uid||(!_sysEditingUid&&uid===currentUser._uid))){
-    currentUser.name=name;currentUser.position=position;currentUser.dept=dept||'';currentUser.org_role=orgRole;
+  if(currentUser&&(editingUid===currentUser._uid||(!editingUid&&uid===currentUser._uid))){
+    currentUser.name=name;currentUser.position=position;currentUser.center=center;currentUser.dept=dept;currentUser.org_role=orgRole;
+    try{
+      sessionStorage.setItem(AUTH_USER_KEY,name);
+      sessionStorage.setItem(AUTH_DEPT_KEY,dept);
+      sessionStorage.setItem(AUTH_ORG_CENTER_KEY,center);
+      sessionStorage.setItem(AUTH_ORG_ROLE_KEY,orgRole);
+    }catch(e){
+      if(window.__HWM_AUTH){window.__HWM_AUTH.user=name;window.__HWM_AUTH.dept=dept;window.__HWM_AUTH.orgCenter=center;window.__HWM_AUTH.orgRole=orgRole;}
+    }
   }
 }
 
@@ -713,7 +755,7 @@ function sysDoRosterSync(){
   for(var i=0;i<toAdd.length;i++){
     var ae=toAdd[i];
     if(USERS[ae.name])continue;
-    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:false,kpi:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
+    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:false,kpi:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
     added++;
   }
   var removed=0;
@@ -723,7 +765,7 @@ function sysDoRosterSync(){
     if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toRemove[j]);
   }
   if(added>0||removed>0){
-    saveUserSettings();syncAllToCloud();sysRenderUserTable();
+    saveUserSettings();if(typeof syncAllToCloud==='function')syncAllToCloud();sysRenderUserTable();
     var msg='';
     if(added>0)msg+='✅ 新增 '+added+' 个用户';
     if(removed>0)msg+=(msg?'，':'')+'🗑 清理 '+removed+' 个离职用户';
@@ -784,7 +826,7 @@ function sysDoCleanUnauthorized(){
   var removed=0;
   for(var i=0;i<toClean.length;i++){if(USERS[toClean[i]]){delete USERS[toClean[i]];removed++;}}
   if(removed>0){
-    saveUserSettings();syncAllToCloud();sysRenderUserTable();
+    saveUserSettings();if(typeof syncAllToCloud==='function')syncAllToCloud();sysRenderUserTable();
     _showAlert('✅ 已清理 '+removed+' 个未授权用户（默认用户及有权限的用户已保留）','清理完成');
   }
   overlay.remove();
@@ -804,14 +846,9 @@ function applySysFilterToUids(uids){
       var name=(u.name||'').toLowerCase();
       if(name.indexOf(search)<0&&uid.toLowerCase().indexOf(search)<0)return false;
     }
-    if(center){
-      var c=u.dept||getRosterCenterForName(u.name);
-      if(c!==center)return false;
-    }
-    if(dept){
-      var d=u.dept||getRosterDeptForName(u.name);
-      if(d!==dept)return false;
-    }
+    var orgUnits=getUserOrgUnits(u);
+    if(center&&orgUnits.center!==center)return false;
+    if(dept&&orgUnits.dept!==dept)return false;
     return true;
   });
 }
@@ -835,9 +872,8 @@ function toggleSysHeaderFilter(type){
   var uids=Object.keys(USERS);
   for(var i=0;i<uids.length;i++){
     var u=USERS[uids[i]];
-    var val="";
-    if(type==="center"){val=u.dept||getRosterCenterForName(u.name)||"";}
-    else{val=u.dept||getRosterDeptForName(u.name)||"";}
+    var orgUnits=getUserOrgUnits(u);
+    var val=type==="center"?orgUnits.center:orgUnits.dept;
     if(val)values[val]=true;
   }
   var dd=document.createElement("div");
@@ -885,8 +921,8 @@ function getRosterLookup(){
     for(var i=0;i<allEmployees.length;i++){
       var e=allEmployees[i];
       if(e&&e.name){
-        var c='',d=e.dept||'';
-        if(d){var m=String(d).match(/^([^/]+)/);if(m)c=m[1];}
+        var c=String(e.center||'').trim(),d=String(e.dept||'').trim();
+        if(!c&&d){var m=d.match(/^([^/]+)/);if(m)c=m[1];}
         map[e.name]={center:c,dept:d,email:e.email||''};
       }
     }
