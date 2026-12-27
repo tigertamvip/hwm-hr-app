@@ -1,6 +1,7 @@
 -- ===== 公司与部门年度三件大事：独立权威记录 =====
 -- 本脚本仅用于测试环境验证。当前不执行于生产数据库。
 -- 每个公司/部门、每个年度仅一条记录；员工周计划不保存副本。
+-- scope_key：公司为 global；部门为负责人 UID。部门成员以系统维护的直属关系递归认定。
 
 CREATE TABLE IF NOT EXISTS hwm_annual_priorities (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),

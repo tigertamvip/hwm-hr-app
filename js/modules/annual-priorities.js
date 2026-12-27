@@ -7,7 +7,7 @@ function _apEsc(value){return typeof _h==='function'?_h(value==null?'':value):St
 function _apUid(){return currentUser&&currentUser._uid||'';}
 function _apConfig(){return window.APP_CONFIG&&window.APP_CONFIG.priorityOwners||{};}
 function _apDeptForPlan(plan){var emp=typeof getViewedUserEmp==='function'?getViewedUserEmp():null;return String((emp&&emp.dept)||plan.dept||(currentUser&&currentUser.dept)||'').trim();}
-function _apViewKey(plan){return (plan&&plan.name||'')+'|'+(plan&&plan.year||'')+'|'+_apDeptForPlan(plan||{});}
+function _apViewKey(plan){return (plan&&plan.name||'')+'|'+(plan&&plan.year||'')+'|'+_apDeptForPlan(plan||{})+'|'+_apResolveDepartmentHead(plan||{});}
 function _apCurrentPlan(){return typeof _wpCurrent!=='undefined'&&_wpCurrent&&_wpCurrent.plan?_wpCurrent.plan:null;}
 function _apOwnerName(uid){return uid&&typeof USERS!=='undefined'&&USERS[uid]?USERS[uid].name||'':'';}
 function _apValidConfiguredUid(uid){return !!(uid&&typeof USERS!=='undefined'&&USERS[uid]);}
@@ -24,31 +24,49 @@ function _apResolveGeneralManager(){
   if(preferred.length>1)return '';
   return exact.length===1?exact[0]:'';
 }
-function _apResolveDepartmentHead(dept){
-  if(!dept)return '';
+function _apEmployeeUidForPlan(plan){
+  if(typeof _getWPPlanOwnerUid==='function'){var uid=_getWPPlanOwnerUid(plan);if(uid)return uid;}
+  if(typeof USERS==='undefined')return '';
+  for(var uid in USERS){if(USERS[uid]&&USERS[uid].name===plan.name)return uid;}
+  return '';
+}
+function _apUidByName(name){if(typeof USERS==='undefined')return '';var found='',count=0;for(var uid in USERS){if(USERS[uid]&&USERS[uid].name===name){found=uid;count++;}}return count===1?found:'';}
+function _apDirectParentMap(){
+  var parents={};
+  if(typeof USERS==='undefined')return parents;
+  for(var managerUid in USERS){
+    var detail=typeof getSubordinatesDetail==='function'?getSubordinatesDetail(managerUid):(USERS[managerUid].subordinates||{});
+    if(Array.isArray(detail)){var list={};detail.forEach(function(name){list[name]='direct';});detail=list;}
+    for(var childName in detail){
+      if(detail[childName]!=='direct')continue;
+      var childUid=_apUidByName(childName);if(!childUid)continue;
+      if(!parents[childUid])parents[childUid]=[];
+      parents[childUid].push(managerUid);
+    }
+  }
+  return parents;
+}
+function _apRootForEmployee(uid,dept){
+  if(!uid||!dept)return '';
+  var parents=_apDirectParentMap(),queue=[uid],visited={},roots={};
+  while(queue.length){
+    var current=queue.shift();if(visited[current])continue;visited[current]=true;
+    var directParents=(parents[current]||[]).filter(function(parentUid){return USERS[parentUid]&&USERS[parentUid].dept===dept;});
+    if(!directParents.length){roots[current]=true;continue;}
+    directParents.forEach(function(parentUid){if(!visited[parentUid])queue.push(parentUid);});
+  }
+  var rootIds=Object.keys(roots);if(rootIds.length!==1)return '';
+  var root=rootIds[0],hasDirectChild=false;
+  for(var childUid in parents){if(parents[childUid].indexOf(root)>=0){hasDirectChild=true;break;}}
+  return hasDirectChild?root:'';
+}
+function _apResolveDepartmentHead(plan){
+  var dept=_apDeptForPlan(plan);if(!dept)return '';
   var configured=_apConfig().departmentHeads&&_apConfig().departmentHeads[dept];
   if(_apValidConfiguredUid(configured))return configured;
-  if(typeof USERS==='undefined')return '';
-  var center=[],candidates=[];
-  for(var uid in USERS){
-    var u=USERS[uid];if(!u||u.dept!==dept)continue;
-    if(u.role==='center_head')center.push(uid);
-    var rank=0,position=u.position||'';
-    if(/董事长/.test(position))rank=110;
-    else if(/总经理/.test(position))rank=100;
-    else if(/总监/.test(position))rank=90;
-    else if(/负责人/.test(position))rank=80;
-    else if(/经理/.test(position))rank=70;
-    else if(/主管|组长/.test(position))rank=60;
-    if(rank)candidates.push({uid:uid,rank:rank});
-  }
-  if(center.length===1)return center[0];
-  if(center.length>1)return '';
-  var maxRank=0;
-  candidates.forEach(function(c){if(c.rank>maxRank)maxRank=c.rank;});
-  var top=candidates.filter(function(c){return c.rank===maxRank&&maxRank>0;});
-  return top.length===1?top[0].uid:'';
+  return _apRootForEmployee(_apEmployeeUidForPlan(plan),dept);
 }
+function _apDepartmentScopeKey(plan){var owner=_apState.departmentOwnerUid||_apResolveDepartmentHead(plan);return owner||'unassigned:'+_apDeptForPlan(plan);}
 function _apEmptyRecord(scope,scopeKey,year,ownerUid){return{scope:scope,scope_key:scopeKey,year:year,items:['','',''],owner_uid:ownerUid||'',owner_name:_apOwnerName(ownerUid),version:0,updated_by:'',updated_at:null};}
 function _apNormalizeRecord(row,scope,scopeKey,year,ownerUid){
   var empty=_apEmptyRecord(scope,scopeKey,year,ownerUid);
@@ -93,27 +111,27 @@ async function _apQuery(scope,scopeKey,year){
 }
 async function _loadAnnualPriorities(plan,options){
   if(!plan||!plan.year||typeof supabase==='undefined'||!supabase||!supabase.from)return;
-  var key=_apViewKey(plan),silent=!!(options&&options.silent),gen=++_apLoadGeneration,dept=_apDeptForPlan(plan);
+  var key=_apViewKey(plan),silent=!!(options&&options.silent),gen=++_apLoadGeneration,dept=_apDeptForPlan(plan),departmentScopeKey=_apDepartmentScopeKey(plan);
   if(!silent||_apState.key!==key){
     _apState.key=key;
     _apState.expanded=_apReadExpanded(plan.year);
     _apState.status='loading';_apState.error='';_apState.hasUpdate=false;
     _apState.companyOwnerUid=_apResolveGeneralManager();
-    _apState.departmentOwnerUid=_apResolveDepartmentHead(dept);
+    _apState.departmentOwnerUid=_apResolveDepartmentHead(plan);
     _apState.company=_apEmptyRecord('company','global',plan.year,_apState.companyOwnerUid);
-    _apState.department=_apEmptyRecord('department',dept,plan.year,_apState.departmentOwnerUid);
+    _apState.department=_apEmptyRecord('department',departmentScopeKey,plan.year,_apState.departmentOwnerUid);
     _apRefreshPanel();
   }
   _apStartSync();
   try{
     var requests=[_apQuery('company','global',plan.year)];
-    if(dept)requests.push(_apQuery('department',dept,plan.year));
+    if(_apState.departmentOwnerUid)requests.push(_apQuery('department',departmentScopeKey,plan.year));
     var rows=await Promise.all(requests);
     if(gen!==_apLoadGeneration)return;
     var previousCompanyVersion=_apState.company&&_apState.company.version||0;
     var previousDepartmentVersion=_apState.department&&_apState.department.version||0;
     _apState.company=_apNormalizeRecord(rows[0],'company','global',plan.year,_apState.companyOwnerUid);
-    _apState.department=_apNormalizeRecord(dept?rows[1]:null,'department',dept,plan.year,_apState.departmentOwnerUid);
+    _apState.department=_apNormalizeRecord(_apState.departmentOwnerUid?rows[1]:null,'department',departmentScopeKey,plan.year,_apState.departmentOwnerUid);
     _apState.status='ready';_apState.error='';
     if(silent&&(_apState.company.version>previousCompanyVersion||_apState.department.version>previousDepartmentVersion))_apState.hasUpdate=true;
     _apRefreshPanel();
@@ -143,7 +161,7 @@ function _apRenderItems(scope,record,plan){
   }else{
     var hasItems=record.items.some(function(item){return String(item||'').trim();});
     if(!hasItems){
-      var emptyText=scope==='company'?'总经理尚未发布公司年度三件大事':(_apDeptForPlan(plan)?'部门负责人尚未发布部门年度三件大事':'当前员工未设置部门');
+      var emptyText=scope==='company'?'总经理尚未发布公司年度三件大事':(!_apDeptForPlan(plan)?'当前员工未设置部门':(!_apState.departmentOwnerUid?'暂未唯一确定部门负责人，请在系统维护中完善直属关系':'部门负责人尚未发布部门年度三件大事'));
       html+='<div class="ap-empty">'+_apEsc(emptyText)+'</div>';
     }else{
       for(var j=0;j<3;j++){
