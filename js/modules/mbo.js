@@ -59,6 +59,19 @@ function _calcRemainingDays(plannedDate,actualDate){
   return'<span style="color:#6D9D39">'+diff+'天</span>';
 }
 
+// Excel 专用纯文本剩余日：与页面计算口径一致，但不携带任何 HTML 标记。
+function _getWPRemainingDaysText(plannedDate,actualDate){
+  if(actualDate)return'0';
+  if(!plannedDate)return'';
+  var today=_getTodayStr();
+  var pd=new Date(plannedDate+'T00:00:00');
+  var td=new Date(today+'T00:00:00');
+  var diff=Math.floor((pd-td)/(1000*60*60*24));
+  if(diff<0)return'已超'+Math.abs(diff)+'天';
+  if(diff===0)return'今天截止';
+  return diff+'天';
+}
+
 // ★ V0.4.91e: 计算任务耗时（工作日，排除周末+法定假日）
 function _calcTaskDuration(task){
   if(!task||!task.startDate)return null;
@@ -322,6 +335,19 @@ function getSharedToMeList(){
   return result;
 }
 
+// ★ 查看共享周计划：反查当前用户的直属上级（遍历用户目录，谁的直接下属含我即为我的直属上级；矩阵管理下可有多个）
+function getDirectSuperiors(){
+  if(!currentUser||!currentUser.name)return[];
+  var myName=currentUser.name;
+  var result=[];
+  for(var uid in USERS){
+    if(!USERS[uid]||USERS[uid].name===myName)continue;
+    var detail=getSubordinatesDetail(uid);
+    if(detail&&detail[myName]==='direct')result.push(USERS[uid].name);
+  }
+  return result;
+}
+
 // 年度下拉仅保留 2026 年、当前年份和下一年，并按年份去重、升序排列。
 function _getWPYearOptions(now){
   var current=(now||new Date()).getFullYear();
@@ -383,7 +409,7 @@ function initWPModule(){
     try{renderWPUserInfo();}catch(e){console.warn('renderWPUserInfo failed:',e);}
     try{renderWPSubSelect();}catch(e){console.warn('renderWPSubSelect failed:',e);}
     // ★ V0.5.79b: 加载可见性 + 分享下拉
-    try{loadWPVisibility();renderWPSharedSelect();}catch(e){console.warn('renderWPSharedSelect failed:',e);}
+    try{loadWPVisibility();renderWPSharedView();}catch(e){console.warn('renderWPSharedView failed:',e);}
     try{onWPMonthChange();}catch(e){console.warn('onWPMonthChange failed:',e);}
     // ★ V0.4.77: 员工本人进入MBO时自动导航到当前周（避免空白状态）
     if(_wpCurrent&&!_wpCurrent.plan&&!_wpViewingSubordinate&&!_wpViewingDeptMember){
@@ -1210,6 +1236,13 @@ function _getWPSubSelectMarkup(){
       '</div>'+
       '<div class="wp-custom-dropdown" id="wpSubDropdown" style="display:none"></div>'+
     '</div>'+
+    '<div class="wp-custom-select" id="wpSharedViewCustom" style="display:none">'+
+      '<div class="wp-custom-trigger" id="wpSharedViewTrigger" onclick="toggleWPSharedViewDropdown()">'+
+        '<span id="wpSharedViewTriggerText">查看共享周计划</span>'+
+        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'+
+      '</div>'+
+      '<div class="wp-custom-dropdown" id="wpSharedViewDropdown" style="display:none"></div>'+
+    '</div>'+
     '<button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周计划可见性">共享我的周计划</button>'+
     '<button class="wp-btn-myplan" id="wpBtnMyPlan" onclick="switchToMyWP()" title="回到我的计划" style="display:none">回到我的计划</button>'+
   '</div>';
@@ -1266,11 +1299,7 @@ function renderWPSubSelect(){
     _wpSubData.options.push({name:nonDirect[i],rel:'indirect'});
     _wpSubData.details[nonDirect[i]]='indirect';
   }
-  // ★ V0.6.1j: 加入共享同事
-  for(var i=0;i<sharedNames.length;i++){
-    _wpSubData.options.push({name:sharedNames[i],rel:'shared'});
-    _wpSubData.details[sharedNames[i]]='shared';
-  }
+  // 共享同事已移至独立"查看共享周计划"下拉，不再并入下属数据源
 
   // 更新触发器文字
   var triggerText=document.getElementById('wpSubTriggerText');
@@ -1281,14 +1310,14 @@ function renderWPSubSelect(){
     }else if(_wpViewingDeptMember){
       triggerText.textContent=_wpViewingDeptMember;
       _wpSubData.selected=_wpViewingDeptMember;
-    }else if(_wpViewingShared){
-      triggerText.textContent=_wpViewingShared;
-      _wpSubData.selected=_wpViewingShared;
     }else{
       triggerText.textContent='审阅下属周计划';triggerText.style.color='';
       _wpSubData.selected='';
     }
   }
+  // ★ 仅在有下属时显示"审阅下属"下拉；共享同事改由独立"查看共享周计划"下拉承载
+  var subCustom=document.getElementById('wpSubCustom');
+  if(subCustom)subCustom.style.display=(subs.length>0||nonDirect.length>0)?'':'none';
 
   // ★ 分组渲染下拉内容
   var dd=document.getElementById('wpSubDropdown');
@@ -1317,17 +1346,7 @@ function renderWPSubSelect(){
         ddHtml+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSubOption(\''+esc(nonDirect[i])+'\',\''+esc(nonDirect[i])+'\',\'indirect\')"><span style="margin-right:8px;color:#3b82f6">●</span>'+esc(nonDirect[i])+'</div>';
       }
     }
-    // ★ V0.6.1j: 分隔线 + 其他同事（授权我阅览其周计划的同事）
-    if(sharedNames.length>0){
-      if(directOpts.length>0||nonDirect.length>0){
-        ddHtml+='<div style="border-top:1px solid #e5e7eb;margin:6px 0"></div>';
-      }
-      ddHtml+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">其他同事</div>';
-      for(var i=0;i<sharedNames.length;i++){
-        var isActive=(sharedNames[i]===_wpViewingShared)?' active':'';
-        ddHtml+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSubOption(\''+esc(sharedNames[i])+'\',\''+esc(sharedNames[i])+'\',\'shared\')"><span style="margin-right:8px;color:#f59e0b">●</span>'+esc(sharedNames[i])+'</div>';
-      }
-    }
+    // 共享同事组已移至独立"查看共享周计划"下拉
     ddHtml+='<div style="height:12px"></div>';
     dd.innerHTML=ddHtml;
   }
@@ -1336,6 +1355,8 @@ function renderWPSubSelect(){
   var myBtn=document.getElementById('wpBtnMyPlan');
   var viewingOtherPlan=_wpViewingSubordinate||_wpViewingDeptMember||_wpViewingShared||_wpViewingMergedUrgent;
   if(myBtn)myBtn.style.display=viewingOtherPlan?'inline-flex':'none';
+  // ★ 同步渲染"查看共享周计划"独立下拉（可见性+触发器+分组内容）
+  try{renderWPSharedView();}catch(e){console.warn('renderWPSharedView failed:',e);}
 }
 
 function switchToMyWP(){
@@ -1350,8 +1371,8 @@ function switchToMyWP(){
   _wpCurrent.mergedTasks=null;
   var triggerText=document.getElementById('wpSubTriggerText');
   if(triggerText){triggerText.textContent='审阅下属周计划';triggerText.style.color='';}
-  var sharedTriggerText=document.getElementById('wpSharedTriggerText');
-  if(sharedTriggerText)sharedTriggerText.textContent='📖 查看授权我阅览其周计划的同事';
+  var sharedViewTriggerText=document.getElementById('wpSharedViewTriggerText');
+  if(sharedViewTriggerText)sharedViewTriggerText.textContent='查看共享周计划';
   // ★ V0.6.1dg: 清理合并视图的残留 DOM
   var content=document.getElementById('wpContent');
   if(content){
@@ -1363,7 +1384,7 @@ function switchToMyWP(){
   loadWPData();
   renderWPUserInfo();
   renderWPSubSelect();
-  renderWPSharedSelect();
+  renderWPSharedView();
   showWPEmpty();
   
   // ★ V0.5.50: 同步计算当前周并选中，避免双重渲染导致的跳动
@@ -1514,6 +1535,100 @@ function selectWPSubOption(val,name,rel){
     onWPSubordinateChange(val);
   }
 }
+
+// ★ 查看共享周计划：独立下拉 — 直属上级★置顶 / 其他同事●，点击查看复用 _wpViewingShared 只读视图
+function renderWPSharedView(){
+  var custom=document.getElementById('wpSharedViewCustom');
+  if(!custom)return;
+  var shared=getSharedToMeList();
+  var myName=(currentUser&&currentUser.name)||'';
+  var superiors=getDirectSuperiors();
+  var superiorNames=[],otherNames=[];
+  for(var i=0;i<shared.length;i++){
+    var nm=shared[i].name;
+    if(!nm||nm===myName||_isResignedByName(nm))continue;
+    if(superiors.indexOf(nm)>=0)superiorNames.push(nm);
+    else otherNames.push(nm);
+  }
+  var total=superiorNames.length+otherNames.length;
+  custom.style.display=''; // ★ 入口始终可见：让所有下属都知道可在此对齐上级/同事周计划
+  // 触发器文字：查看共享时显示当前人名，否则显示默认
+  var triggerText=document.getElementById('wpSharedViewTriggerText');
+  if(triggerText)triggerText.textContent=_wpViewingShared?_wpViewingShared:'查看共享周计划';
+  // 下拉内容：直属上级组置顶 + 其他同事组
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(!dd)return;
+  if(total===0){
+    dd.innerHTML='<div style="padding:12px 14px;font-size:13px;color:#6b7280;line-height:1.7;max-width:260px">暂无同事分享周计划给你。<br>可联系你的上级或同事，通过「共享我的周计划」授权你查看，便于对齐工作、形成合力。</div>';
+    return;
+  }
+  var html='';
+  if(superiorNames.length>0){
+    html+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">直属上级</div>';
+    for(var i=0;i<superiorNames.length;i++){
+      var nm=superiorNames[i];
+      var isActive=(nm===_wpViewingShared)?' active':'';
+      html+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSharedView(\''+esc(nm)+'\')"><span style="margin-right:8px;color:#1B2A4A">★</span>'+esc(nm)+'</div>';
+    }
+  }
+  if(otherNames.length>0){
+    if(superiorNames.length>0)html+='<div style="border-top:1px solid #e5e7eb;margin:6px 0"></div>';
+    html+='<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">其他同事</div>';
+    for(var i=0;i<otherNames.length;i++){
+      var nm=otherNames[i];
+      var isActive=(nm===_wpViewingShared)?' active':'';
+      html+='<div class="wp-custom-option'+isActive+'" onclick="selectWPSharedView(\''+esc(nm)+'\')"><span style="margin-right:8px;color:#f59e0b">●</span>'+esc(nm)+'</div>';
+    }
+  }
+  html+='<div style="height:12px"></div>';
+  dd.innerHTML=html;
+}
+function toggleWPSharedViewDropdown(){
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(!dd)return;
+  var isOpen=dd.style.display==='block';
+  if(isOpen){dd.style.display='none';_returnDropdownToParent(dd);return;}
+  var trigger=document.getElementById('wpSharedViewTrigger');
+  if(trigger){_positionDropdown(dd,trigger);}
+  dd.style.display='block';
+  _setupDropdownScrollHint(dd);
+  setTimeout(function(){document.addEventListener('click',_wpCloseSharedViewDropdown);},50);
+}
+function _wpCloseSharedViewDropdown(e){
+  var trigger=document.getElementById('wpSharedViewTrigger');
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(!dd)return;
+  if(trigger&&trigger.contains(e.target))return;
+  if(dd.contains(e.target))return;
+  dd.style.display='none';
+  _returnDropdownToParent(dd);
+  document.removeEventListener('click',_wpCloseSharedViewDropdown);
+}
+function selectWPSharedView(name){
+  var dd=document.getElementById('wpSharedViewDropdown');
+  if(dd){dd.style.display='none';_returnDropdownToParent(dd);}
+  document.removeEventListener('click',_wpCloseSharedViewDropdown);
+  _wpViewingSubordinate=null;
+  _wpViewingDeptMember=null;
+  _wpViewingShared=name;
+  _wpRevisionMode=false;
+  _wpCurrent={year:null,month:null,week:null,plan:null};
+  loadWPData();
+  renderWPUserInfo();
+  renderWPSubSelect();
+  showWPEmpty();
+  onWPMonthChange();
+  var yEl=document.getElementById('wpYear');
+  var mEl=document.getElementById('wpMonth');
+  var autoY=yEl?parseInt(yEl.value):new Date().getFullYear();
+  var autoM=mEl?parseInt(mEl.value):(new Date().getMonth()+1);
+  var sCurrISO=getCurrentISOWeek();
+  var sMapped=isoWeekToMonthWeek(sCurrISO.week);
+  if(sCurrISO.year!==autoY) sMapped={month:1,week:1};
+  setTimeout(function(){ try{selectWP(autoY,sMapped.month,sMapped.week);}catch(e){console.warn('auto-selectWP after shared view failed:',e);} }, 100);
+}
+window.selectWPSharedView=selectWPSharedView;
+window.toggleWPSharedViewDropdown=toggleWPSharedViewDropdown;
 
 // ★ V0.6.1df: 下属重急事项合并视图
 async function _renderMergedUrgentView(){
@@ -3289,8 +3404,9 @@ function _arrangeWPToolbar(){
   for(var i=0;i<nodes.length;i++){
     var node=nodes[i];
     if(node===sub)continue;
+    if(node.id==='wpImportFileInput'){tools.appendChild(node);continue;}
     var action=node.getAttribute('onclick')||'';
-    if(/exportCurrentWP|deleteCurrentWPPlan|viewBossEval/.test(action)||node.classList.contains('wp-toolbar-divider'))tools.appendChild(node);
+    if(/exportCurrentWP|importCurrentWP|deleteCurrentWPPlan|viewBossEval/.test(action)||node.classList.contains('wp-toolbar-divider'))tools.appendChild(node);
     else workflow.appendChild(node);
   }
   var stepButtons=Array.from(workflow.querySelectorAll('button'));
@@ -3419,6 +3535,8 @@ function renderWPTable(plan){
     }
     // 工具操作紧跟周小结，保存入口由深蓝页眉统一承载。
     html+='<span class="wp-toolbar-divider" aria-hidden="true"></span>';
+    html+='<button class="wp-btn-export wp-btn-import" onclick="importCurrentWP()" title="从本地Excel导入周计划"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span> 导入周计划</button>';
+    html+='<input type="file" id="wpImportFileInput" accept=".xlsx" style="display:none" onchange="handleCurrentWPImport(this)">';
     html+='<button class="wp-btn-export" onclick="exportCurrentWP()" title="导出周计划"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周计划</button>';
     var isDeleteLocked=plan.firstSubmittedAt||plan.summarySubmittedAt||isLockedByBoss||plan.bossEvaluated;
     if(isDeleteLocked){
@@ -3676,6 +3794,10 @@ function renderWPTable(plan){
   
   // Section 2: Supervisor Review
   var reviewContent = (plan.supervisorReview&&plan.supervisorReview.content)||'';
+  var reviewStrengths = (plan.supervisorReview&&plan.supervisorReview.strengths)||'';
+  var reviewExpectations = (plan.supervisorReview&&plan.supervisorReview.expectations)||'';
+  // 兼容旧版单栏综合评价：未拆分前保留在左侧，确保历史内容不丢失。
+  if(!reviewStrengths&&!reviewExpectations&&reviewContent)reviewStrengths=reviewContent;
   var reviewReviewer = (plan.supervisorReview&&plan.supervisorReview.reviewerName)||'';
   var reviewUpdatedAt = (plan.supervisorReview&&plan.supervisorReview.updatedAt)||'';
   
@@ -3687,7 +3809,10 @@ function renderWPTable(plan){
   else if(isSupervisor&&!isEmployee) html+='<span class="wp-feedback-reviewer">（您可在此填写评价）</span>';
   html+='</div>';
   if(isSupervisor&&!isEmployee){
-    html+='<textarea class="wp-feedback-textarea" id="wpSupervisorReview" placeholder="请对下属本周工作表现进行评价，包括工作质量、效率、态度等方面..." onblur="saveWPFeedback(\'supervisorReview\',this.value)">'+_h(reviewContent)+'</textarea>';
+    html+='<div class="wp-summary-grid wp-supervisor-grid">';
+    html+='<div class="wp-summary-field"><label for="wpSupervisorStrengths">亮点与进步：哪些值得肯定？</label><textarea id="wpSupervisorStrengths" class="wp-summary-input" placeholder="本周有哪些突出表现、进步或值得肯定的做法…" onblur="saveWPSupervisorReviewParts()">'+_h(reviewStrengths)+'</textarea></div>';
+    html+='<div class="wp-summary-field"><label for="wpSupervisorExpectations">新的期望：如何更进一步？</label><textarea id="wpSupervisorExpectations" class="wp-summary-input" placeholder="对后续工作有哪些新的期望、改进方向或支持建议…" onblur="saveWPSupervisorReviewParts()">'+_h(reviewExpectations)+'</textarea></div>';
+    html+='</div>';
     // ★ V0.6.1.hh: 奖牌选择器 — 上级点击选择整体评级
     var currentRating=plan.weeklyRating||'';
     var medals=[{key:'gold',emoji:'🥇',label:'金牌 +2',cls:'rating-gold'},{key:'silver',emoji:'🥈',label:'银牌 +1',cls:'rating-silver'},{key:'bronze',emoji:'🥉',label:'铜牌 0',cls:'rating-bronze'},{key:'warn',emoji:'⚠️',label:'待改进 -1',cls:'rating-warn'},{key:'danger',emoji:'⛔',label:'严重偏离 -2',cls:'rating-danger'}];
@@ -3697,8 +3822,14 @@ function renderWPTable(plan){
       html+='<span class="wp-rating-emoji '+md.cls+(currentRating===md.key?' rating-selected':'')+'" data-tip="'+md.label+'" onclick="saveWPRating(\''+md.key+'\',this)" title="'+md.label+'">'+md.emoji+'</span>';
     }
     html+='</div>';
-  }else if(reviewContent){
-    html+='<div class="wp-feedback-textarea" style="background:var(--card-alt);cursor:default">'+_h(reviewContent)+'</div>';
+  }else{
+    // 员工查看自己的周计划时也固定显示双栏；未评价不再退回单栏空状态。
+    var hasSupervisorReview=!!(reviewContent||reviewStrengths||reviewExpectations);
+    var reviewEmptyLabel=hasSupervisorReview?'（未填写）':'暂未评价';
+    html+='<div class="wp-summary-grid wp-supervisor-grid">';
+    html+='<div class="wp-summary-field"><label>亮点与进步：哪些值得肯定？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewStrengths||reviewEmptyLabel)+'</div></div>';
+    html+='<div class="wp-summary-field"><label>新的期望：如何更进一步？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewExpectations||reviewEmptyLabel)+'</div></div>';
+    html+='</div>';
     // 非上级看下属时显示其评级
     var ratingRead=plan.weeklyRating||'';
     if(ratingRead){
@@ -3706,8 +3837,6 @@ function renderWPTable(plan){
       var rd=ratingMap[ratingRead];
       if(rd) html+='<div class="wp-rating-display"><span class="wp-rating-display-emoji">'+rd.emoji+'</span> '+rd.label+'</div>';
     }
-  }else{
-    html+='<div class="wp-feedback-empty">暂未评价</div>';
   }
   html+='</div>';
   
@@ -3742,6 +3871,7 @@ function renderWPTable(plan){
   content.insertAdjacentHTML('beforeend',html);
   renderWPSubSelect();
   _arrangeWPToolbar();
+  _initWPAutoResizeTextareas(content);
 
   // V0.6.3a: 编辑单元格会重绘周计划表。连续两帧锁定滚动位置，避免旧容器移除后浏览器
   // 滚动锚点与 smooth scroll 介入，造成页面上下跳动或横向回弹。
@@ -4931,9 +5061,29 @@ function openWPOverviewTask(year,month,week){
   selectWP(year,month,week);
 }
 
-function _expandWPMemo(expanded){
-  var memo=document.getElementById('wpMemoPad');
-  if(memo)memo.classList.toggle('wp-memo-expanded',expanded);
+// 周计划多行输入框按内容自动增高：输入、初始渲染和只读切换时均完整显示文字。
+function _autoResizeWPTextarea(el){
+  if(!el||el.tagName!=='TEXTAREA')return;
+  var minHeight=el.id==='wpMemoPad'?64:(el.classList.contains('wp-summary-input')?96:80);
+  el.style.height='0px';
+  // border-box 下需计入上下边框，否则最后一行仍可能被遮住约 2px。
+  var borderHeight=el.offsetHeight-el.clientHeight;
+  el.style.height=Math.max(minHeight,el.scrollHeight+borderHeight)+'px';
+  el.style.overflowY='hidden';
+}
+function _initWPAutoResizeTextareas(root){
+  var scope=root||document;
+  if(!scope||!scope.querySelectorAll)return;
+  var fields=scope.querySelectorAll('#wpMemoPad,textarea.wp-summary-input,textarea.wp-feedback-textarea');
+  for(var i=0;i<fields.length;i++){
+    (function(el){
+      if(!el._wpAutoResizeBound){
+        el._wpAutoResizeBound=true;
+        el.addEventListener('input',function(){_autoResizeWPTextarea(el);});
+      }
+      _autoResizeWPTextarea(el);
+    })(fields[i]);
+  }
 }
 
 // ★ V0.1.35: 时间管理规则面板 — 摘要驾驶舱，结论常驻、明细分层、规则按需
@@ -4985,9 +5135,11 @@ function _renderTimeManagementPanel(plan){
   html+='<span>日常紧急</span><span>+1.5</span><span>−1</span><span>−3</span>';
   html+='<span>日常事项</span><span>+1</span><span>−0.5</span><span>−2</span></div>';
   html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂停中”终止计算，积分=0；逾期未超 5 个工作日为逾期完成，超 5 个工作日自动判定未做。</p></div>';
-  html+='<div class="wp-overview-memo"><textarea id="wpMemoPad" oninput="wpMemoInput(this)" onfocus="_expandWPMemo(true)" onblur="_expandWPMemo(false)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
+  // 先关闭可折叠的概览明细，再放小备忘：无论明细展开或收起，小备忘始终可见。
+  html+='</div>';
+  html+='<div class="wp-overview-memo wp-overview-memo--always"><textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
   if(_memoEditable)html+='<small>输入即自动保存</small>';
-  html+='</div></div></div></section>';
+  html+='</div></div></section>';
   return html;
 }
 
@@ -5022,7 +5174,312 @@ async function deleteCurrentWPPlan(){
   showToast('🗑 本周行动项已清空');
 }
 
+// ===== 周计划 Excel 导入导出统一模板 =====
+var WP_EXCEL_TASK_HEADERS=['姓名','部门','岗位','序号','完成状态','任务项','优先级','启动日','交付日','剩余日','实际完成日','积分','协同人','协同状态','所需支持','上级阅评'];
+var WP_EXCEL_LABELS={
+  achievements:'【员工小结】成果与收获',
+  improvements:'【员工小结】不足与改进',
+  reflections:'【员工小结】习得与感悟',
+  innovation:'【员工小结】创新与合理化建议',
+  strengths:'【主管阅评】亮点与进步',
+  expectations:'【主管阅评】新的期望',
+  skipLevel:'【隔级主管阅评】',
+  memo:'【小备忘】'
+};
+function _getWPExcelCollabStatusText(plan,taskIndex,rawSupporters){
+  var supporters=_getTaskSupportersForDisplay(plan,taskIndex,rawSupporters);
+  if(!supporters.length)return '—';
+  var weekId=_collabWeekId(plan.year,plan.month,plan.week),ownerUid=_getWPPlanOwnerUid(plan);
+  var task=plan.tasks&&plan.tasks[taskIndex],taskId=task&&task.task_id;
+  var result=[];
+  for(var i=0;i<supporters.length;i++){
+    var s=supporters[i],raw=taskId?_collabStatusFor(ownerUid,weekId,taskId,s.uid):'pending';
+    var text=raw==='accepted'?'已接受':raw==='rejected'?'已拒绝':'待响应';
+    result.push(s.name+'（'+text+'）');
+  }
+  return result.join('、');
+}
+function _buildWPExcelRows(p){
+  _calcWeekScore(p);
+  var title=p.name+' '+p.year+'年'+p.month+'月 第'+p.week+'周 工作计划';
+  var rows=[[title],WP_EXCEL_TASK_HEADERS.slice()];
+  for(var i=0;i<p.tasks.length;i++){
+    var t=p.tasks[i]||{};
+    var supporters=_getTaskSupportersForDisplay(p,i,t.supporters).map(function(s){return s.name;}).join('、');
+    var score=p._taskScores&&typeof p._taskScores[i]!=='undefined'?p._taskScores[i]:'';
+    rows.push([
+      p.name||'',p.dept||'',p.position||'',i+1,t.status||'',t.work||'',t.goal||'',
+      t.startDate||'',t.plannedDate||'',_getWPRemainingDaysText(t.plannedDate||'',t.actualDate||''),
+      t.actualDate||'',score,supporters,_getWPExcelCollabStatusText(p,i,t.supporters),t.remarks||'',t.bossFeedback||''
+    ]);
+  }
+  var summary=_parseWPSummaryParts(p.weekSummary||'');
+  function sparseRow(values){var row=new Array(WP_EXCEL_TASK_HEADERS.length).fill('');for(var key in values)row[Number(key)]=values[key];return row;}
+  rows.push([]);
+  // 员工小结四栏，与页面分栏结构一致；每组占四列。
+  rows.push(sparseRow({0:WP_EXCEL_LABELS.achievements,4:WP_EXCEL_LABELS.improvements,8:WP_EXCEL_LABELS.reflections,12:WP_EXCEL_LABELS.innovation}));
+  rows.push(sparseRow({0:summary.achievements||'',4:summary.improvements||'',8:summary.reflections||'',12:summary.innovation||''}));
+  var review=p.supervisorReview||{},strengths=review.strengths||'',expectations=review.expectations||'';
+  if(!strengths&&!expectations&&review.content)strengths=review.content;
+  rows.push([]);
+  // 主管阅评左右两栏，每组占八列。
+  rows.push(sparseRow({0:WP_EXCEL_LABELS.strengths,8:WP_EXCEL_LABELS.expectations}));
+  rows.push(sparseRow({0:strengths,8:expectations}));
+  rows.push([WP_EXCEL_LABELS.skipLevel,(p.skipLevelSuggestion&&p.skipLevelSuggestion.content)||'']);
+  rows.push([]);
+  rows.push([WP_EXCEL_LABELS.memo,p.memo||'']);
+  return rows;
+}
+// ===== 导出范围选择：当前周 / 指定周 =====
+function _getWPExportYears(){
+  var current=new Date().getFullYear(),years=[2026,current,current+1,current-1,current-2];
+  for(var id in (_wpData||{})){
+    var match=id.match(/^(\d{4})-/);if(match)years.push(Number(match[1]));
+  }
+  var unique=[];for(var i=0;i<years.length;i++)if(unique.indexOf(years[i])<0)unique.push(years[i]);
+  return unique.sort(function(a,b){return a-b;});
+}
 function exportCurrentWP(){
+  var p=_wpCurrent.plan;if(!p){_showAlert('请先选择一个周计划');return;}
+  closeWPExportDialog();
+  var years=_getWPExportYears(),yearOptions='',monthOptions='',weekOptions='';
+  for(var yi=0;yi<years.length;yi++)yearOptions+='<option value="'+years[yi]+'"'+(years[yi]===Number(p.year)?' selected':'')+'>'+years[yi]+'年</option>';
+  for(var m=1;m<=12;m++)monthOptions+='<option value="'+m+'"'+(m===Number(p.month)?' selected':'')+'>'+m+'月</option>';
+  var defaultExportWeek=Math.min(4,Math.max(1,Number(p.week)||1));
+  for(var w=1;w<=4;w++)weekOptions+='<option value="'+w+'"'+(w===defaultExportWeek?' selected':'')+'>第'+w+'周</option>';
+  var currentLabel=p.year+'年'+p.month+'月 第'+p.week+'周';
+  var html='<div class="_confirm-overlay hwm-dialog-overlay" id="wpExportDialog">'+
+    '<div class="_confirm-card hwm-dialog-card wp-export-dialog" role="dialog" aria-modal="true" aria-labelledby="wpExportDialogTitle">'+
+    '<div class="_confirm-title hwm-dialog-head" data-eyebrow="导出周计划 · EXPORT"><h2 id="wpExportDialogTitle">选择导出范围</h2><button type="button" class="_confirm-close hwm-dialog-close" onclick="closeWPExportDialog()" aria-label="关闭">×</button></div>'+
+    '<div class="modal-body wp-export-body">'+
+    '<div class="wp-export-current">当前查看：<strong>'+_h(p.name||'')+'</strong> · '+_h(currentLabel)+'</div>'+
+    '<div class="wp-export-scope-options">'+
+    '<label class="wp-export-option"><input type="radio" name="wpExportScope" value="current" checked onchange="_setWPExportScope(\'current\')"><span><strong>导出当前周</strong><small>'+_h(currentLabel)+'</small></span></label>'+
+    '<label class="wp-export-option"><input type="radio" name="wpExportScope" value="custom" onchange="_setWPExportScope(\'custom\')"><span><strong>导出指定周</strong><small>自行选择需要导出的年月和周次</small></span></label>'+
+    '</div>'+
+    '<div class="wp-export-week-picker" id="wpExportWeekPicker" style="display:none">'+
+    '<select id="wpExportYear" onchange="_setWPExportScope(\'custom\')">'+yearOptions+'</select>'+
+    '<select id="wpExportMonth" onchange="_setWPExportScope(\'custom\')">'+monthOptions+'</select>'+
+    '<select id="wpExportWeek" onchange="_setWPExportScope(\'custom\')">'+weekOptions+'</select>'+
+    '</div>'+
+    '<div class="wp-export-note">导出使用最新模板，包含任务、员工小结、主管阅评和小备忘；不会切换当前页面。</div>'+
+    '</div>'+
+    '<div class="hwm-dialog-footer"><button type="button" class="hwm-dialog-secondary" onclick="closeWPExportDialog()">取消</button><button type="button" class="hwm-dialog-primary" id="wpExportConfirm" onclick="confirmWPExportScope()">开始导出</button></div>'+
+    '</div></div>';
+  document.body.insertAdjacentHTML('beforeend',html);
+  var overlay=document.getElementById('wpExportDialog');
+  if(overlay)overlay.addEventListener('click',function(e){if(e.target===overlay)closeWPExportDialog();});
+}
+function closeWPExportDialog(){var dialog=document.getElementById('wpExportDialog');if(dialog)dialog.remove();}
+function _setWPExportScope(scope){
+  var radio=document.querySelector('input[name="wpExportScope"][value="'+scope+'"]');if(radio)radio.checked=true;
+  var picker=document.getElementById('wpExportWeekPicker');if(picker)picker.style.display=scope==='custom'?'grid':'none';
+}
+async function confirmWPExportScope(){
+  var p=_wpCurrent.plan;if(!p){closeWPExportDialog();_showAlert('请先选择一个周计划');return;}
+  var checked=document.querySelector('input[name="wpExportScope"]:checked');
+  var scope=checked?checked.value:'current';
+  var y=Number(p.year),m=Number(p.month),w=Number(p.week);
+  if(scope==='custom'){
+    y=Number(document.getElementById('wpExportYear').value);
+    m=Number(document.getElementById('wpExportMonth').value);
+    w=Number(document.getElementById('wpExportWeek').value);
+  }
+  var button=document.getElementById('wpExportConfirm');if(button){button.disabled=true;button.textContent='正在读取…';}
+  try{
+    await _exportWPWeek(y,m,w);
+    // 所选周无数据时弹窗保持打开，恢复按钮便于改选其他周；成功导出时弹窗已关闭。
+    if(document.getElementById('wpExportDialog')&&button){button.disabled=false;button.textContent='开始导出';}
+  }catch(e){_showAlert('导出失败：'+e.message);if(button){button.disabled=false;button.textContent='开始导出';}}
+}
+async function _exportWPWeek(y,m,w){
+  var current=_wpCurrent.plan;
+  if(current&&Number(current.year)===Number(y)&&Number(current.month)===Number(m)&&Number(current.week)===Number(w)){
+    closeWPExportDialog();_exportWPPlanToExcel(current);return;
+  }
+  var plan=getWP(y,m,w);
+  if(!plan){
+    try{
+      var raw=localStorage.getItem(getWPLocalStorageKey()),data=raw?JSON.parse(raw):{};
+      plan=data[makeWPId(y,m,w)]||null;
+    }catch(e){}
+  }
+  if(!plan){
+    // 仅在本地未找到时刷新云端数据；保留当前页面和当前计划引用，不调用 selectWP。
+    var currentRef=_wpCurrent;
+    try{await loadWPData();_wpCurrent=currentRef;plan=getWP(y,m,w);}catch(e){_wpCurrent=currentRef;}
+  }
+  if(!plan){_showAlert(y+'年'+m+'月第'+w+'周暂无可导出的周计划，未生成文件。');return;}
+  closeWPExportDialog();_exportWPPlanToExcel(plan);
+}
+
+function _exportWPPlanToExcel(p){
+  if(!p){_showAlert('请先选择一个周计划');return;}
+  if(typeof XLSX==='undefined'||typeof XLSX.utils==='undefined'){_showAlert('Excel导出组件未加载完成，请稍后重试');return;}
+  try{
+    var rows=_buildWPExcelRows(p),hdrs=WP_EXCEL_TASK_HEADERS,taskCount=p.tasks.length;
+    var ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:9},{wch:12},{wch:16},{wch:6},{wch:12},{wch:48},{wch:13},{wch:12},{wch:12},{wch:12},{wch:12},{wch:8},{wch:20},{wch:28},{wch:30},{wch:34}];
+    ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:hdrs.length-1}}];
+    if(taskCount>1){
+      for(var mc=0;mc<3;mc++)ws['!merges'].push({s:{r:2,c:mc},e:{r:1+taskCount,c:mc}});
+    }
+    for(var fr=2+taskCount;fr<rows.length;fr++){
+      var first=rows[fr]&&rows[fr][0];
+      if(first===WP_EXCEL_LABELS.achievements){
+        for(var sr=fr;sr<=fr+1;sr++)for(var sg=0;sg<4;sg++)ws['!merges'].push({s:{r:sr,c:sg*4},e:{r:sr,c:sg*4+3}});
+      }else if(first===WP_EXCEL_LABELS.strengths){
+        for(var vr=fr;vr<=fr+1;vr++)for(var vg=0;vg<2;vg++)ws['!merges'].push({s:{r:vr,c:vg*8},e:{r:vr,c:vg*8+7}});
+      }else if(first===WP_EXCEL_LABELS.skipLevel||first===WP_EXCEL_LABELS.memo){
+        ws['!merges'].push({s:{r:fr,c:1},e:{r:fr,c:hdrs.length-1}});
+      }
+    }
+    var titleStyle={font:{bold:true,sz:12,name:'Microsoft YaHei',color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'3B7DB4'}},alignment:{horizontal:'center',vertical:'center',wrapText:true}};
+    var headStyle={font:{bold:true,sz:9,name:'Microsoft YaHei',color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1A3C5E'}},alignment:{horizontal:'center',vertical:'center',wrapText:true},border:{top:{style:'thin',color:{rgb:'D0D0D0'}},bottom:{style:'thin',color:{rgb:'D0D0D0'}},left:{style:'thin',color:{rgb:'D0D0D0'}},right:{style:'thin',color:{rgb:'D0D0D0'}}}};
+    ws['!rows']=[{hpx:28},{hpx:30}];
+    for(var r=0;r<rows.length;r++){
+      var isBlankRow=rows[r].every(function(value){return value===''||value===null||typeof value==='undefined';});
+      if(r>=2)ws['!rows'][r]={hpx:isBlankRow?10:(r<2+taskCount?28:((rows[r][0]===WP_EXCEL_LABELS.memo||(r>0&&(rows[r-1][0]===WP_EXCEL_LABELS.achievements||rows[r-1][0]===WP_EXCEL_LABELS.strengths)))?64:34))};
+      for(var c=0;c<hdrs.length;c++){
+        var ref=XLSX.utils.encode_cell({r:r,c:c});
+        // 空白单元格也补入样式，确保有效区域边框连续完整。
+        if(!ws[ref])ws[ref]={t:'s',v:''};
+        if(r===0){ws[ref].s=Object.assign({},titleStyle,{border:headStyle.border});continue;}
+        if(r===1){ws[ref].s=headStyle;continue;}
+        var isTask=r>=2&&r<2+taskCount;
+        var isFeedbackLabel=!isTask&&Object.keys(WP_EXCEL_LABELS).some(function(k){return ws[ref].v===WP_EXCEL_LABELS[k];});
+        ws[ref].s={
+          font:{sz:9,name:'Microsoft YaHei',bold:isFeedbackLabel},
+          fill:{fgColor:{rgb:isFeedbackLabel?'F0F5F8':(isTask&&(r%2===0)?'F5F8FC':'FFFFFF')}},
+          alignment:{horizontal:isTask&&[5,13,14,15].indexOf(c)<0?'center':'left',vertical:isTask||isFeedbackLabel?'center':'top',wrapText:true},
+          border:headStyle.border
+        };
+      }
+    }
+    ws['!freeze']={xSplit:0,ySplit:2};
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,p.year+'-'+p.month+'-'+p.week);
+    XLSX.writeFile(wb,'周工作计划_'+p.name+'_'+p.year+'_'+p.month+'_W'+p.week+'.xlsx');
+  }catch(e){_showAlert('导出失败：'+e.message+'\n\n如果反复出现此错误请联系管理员');}
+}
+
+// ===== 本地 Excel 导入 =====
+function _getCurrentWPImportError(){
+  var p=_wpCurrent.plan;
+  if(!p)return '请先选择一个周计划';
+  if(_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember||!currentUser||currentUser.name!==p.name)return '只能导入本人当前的周计划';
+  if(p.firstSubmittedAt||p.summarySubmittedAt||p.frozen||p.bossEvaluated)return '当前周已提交、已锁定或上级已评价，请先撤回提交或解除锁定后再导入';
+  return '';
+}
+function importCurrentWP(){
+  var error=_getCurrentWPImportError();if(error){_showAlert(error);return;}
+  if(typeof XLSX==='undefined'||typeof XLSX.utils==='undefined'){_showAlert('Excel导入组件未加载完成，请稍后重试');return;}
+  var input=document.getElementById('wpImportFileInput');
+  if(input){input.value='';input.click();}
+}
+function _wpExcelCellText(value){return value===undefined||value===null?'':String(value).trim();}
+function _wpExcelDate(value,field,rowNo){
+  var text=_wpExcelCellText(value);if(!text)return '';
+  var match=text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if(!match)throw new Error('第'+rowNo+'行「'+field+'」日期格式不正确，请使用 YYYY-MM-DD');
+  return match[1]+'-'+String(match[2]).padStart(2,'0')+'-'+String(match[3]).padStart(2,'0');
+}
+function _parseWPExcelAOA(aoa,p){
+  if(!Array.isArray(aoa)||aoa.length<2)throw new Error('文件内容为空，请使用系统最新导出的周计划');
+  var title=_wpExcelCellText(aoa[0]&&aoa[0][0]);
+  var meta=title.match(/^(.+?)\s+(\d{4})年(\d{1,2})月\s*第(\d{1,2})周\s*工作计划$/);
+  if(!meta)throw new Error('文件标题无法识别，请先在本系统重新导出周计划再编辑');
+  if(meta[1]!==p.name)throw new Error('文件属于「'+meta[1]+'」，与当前员工「'+p.name+'」不一致');
+  if(Number(meta[2])!==Number(p.year)||Number(meta[3])!==Number(p.month)||Number(meta[4])!==Number(p.week))throw new Error('文件周次为'+meta[2]+'年'+meta[3]+'月第'+meta[4]+'周，与当前周不一致');
+  var headers=(aoa[1]||[]).map(_wpExcelCellText);
+  for(var h=0;h<WP_EXCEL_TASK_HEADERS.length;h++)if(headers.indexOf(WP_EXCEL_TASK_HEADERS[h])<0)throw new Error('缺少「'+WP_EXCEL_TASK_HEADERS[h]+'」列，请使用系统最新导出模板');
+  function col(name){return headers.indexOf(name);}
+  var tasks=[],feedback={},seenLabels={},inFeedback=false;
+  for(var r=2;r<aoa.length;r++){
+    var row=aoa[r]||[],label=_wpExcelCellText(row[0]);
+    if(label===WP_EXCEL_LABELS.achievements&&_wpExcelCellText(row[4])===WP_EXCEL_LABELS.improvements){
+      inFeedback=true;
+      seenLabels[WP_EXCEL_LABELS.achievements]=true;seenLabels[WP_EXCEL_LABELS.improvements]=true;seenLabels[WP_EXCEL_LABELS.reflections]=true;seenLabels[WP_EXCEL_LABELS.innovation]=true;
+      var summaryValues=aoa[r+1]||[];
+      feedback[WP_EXCEL_LABELS.achievements]=_wpExcelCellText(summaryValues[0]);
+      feedback[WP_EXCEL_LABELS.improvements]=_wpExcelCellText(summaryValues[4]);
+      feedback[WP_EXCEL_LABELS.reflections]=_wpExcelCellText(summaryValues[8]);
+      feedback[WP_EXCEL_LABELS.innovation]=_wpExcelCellText(summaryValues[12]);
+      r++;continue;
+    }
+    if(label===WP_EXCEL_LABELS.strengths){inFeedback=true;seenLabels[label]=true;if(_wpExcelCellText(row[8])===WP_EXCEL_LABELS.expectations){seenLabels[WP_EXCEL_LABELS.expectations]=true;r++;}continue;}
+    if(label.charAt(0)==='【'){inFeedback=true;seenLabels[label]=true;feedback[label]=_wpExcelCellText(row[1]);continue;}
+    if(inFeedback)continue;
+    var hasContent=false;
+    for(var rc=0;rc<row.length;rc++)if(_wpExcelCellText(row[rc])){hasContent=true;break;}
+    if(!hasContent)continue;
+    var rowNo=r+1,status=_wpExcelCellText(row[col('完成状态')]),goal=_wpExcelCellText(row[col('优先级')]);
+    if(status&&WP_STATUS_OPTIONS.indexOf(status)<0)throw new Error('第'+rowNo+'行完成状态「'+status+'」不在系统选项中');
+    if(goal&&WP_GOAL_OPTIONS.indexOf(goal)<0)throw new Error('第'+rowNo+'行优先级「'+goal+'」不在系统选项中');
+    tasks.push({
+      seq:tasks.length+1,_sourceSeq:_wpExcelCellText(row[col('序号')])||String(tasks.length+1),
+      status:status,work:_wpExcelCellText(row[col('任务项')]),goal:goal,
+      startDate:_wpExcelDate(row[col('启动日')],'启动日',rowNo),
+      plannedDate:_wpExcelDate(row[col('交付日')],'交付日',rowNo),
+      actualDate:_wpExcelDate(row[col('实际完成日')],'实际完成日',rowNo),
+      supporters:_wpExcelCellText(row[col('协同人')]),remarks:_wpExcelCellText(row[col('所需支持')])
+    });
+    if(tasks.length>200)throw new Error('任务超过200项，请分周整理后再导入');
+  }
+  var labelKeys=Object.keys(WP_EXCEL_LABELS);
+  for(var lk=0;lk<labelKeys.length;lk++){
+    var requiredLabel=WP_EXCEL_LABELS[labelKeys[lk]];
+    if(!seenLabels[requiredLabel])throw new Error('缺少「'+requiredLabel+'」区域，请使用系统最新导出模板');
+  }
+  return {
+    tasks:tasks,
+    weekSummary:_composeWPSummaryParts({achievements:feedback[WP_EXCEL_LABELS.achievements]||'',improvements:feedback[WP_EXCEL_LABELS.improvements]||'',reflections:feedback[WP_EXCEL_LABELS.reflections]||'',innovation:feedback[WP_EXCEL_LABELS.innovation]||''}),
+    memo:feedback[WP_EXCEL_LABELS.memo]||''
+  };
+}
+function _mergeWPImportedTasks(currentTasks,importedTasks){
+  var bySeq={};
+  for(var i=0;i<currentTasks.length;i++){var old=currentTasks[i],key=String(old.seq||i+1);if(!bySeq[key])bySeq[key]=old;}
+  return importedTasks.map(function(item,index){
+    var base=bySeq[String(item._sourceSeq)]||null;
+    var merged=base?Object.assign({},base):{work:'',goal:'',startDate:'',plannedDate:'',actualDate:'',estimatedHours:'',status:'',supporters:'',problems:'',problemType:'',needBoss:'',bossFeedback:'',aiSuggestion:'',remarks:''};
+    var fields=['status','work','goal','startDate','plannedDate','actualDate','supporters','remarks'];
+    for(var f=0;f<fields.length;f++)merged[fields[f]]=item[fields[f]]||'';
+    merged.seq=index+1;
+    merged.bossFeedback=base?(base.bossFeedback||''):'';
+    return merged;
+  });
+}
+async function handleCurrentWPImport(input){
+  var file=input&&input.files&&input.files[0];if(!file)return;
+  try{
+    var permissionError=_getCurrentWPImportError();if(permissionError)throw new Error(permissionError);
+    if(!/\.xlsx$/i.test(file.name||''))throw new Error('请选择系统导出的 .xlsx 文件');
+    if(file.size>10*1024*1024)throw new Error('文件超过10MB，请使用系统导出的周计划文件');
+    var buffer=await new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(reader.result);};reader.onerror=function(){reject(new Error('无法读取本地文件'));};reader.readAsArrayBuffer(file);});
+    var wb=XLSX.read(new Uint8Array(buffer),{type:'array'});
+    var ws=wb.Sheets[wb.SheetNames[0]];
+    if(!ws)throw new Error('文件中没有可读取的工作表');
+    var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+    var p=_wpCurrent.plan,parsed=_parseWPExcelAOA(aoa,p);
+    var confirmed=await _showConfirm('将用「'+file.name+'」替换当前周的 '+parsed.tasks.length+' 项任务、员工小结和小备忘。\n\n主管阅评、隔级阅评和每项任务的上级阅评均保留系统原值；剩余日、积分与协同状态由系统重新计算。\n\n是否继续导入？','确认导入周计划');
+    if(!confirmed)return;
+    p.tasks=_mergeWPImportedTasks(p.tasks||[],parsed.tasks);
+    p.weekSummary=parsed.weekSummary;
+    p.memo=parsed.memo;
+    var now=new Date();
+    p.weekSummaryUpdatedAt=parsed.weekSummary?now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0'):'';
+    p.updatedAt=now.toISOString();
+    _wpSummaryInnovationOpen=!!_parseWPSummaryParts(parsed.weekSummary).innovation;
+    _calcWeekScore(p);
+    saveWP(p.year,p.month,p.week,p);
+    renderWPTable(p);
+    showToast('已导入 '+parsed.tasks.length+' 项任务、员工小结和小备忘');
+  }catch(e){_showAlert('导入失败：'+(e&&e.message?e.message:'文件无法识别'));}
+  finally{try{input.value='';}catch(e){}}
+}
+
+function _exportCurrentWPLegacy(){
   var p=_wpCurrent.plan;if(!p){_showAlert('请先选择一个周计划');return;}
   
   // 检查 XLSX 是否可用
@@ -5344,7 +5801,27 @@ function toggleWPSummaryInnovation(){
   grid.classList.toggle('has-innovation',_wpSummaryInnovationOpen);
   button.textContent=_wpSummaryInnovationOpen?'− 收起创新与合理化建议':'＋ 添加创新与合理化建议';
   button.setAttribute('aria-expanded',_wpSummaryInnovationOpen?'true':'false');
-  if(_wpSummaryInnovationOpen){var input=document.getElementById('wpSummaryInnovation');if(input)input.focus();}
+  if(_wpSummaryInnovationOpen){var input=document.getElementById('wpSummaryInnovation');if(input){_autoResizeWPTextarea(input);input.focus();}}
+}
+
+// 直属主管双栏阅评：结构化保存，同时合成旧 content 字段供历史统计与导出继续使用。
+function _composeWPSupervisorReviewContent(strengths,expectations){
+  var parts=[];
+  if(strengths)parts.push('【亮点与进步】\n'+strengths);
+  if(expectations)parts.push('【新的期望】\n'+expectations);
+  return parts.join('\n\n');
+}
+function saveWPSupervisorReviewParts(){
+  var p=_wpCurrent.plan;
+  if(!p)return;
+  var strengthsEl=document.getElementById('wpSupervisorStrengths');
+  var expectationsEl=document.getElementById('wpSupervisorExpectations');
+  var strengths=(strengthsEl?strengthsEl.value:'').replace(/^\s+|\s+$/g,'');
+  var expectations=(expectationsEl?expectationsEl.value:'').replace(/^\s+|\s+$/g,'');
+  if(!p.supervisorReview)p.supervisorReview={};
+  p.supervisorReview.strengths=strengths;
+  p.supervisorReview.expectations=expectations;
+  saveWPFeedback('supervisorReview',_composeWPSupervisorReviewContent(strengths,expectations));
 }
 
 // ========== 周计划评价反馈保存 ==========
@@ -5977,7 +6454,7 @@ function wpVisGrant(name){
   document.getElementById('wpVisSearch').value='';
   wpVisSearchMember();
   // 重新渲染顶栏下拉
-  renderWPSharedSelect();
+  renderWPSharedView();
   showToast('已授权 '+name+' 查看您的周计划');
 }
 
@@ -5987,7 +6464,7 @@ function wpVisRevoke(name){
   if(idx>=0)_wpVisibility.sharedTo.splice(idx,1);
   saveWPVisibility();
   renderWPVisGrantList();
-  renderWPSharedSelect();
+  renderWPSharedView();
   showToast('已取消 '+name+' 的查看权限');
 }
 
@@ -6026,7 +6503,7 @@ function selectWPSharedOption(name){
   if(triggerText)triggerText.textContent='📖 '+name;
   loadWPData();
   renderWPSubSelect();
-  renderWPSharedSelect();
+  renderWPSharedView();
   renderWPUserInfo();
   // 切换到当前年月
   var nowD=new Date();
