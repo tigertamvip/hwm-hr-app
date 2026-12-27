@@ -7810,7 +7810,72 @@ function _hrTop5Parse(value){
   var valid={};HR_TOP5_OPTIONS.forEach(function(g){g.items.forEach(function(name){valid[name]=true;});});
   return String(value||'').split(/[、,，;；\n]/).map(function(s){return s.trim();}).filter(function(s){return s&&valid[s];}).slice(0,5);
 }
-function _hrTop5ButtonText(value){var selected=_hrTop5Parse(value);return selected.length?selected.join('、'):'请选择技能优势（TOP5）';}
+function _hrTop5ButtonText(value){var selected=_hrTop5Parse(value);return selected.length?selected.map(function(name,index){return (index+1)+'. '+name;}).join('、'):'请选择技能优势（TOP5）';}
+var HR_TOP5_DEFS={
+  '成就':{en:'Achiever',text:'成就主题说明你的内在动力，它表明你始终渴望有所建树，你感到每一天似乎都从零开始。\n一天结束时，你必须获得某种有形的成果，如此才能感觉良好。\n你所谓的“每一天”指的是所有的日子——工作日、周末、休假日。无论你多么需要休息一天，如果这一天你无所事事，你就会感到不满意。\n这样的特质促使你多做事情，多出成果，也因此使得你不断的完成一项又一项的任务。你对成就的不懈追求或许缺乏逻辑，甚至漫无边际。\n然后，它将伴随你一生。作为一名追求成就的人，你必须学会与这种隐隐的不满足感相处。它毕竟不无益处。\n它给你动力，使你能长久工作而不知疲倦。它不失时机地使你奋起，去迎接新的任务和新的挑战。'},
+  '统筹':{en:'Arranger',text:'当你面对一个涉及多种因素的复杂环境时，你喜欢设法管理所有的变数，将它们反复排列，直至你确信形成最佳组合。\n在你看来，此种行为毫无特别之处。你不过是试图琢磨出做事的最佳方案而已。\n然而，其他人由于缺乏这一主题，对你的本领瞠目结舌。“你的脑袋里怎么能同时装这么多事情呢？'},
+  '信仰':{en:'Belief',text:'如果你有很强的信仰主题，那你就有持有某些经久不变的核心价值。\n这些价值因人而异，但你的信仰通常使你关注家庭，乐于助人，甚至追求灵性。无论对己对人，你都珍视责任和伦理。\n这些核心价值以多种方式影响你的行为。它们赋予你的生活以意义和满足——在你看来，金钱和名望并不完全代表成功。\n它们为你指明方向，指引你排除生活中的种种引诱和干扰，朝着恒定的目标前进。'},
+  '审慎':{en:'Deliberative',text:'为人谨慎，处事警觉。你是一个十分关注隐私的人。你深知世事难测，表面上一切井井有条，但深处危机四伏。你并不否认这些危险，相反，你把它们全部暴露在光天化日之下，逐一识别、评判，并最终消除。就此而言，你说一个十分认真的人，你对生活的态度是有所保留的。'},
+  '纪律':{en:'Discipline',text:'你的世界必须可以预测，必须井井有条，规划有序。你本能地将你的世界规范化。你建立常规，制定时间表，规定完成任务的日期。\n你把长期项目分解为一系列具体的短期计划，然后锲而不舍第逐一实施。你并不一定整洁有序，但你的确要求精确。面对生活中内在的混乱，你需要建立控制。\n常规、时间表、规范，这一切都有助于建立控制感。别人由于缺乏这种纪律主题，有时可能厌恶你建立秩序的需求，但这未必导致冲突。\n你必须了解，并非人人都像你一样渴求预测；他们自有其做事之道。'},
+  '公平':{en:'Fairness',text:'平衡对你很重要。你深知需要公平待人，无论其社会地位如何。因此，你不希望天平过于倒向任何个人。\n你确信这将导致自私自利和个人至上，使某些人凭借关系或背景，或通过贿赂而获得不公平的优势。\n你对此深恶痛绝。你自视抵御这种倾向的卫士。与这种裙带世界截然相反，你深信只有在规则明确而人人适用的恒定的环境中，才能发挥每个人的最大潜能。'},
+  '专注':{en:'Focus',text:'在专注主题的指引下你需要一个明确的目的地。没有它，你很快就会对自己的生活和工作一筹莫展。因此，每年，每月，甚至每周，你都在制定目标。\n这些目标如同罗盘，帮助你确定重点，并进行必要的修正，以保持航向。你的专注主题十分强大，因为它迫使你进行过滤。\n你本能地判断某个行动是否有助于你达到目标；无助于此的便被放弃。你的专注最终迫使你提高效率。'},
+  '责任':{en:'Responsibility',text:'你的责任主题促使你在心理上对你的诺言负全责。你一旦作出承诺，无论大小，你从感情上就觉得有义务将其完全落实。\n你的名声有赖于此。如果由于某种原因你不能兑现，你会自动寻找其他途径给对方以补偿。'},
+  '排难':{en:'Restorative',text:'战略主题使你能够透过日常琐碎，寻找前进的捷径。它不是一种可以教授的技能，而是一种与众不同的思维方式，一种独特的世界观。\n有了这种世界观，别人被复杂的事物所迷惑时，你却能识别其中的规律。'},
+  '分析':{en:'Analytical',text:'“证明它。告诉我为什么你的结论是对的。”面对此种质疑，某些人将发现他们自鸣得意的理论会枯萎和瓦解，而这恰恰是你的目的。\n你无意扼杀别人的观点，但你认定，他们的理论必须经得起检验。你自视客观和冷静。你喜欢数据，因为它们既不包含特定的价值观念，又没有特殊的目的。\n别人认为你思维逻辑严谨。久而久之，他们就习惯于请你用你的严谨思维来剖析某些人的“异想天开”和“愚钝”。'},
+  '回顾':{en:'Context',text:'你往回看是为了寻找答案。你往回看是为了了解当前。从你的制高点看去，当前变动无常，杂乱无章。\n惟有回首以往，回到策划之初，当前才重归平稳。以往是一个简明的时代，一个描画蓝图的时代。\n你回顾以往，目睹蓝图浮现，继而重归初衷。这些蓝图和初衷后来被装饰得面目全非，无从辩认，但是你的回顾主题使它们原形再现。\n这一认识使你充满信心。你排除了干扰，在了解事物内涵的基础上明智决策。'},
+  '前瞻':{en:'Futuristic',text:'“如果这样，那该多好……”你是个喜欢遥望天际的人。未来使你着迷。未来如同墙壁上的投影，在你眼中惟妙惟肖。这幅细致入微的图画催你奋进，奔向明天。\n虽然未来图景的具体内容取决于你的其他优势和兴趣——更好的产品，更好的队伍，更好的生活，或更好的世界——它将永远给你以灵感。\n你是一个幻想家，能看到未来的种种可能，并珍视这样的想象。当现实使你一筹莫展，而你周围的人又过于世俗时，你就会唤起对未来的憧憬，继而精力倍增，同时振奋别人。'},
+  '理念':{en:'Ideation',text:'理念就是概念，就是对大部分事件的最合理的解释。当你透过复杂的表层，发现一个精彩而简明的概念，继而解释事物的本质时，你会喜不自胜。理念是一种关联。\n你的头脑总在寻找关联；因此，当表面截然不同的现象被某个不起眼的纽带联系在一起时，你会感到新奇。\n一个理念是对习以为常的挑战的全新见解。你乐于将我们熟知的世界转一个圈，让我们从一个陌生但充满新意的角度看它。\n你喜爱所有这些理念。因为它们深刻。因为它们新颖。因为它们能正本清源。因为它们引发争论。因为它们怪诞。'},
+  '搜集':{en:'Input',text:'你充满好奇。你爱攒东西。你可能搜集各种信息，譬如词汇、事实、书籍和语录。你也可能搜集有形的东西，如蝴蝶、垒球卡、瓷娃娃或老照片等等。无论你搜集什么，你这样做是因为你感兴趣。你好奇心不泯。世界的激动人心之处其多姿多彩，变幻无穷。如果你博览群书，你的目的未必是完善你的理论，而是积累更多的信息。'},
+  '思维':{en:'Intellection',text:'你喜欢思考。你喜欢思想活动。你喜欢锻炼你的大脑“肌肉”，把它们四面抻扯。这种对思想活动的需求有可能是专注的，专注的焦点取决于你的其他优势。'},
+  '学习':{en:'Learner',text:'你热爱学习。你最感兴趣的题目取决于你的其他主题和经历。但无论是什么题目，你总是受到学习过程的吸引。\n过程，而不是内容或结果，最使你兴奋。从无知到熟练的扎实而执著的进程使你精力倍增。\n入门的快感；初学者背诵或实践学到的内容；掌握一门新技术而日益增强的信心——这些学习的过程深深吸引着你。'},
+  '战略':{en:'Strategic',text:'战略主题使你能够透过日常琐碎，寻找前进的捷径。它不是一种可以教授的技能，而是一种与众不同的思维方式，一种独特的世界观。\n有了这种世界观，别人被复杂的事物所迷惑时，你却能识别其中的规律。'},
+  '行动':{en:'Activator',text:'“什么时候可以开始？”当你比较喜欢问这个问题的时候。当你知道，没有行动，一切皆为空谈。惟有行动才能做事情，惟有行动才能出业绩。\n一旦作出决定，你就必须行动。在你看来，行动和思考并不互相排斥。你作出决定，采取行动，检验结果，继而学习和进步。\n在学习的基础上，你决定你未来一步接一步的行动。如果你没有作出反应的对象，你怎么能够进步？你的答案很简单，不能。你必须不断走出下一步。'},
+  '统率':{en:'Command',text:'统率主题促使你实施指挥。与有的人不同，你对将自己的观点强加于人并无不适。相反，你一旦形成观点，就必须与人分享。\n你一旦确定目标，就要用它来统一众人的思想，否则就会坐立不安。你不怕对立；相反，你确信对立是解决难题的第一步。\n因此，你要求他们明辨是非，开诚布公。你推动他们承担风险，甚至会为此而逼迫他们。虽然有人会对此表示厌恶，指责你刚愎自用，但他们又常常会自愿让你掌舵。\n人们往往拥戴那些立场鲜明的人，那些确定方向，然后率领他们前进的人。人们会拥戴你。你一呼百应，你发号施令。'},
+  '沟通':{en:'Communication',text:'你喜欢解释、描述、主持、演讲和写作。这是你的沟通主题在起作用。\n概念索然无味，事件平淡无奇，你需要将它们激活，使它们生机勃勃，激动人心，引人入胜。所以你就把事件编成故事，频繁讲述。\n你用形象、案例和比喻赋予枯燥的概念以生气。你希望你所传达的信息——思想、事件、产品的特征和功能、发明或一堂课——被人铭记。你想把他们的注意力吸引过来，然后捕捉和锁定它。\n这种愿望驱动你搜寻完美的语句，使你陶醉于生动而富有感染力的词汇组合。\n正因为如此，别人乐于听你侃侃而谈。你用语言勾画的图象激发他们的兴趣，澄清他们的眼界，并激励他们去行动'},
+  '竞争':{en:'Competition',text:'竞争扎根于比较。当你环视四周时，你本能地意识到别人的业绩。他们的业绩就是你的最终标尺。\n无论你如何苦干，无论你的动机如何高尚，如果你仅仅达到自身目标，但未能傲视同侪，你就会感到现有的成绩空洞无物。如同所有的竞争者，你需要其他人。\n你需要比较，因为如果你能比较，你就能竞争，而如果你能竞争，你就能取胜。一旦取胜，你就能感受到无与伦比的快慰。'},
+  '完美':{en:'Maximizer',text:'你的标准是优秀，而不是平均。把低于平均的业绩稍微提高到平均之上需要艰苦努力，且无法使你满足。\n而把本已不俗的业绩转变成出类拔萃，需要相同的努力，但远比前者激动人心。优势，无论属于你自己还是别人，都使你着迷。\n由于你对优势情有独钟，别人会认为你不能一视同仁。你更愿与欣赏你优势的人相处。\n同样，你喜欢结交发现并培养自身优势的人。你避开力图修理你，使你样样精通的人。你不想终生哀叹自己的欠缺；相反，你想发挥你的天生优势。这样更开心，更有效，并且，与常人所思相反，要求更高。'},
+  '自信':{en:'Self-Assurance',text:'在你的心灵最深处，你对自己的优势充满信心。你深知你是个有能力的人——有能力冒风险，有能力接受新的挑战，有能力提出要求，并且更重要的是，有能力履行诺言。\n然后不仅如此，由于具有自信的主题，你不仅对自己的能力，而且对自己的判断充满信心。当你观察世界的时候，你深知你的视点与众不同。\n而由于没有人看问题的角度与你完全一样，你知道没有人能为你作决定；也没有人能告诉你如何去思考。'},
+  '追求':{en:'Significance',text:'你希望在别人的眼中非同凡响。你希望获得真正意义上的“认可”。你希望自己的意见受到重视。你希望出人头地。你希望出名。\n你尤其希望别人了解和赞赏你的独特优势。你渴望别人赞扬你是一个可信赖和专业化的成功人士。'},
+  '取悦':{en:'Woo',text:'取悦的英文原意是把别人争取过来。你酷爱的挑战就是结识新人并赢得其好感。你从不怕见生人。\n相反，你见到生人精力倍增。你受他们的吸引。你想知道他们的姓名，问他们问题，寻找与他们的共同兴趣，以便攀谈，建立友情。\n有的人避免与人攀谈，因为它们担心话不投机。'},
+  '适应':{en:'Adaptability',text:'活在当下，适应能力对于每个人来说都是非常重要的，拥有这一项特质的人，不把未来视为固定的目的地。相反，你认为未来是你在现有选择的基础上创造出来的。\n因此，你通过选择逐一发现你的未来。你本质上是一个非常灵活的人，即使工作的不同需求把你东拉西扯，你仍能保持高效率。'},
+  '关联':{en:'Connectedness',text:'凡事发生必有原因。你对此深信不疑。你深信不疑，是因为你从心底里认为我们都是相互关联的。诚然，我们各个有别，各自对自己的判断负责，并保持选择的自由。\n但是，尽管如此，我们仍然是宏观世界的一部分。有人称其为集体的下意识，还有人称其为灵性或生命之能。\n但无论你用何种语言，你一想到我们并不相互隔绝，也不与地球及其生命隔绝，就会倍添信心。这种关联感包含了某些责任。\n如果我们都是宏观世界的一部分，我们就决不能害人，因为害人等于害己；我们决不能剥削，因为剥削别人等于剥削自己。'},
+  '伯乐':{en:'Developer',text:'你能发现别人的潜能。事实上，你常常只关注潜能。在你看来，没有人十全十美，相反，每个人都是“正在加工”中。每个人都充满可能。而正因为如此，你对他们倍加关注。\n你与别人交往的目的是帮助他们成功。你寻找各种途径挑战他们。你为他们安排各种有趣的经历，来增强他们的能力，帮助他们成功。\n有人对这些细微的变化视而不见，而你却从中辨认出得到发挥的潜能。别人的进步如同燃料，给予你力量和满足。\n久而久之，许多人会向你寻求帮助和鼓励，因为他们深知你的相助是真诚的，并能为你自身带来快慰。'},
+  '体谅':{en:'Empathy',text:'你善解人意。你能体会到他人的感受，就像体会你自己一样。你能凭直觉通过他们的眼睛看世界，并分享他们的观点。\n你未必赞同每个人的看法。你未必怜悯每个人的困境。那是“同情”，而不是体谅。\n你未必赞成每个人的选择，但你的确理解他们，而这种理解的本能是威力无穷的。你能听到无声的提问。'},
+  '和谐':{en:'Harmony',text:'你寻求共识。你认为，冲突和摩擦有害无益，所以你尽量将其化小。当你发现周围的人意见不一时，你力图求同存异。\n你力图使他们避免对抗，寻求和谐。事实上，和谐是你的核心价值。尽管无济于事，有人却总想将自己的观点强加于人，这在你看来真是难以置信。'},
+  '包容':{en:'Inclusiveness',text:'“扩大圈子”，这就是你的人生准则。你希望拉人入伙，使他们感到自己是团队的成员。有的人只参加排外的小团体；你截然不同，处处避免排外团体。\n你希望扩大团体，使尽可能多的人受益于团体的支持。你最不愿目睹有人站在圈外旁观。你请他们进来，给他们温暖。\n你天生是一个来者不拒的人。无论什么种族、性别、国籍、性格，还是信仰，你从不妄作评判。'},
+  '个别':{en:'Individualization',text:'你的个别主题使你对每个人的与众不同之处兴趣盎然。你不能容忍一概而论或简单归类，因为你不想抹煞个人特点。\n相反，你关注个人差异。你本能地观察每个人的风格、动机、思维方法和交际方式，倾听其独一无二的生活经历。'},
+  '积极':{en:'Positivity',text:'你慷慨赞人，笑容可掬，不失时机地捕捉亮点。有人说你无忧无虑。还有人但愿能像你一样乐观豁达。\n无论怎样，人们喜欢与你相处。有你在，他们的世界就更加美好，因为你的热情是如此富有感染力。'},
+  '交往':{en:'Relator',text:'你的交往主题描述你对人际关系的态度。简言之，交往主题使你与熟人的关系更紧密。\n你未必羞于结交信任——事实上，你可能有其他主题，使你从结交新朋友中获得无穷乐趣——但你的确从保持密友交往中汲取巨大的欢乐和力量。你对亲密关系感觉自然。\n一旦与人结识，你就会有意深化关系。你希望了解他们的情感、他们的目标、他们的恐惧和他们的梦想；你希望他们用相同的方式了解你。\n你深知这种密切关系不无风险——别人可能利用你——但你甘愿接受这种风险。'}
+};
+var _hrTop5TipTimer=null;
+function _ensureHRTop5Tip(){
+  var tip=document.getElementById('hrTop5Tip');
+  if(!tip){
+    tip=document.createElement('div');tip.id='hrTop5Tip';tip.className='hr-top5-tip';tip.setAttribute('role','tooltip');
+    document.body.appendChild(tip);
+  }
+  return tip;
+}
+function showHRTop5Tip(name,anchor){
+  var def=HR_TOP5_DEFS[name];if(!def)return;
+  clearTimeout(_hrTop5TipTimer);
+  var tip=_ensureHRTop5Tip();
+  tip.innerHTML='<div class="hr-top5-tip-title">'+esc(name)+(def.en?' <span>'+esc(def.en)+'</span>':'')+'</div><div class="hr-top5-tip-body">'+esc(def.text)+'</div>';
+  tip.style.visibility='hidden';tip.classList.remove('show');
+  var rect=anchor.getBoundingClientRect(),width=Math.min(360,window.innerWidth-24),height=tip.offsetHeight;
+  tip.style.maxWidth=width+'px';
+  var left=rect.left,top=rect.bottom+8;
+  if(left+width>window.innerWidth-12)left=window.innerWidth-width-12;
+  if(left<12)left=12;
+  if(top+height>window.innerHeight-12)top=rect.top-height-8;
+  if(top<12)top=12;
+  tip.style.left=left+'px';tip.style.top=top+'px';tip.style.visibility='visible';tip.classList.add('show');
+}
+function hideHRTop5Tip(){
+  clearTimeout(_hrTop5TipTimer);
+  _hrTop5TipTimer=setTimeout(function(){var tip=document.getElementById('hrTop5Tip');if(tip)tip.classList.remove('show');},80);
+}
+
 function openHRTop5Picker(){
   var input=document.getElementById('hrTop5Value');if(!input)return;
   var selected=_hrTop5Parse(input.value),html='<div class="_confirm-overlay hwm-dialog-overlay" id="hrTop5Dialog"><div class="_confirm-card hwm-dialog-card hr-top5-card" role="dialog" aria-modal="true"><div class="_confirm-title hwm-dialog-head" data-eyebrow="技能优势 · TOP5"><h2>选择技能优势（最多5项）</h2><button type="button" class="_confirm-close hwm-dialog-close" onclick="closeHRTop5Picker()" aria-label="关闭">×</button></div><div class="hr-top5-body">';
@@ -7818,15 +7883,16 @@ function openHRTop5Picker(){
     html+='<div class="hr-top5-group"><div class="hr-top5-group-title">'+group.group+'</div><div class="hr-top5-items">';
     group.items.forEach(function(name){
       var checked=selected.indexOf(name)>=0?' checked':'';
-      html+='<label class="hr-top5-option"><input type="checkbox" value="'+esc(name)+'"'+checked+' onchange="toggleHRTop5Option(this)"><span>'+esc(name)+'</span></label>';
+      html+='<label class="hr-top5-option" onmouseenter="showHRTop5Tip(\''+esc(name)+'\',this)" onmouseleave="hideHRTop5Tip()" onfocus="showHRTop5Tip(\''+esc(name)+'\',this)" onblur="hideHRTop5Tip()"><input type="checkbox" value="'+esc(name)+'"'+checked+' onchange="toggleHRTop5Option(this)"><span>'+esc(name)+'</span></label>';
     });
     html+='</div></div>';
   });
   html+='</div><div class="hwm-dialog-footer"><span class="hr-top5-count" id="hrTop5Count">已选 '+selected.length+'/5 项</span><button type="button" class="hwm-dialog-secondary" onclick="closeHRTop5Picker()">取消</button><button type="button" class="hwm-dialog-primary" onclick="confirmHRTop5Picker()">确定</button></div></div></div>';
   document.body.insertAdjacentHTML('beforeend',html);
   var overlay=document.getElementById('hrTop5Dialog');if(overlay)overlay.addEventListener('click',function(e){if(e.target===overlay)closeHRTop5Picker();});
+  var body=document.querySelector('.hr-top5-body');if(body)body.addEventListener('scroll',hideHRTop5Tip);
 }
-function closeHRTop5Picker(){var dialog=document.getElementById('hrTop5Dialog');if(dialog)dialog.remove();}
+function closeHRTop5Picker(){hideHRTop5Tip();var dialog=document.getElementById('hrTop5Dialog');if(dialog)dialog.remove();}
 function toggleHRTop5Option(box){
   var checked=document.querySelectorAll('#hrTop5Dialog input[type="checkbox"]:checked');
   if(checked.length>5){box.checked=false;showToast('最多选择5项技能优势');return;}
@@ -8790,6 +8856,11 @@ window.toggleSoonNav=toggleSoonNav;
 .hr-top5-option{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid #E5ECF2;border-radius:4px;background:#FAFCFD;color:#2C465C;font-size:12px;cursor:pointer;user-select:none}
 .hr-top5-option:has(input:checked){border-color:#8FB0C6;background:#F0F6FA}
 .hr-top5-option input{width:14px;height:14px;flex-shrink:0;accent-color:#2F648F}
+.hr-top5-tip{position:fixed;z-index:10001;max-width:360px;padding:11px 13px;border:1px solid #DDE6ED;border-radius:6px;background:#FFF;color:#2C465C;box-shadow:0 10px 30px rgba(2,49,77,.16);font-size:12px;line-height:1.65;opacity:0;pointer-events:none;transform:translateY(3px);transition:opacity .16s ease,transform .16s ease}
+.hr-top5-tip.show{opacity:1;transform:translateY(0)}
+.hr-top5-tip-title{margin-bottom:5px;color:#245B87;font-size:12px;font-weight:600}
+.hr-top5-tip-title span{margin-left:6px;color:#8A98A6;font-size:10px;font-weight:400}
+.hr-top5-tip-body{white-space:pre-wrap;line-height:1.65}
 .hr-top5-count{margin-right:auto;color:#6E8192;font-size:11px}
 #modalOverlay .hwm-dialog-footer{position:sticky;bottom:0;z-index:6;align-items:center;padding:12px 24px!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-top:1px solid #E5ECF2!important}
 #modalOverlay .hwm-dialog-footer .modal-header-btn{min-width:0;box-shadow:none}
