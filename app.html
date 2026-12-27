@@ -6569,9 +6569,10 @@ async function syncToSupabase(emp,retries){
     }
     return true;
   }catch(e){
-    if(retries<2){
-      // 等 1 秒后重试
-      await new Promise(function(r){setTimeout(r,1000);});
+    // 代理冷启动可能需数秒至十余秒：采用递增重试，避免网络瞬时超时造成“已同步失败”的误报。
+    var delays=[1500,4000,10000];
+    if(retries<delays.length){
+      await new Promise(function(r){setTimeout(r,delays[retries]);});
       return syncToSupabase(emp,retries+1);
     }
     console.warn('Supabase sync failed after retries',e);
@@ -6835,8 +6836,9 @@ async function syncAllToSupabase(employees,retries){
     }
     console.log('Synced '+employees.length+' to Supabase');
   }catch(e){
-    if(retries<2){
-      await new Promise(function(r){setTimeout(r,2000);});
+    var delays=[1500,4000,10000];
+    if(retries<delays.length){
+      await new Promise(function(r){setTimeout(r,delays[retries]);});
       return syncAllToSupabase(employees,retries+1);
     }
     console.warn('Supabase bulk sync failed after retries',e);
