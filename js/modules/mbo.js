@@ -5217,8 +5217,90 @@ function _buildWPExcelRows(p){
   rows.push([WP_EXCEL_LABELS.memo,p.memo||'']);
   return rows;
 }
+// ===== 导出范围选择：当前周 / 指定周 =====
+function _getWPExportYears(){
+  var current=new Date().getFullYear(),years=[2026,current,current+1,current-1,current-2];
+  for(var id in (_wpData||{})){
+    var match=id.match(/^(\d{4})-/);if(match)years.push(Number(match[1]));
+  }
+  var unique=[];for(var i=0;i<years.length;i++)if(unique.indexOf(years[i])<0)unique.push(years[i]);
+  return unique.sort(function(a,b){return a-b;});
+}
 function exportCurrentWP(){
   var p=_wpCurrent.plan;if(!p){_showAlert('请先选择一个周计划');return;}
+  closeWPExportDialog();
+  var years=_getWPExportYears(),yearOptions='',monthOptions='',weekOptions='';
+  for(var yi=0;yi<years.length;yi++)yearOptions+='<option value="'+years[yi]+'"'+(years[yi]===Number(p.year)?' selected':'')+'>'+years[yi]+'年</option>';
+  for(var m=1;m<=12;m++)monthOptions+='<option value="'+m+'"'+(m===Number(p.month)?' selected':'')+'>'+m+'月</option>';
+  for(var w=1;w<=6;w++)weekOptions+='<option value="'+w+'"'+(w===Number(p.week)?' selected':'')+'>第'+w+'周</option>';
+  var currentLabel=p.year+'年'+p.month+'月 第'+p.week+'周';
+  var html='<div class="_confirm-overlay hwm-dialog-overlay" id="wpExportDialog">'+
+    '<div class="_confirm-card hwm-dialog-card wp-export-dialog" role="dialog" aria-modal="true" aria-labelledby="wpExportDialogTitle">'+
+    '<div class="_confirm-title hwm-dialog-head" data-eyebrow="导出周计划 · EXPORT"><h2 id="wpExportDialogTitle">选择导出范围</h2><button type="button" class="_confirm-close hwm-dialog-close" onclick="closeWPExportDialog()" aria-label="关闭">×</button></div>'+
+    '<div class="modal-body wp-export-body">'+
+    '<div class="wp-export-current">当前查看：<strong>'+_h(p.name||'')+'</strong> · '+_h(currentLabel)+'</div>'+
+    '<div class="wp-export-scope-options">'+
+    '<label class="wp-export-option"><input type="radio" name="wpExportScope" value="current" checked onchange="_setWPExportScope(\'current\')"><span><strong>导出当前周</strong><small>'+_h(currentLabel)+'</small></span></label>'+
+    '<label class="wp-export-option"><input type="radio" name="wpExportScope" value="custom" onchange="_setWPExportScope(\'custom\')"><span><strong>导出指定周</strong><small>自行选择需要导出的年月和周次</small></span></label>'+
+    '</div>'+
+    '<div class="wp-export-week-picker" id="wpExportWeekPicker" style="display:none">'+
+    '<select id="wpExportYear" onchange="_setWPExportScope(\'custom\')">'+yearOptions+'</select>'+
+    '<select id="wpExportMonth" onchange="_setWPExportScope(\'custom\')">'+monthOptions+'</select>'+
+    '<select id="wpExportWeek" onchange="_setWPExportScope(\'custom\')">'+weekOptions+'</select>'+
+    '</div>'+
+    '<div class="wp-export-note">导出使用最新模板，包含任务、员工小结、主管阅评和小备忘；不会切换当前页面。</div>'+
+    '</div>'+
+    '<div class="hwm-dialog-footer"><button type="button" class="hwm-dialog-secondary" onclick="closeWPExportDialog()">取消</button><button type="button" class="hwm-dialog-primary" id="wpExportConfirm" onclick="confirmWPExportScope()">开始导出</button></div>'+
+    '</div></div>';
+  document.body.insertAdjacentHTML('beforeend',html);
+  var overlay=document.getElementById('wpExportDialog');
+  if(overlay)overlay.addEventListener('click',function(e){if(e.target===overlay)closeWPExportDialog();});
+}
+function closeWPExportDialog(){var dialog=document.getElementById('wpExportDialog');if(dialog)dialog.remove();}
+function _setWPExportScope(scope){
+  var radio=document.querySelector('input[name="wpExportScope"][value="'+scope+'"]');if(radio)radio.checked=true;
+  var picker=document.getElementById('wpExportWeekPicker');if(picker)picker.style.display=scope==='custom'?'grid':'none';
+}
+async function confirmWPExportScope(){
+  var p=_wpCurrent.plan;if(!p){closeWPExportDialog();_showAlert('请先选择一个周计划');return;}
+  var checked=document.querySelector('input[name="wpExportScope"]:checked');
+  var scope=checked?checked.value:'current';
+  var y=Number(p.year),m=Number(p.month),w=Number(p.week);
+  if(scope==='custom'){
+    y=Number(document.getElementById('wpExportYear').value);
+    m=Number(document.getElementById('wpExportMonth').value);
+    w=Number(document.getElementById('wpExportWeek').value);
+  }
+  var button=document.getElementById('wpExportConfirm');if(button){button.disabled=true;button.textContent='正在读取…';}
+  try{
+    await _exportWPWeek(y,m,w);
+    // 所选周无数据时弹窗保持打开，恢复按钮便于改选其他周；成功导出时弹窗已关闭。
+    if(document.getElementById('wpExportDialog')&&button){button.disabled=false;button.textContent='开始导出';}
+  }catch(e){_showAlert('导出失败：'+e.message);if(button){button.disabled=false;button.textContent='开始导出';}}
+}
+async function _exportWPWeek(y,m,w){
+  var current=_wpCurrent.plan;
+  if(current&&Number(current.year)===Number(y)&&Number(current.month)===Number(m)&&Number(current.week)===Number(w)){
+    closeWPExportDialog();_exportWPPlanToExcel(current);return;
+  }
+  var plan=getWP(y,m,w);
+  if(!plan){
+    try{
+      var raw=localStorage.getItem(getWPLocalStorageKey()),data=raw?JSON.parse(raw):{};
+      plan=data[makeWPId(y,m,w)]||null;
+    }catch(e){}
+  }
+  if(!plan){
+    // 仅在本地未找到时刷新云端数据；保留当前页面和当前计划引用，不调用 selectWP。
+    var currentRef=_wpCurrent;
+    try{await loadWPData();_wpCurrent=currentRef;plan=getWP(y,m,w);}catch(e){_wpCurrent=currentRef;}
+  }
+  if(!plan){_showAlert(y+'年'+m+'月第'+w+'周暂无可导出的周计划，未生成文件。');return;}
+  closeWPExportDialog();_exportWPPlanToExcel(plan);
+}
+
+function _exportWPPlanToExcel(p){
+  if(!p){_showAlert('请先选择一个周计划');return;}
   if(typeof XLSX==='undefined'||typeof XLSX.utils==='undefined'){_showAlert('Excel导出组件未加载完成，请稍后重试');return;}
   try{
     var rows=_buildWPExcelRows(p),hdrs=WP_EXCEL_TASK_HEADERS,taskCount=p.tasks.length;

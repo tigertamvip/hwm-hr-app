@@ -2852,6 +2852,22 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 #wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{background:#E1E6EA!important;color:#8A98A6!important;border-color:transparent!important;box-shadow:none!important;cursor:not-allowed}
 #wpToolbar.wp-toolbar--workflow button:disabled:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked:hover,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled:hover{transform:none;box-shadow:none;background:#E1E6EA!important;color:#8A98A6!important}
 
+/* 周计划导出范围弹窗 */
+.wp-export-dialog{width:460px!important;max-width:min(92vw,460px)!important}
+.wp-export-current{margin-bottom:14px;color:#6E8192;font-size:12px}
+.wp-export-current strong{color:#2C465C;font-weight:600}
+.wp-export-scope-options{display:flex;flex-direction:column;gap:8px}
+.wp-export-option{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid #DFE7ED;border-radius:4px;background:rgba(250,252,253,.72);cursor:pointer}
+.wp-export-option:has(input:checked){border-color:#8FB0C6;background:#F0F6FA}
+.wp-export-option input[type="radio"]{margin:3px 0 0;accent-color:#2F648F}
+.wp-export-option span{display:flex;flex-direction:column;gap:3px}
+.wp-export-option strong{color:#2C465C;font-size:13px;font-weight:600}
+.wp-export-option small{color:#8192A0;font-size:11px}
+.wp-export-week-picker{grid-template-columns:1.15fr 1fr 1fr;gap:8px;margin-top:12px;padding:12px;border:1px solid #E3EAF0;border-radius:4px;background:rgba(246,249,251,.72)}
+.wp-export-week-picker select{width:100%;height:36px;padding:0 8px}
+.wp-export-note{margin-top:12px;color:#8A98A6;font-size:11px;line-height:1.65}
+@media(max-width:480px){.wp-export-week-picker{grid-template-columns:1fr}.wp-export-option{padding:10px}}
+
 /* 三段式分组工具栏：左(查看类)/中(提交类)/右(工具类)，组间留白分布，按钮自然宽度稍小，组带浅色容器 */
 #wpToolbar.wp-toolbar--workflow{display:flex!important;justify-content:space-between;align-items:center;gap:12px;flex-wrap:nowrap}
 #wpToolbar .wp-toolbar-group{display:flex!important;align-items:center;gap:6px;flex-wrap:nowrap;background:#F3F5F8;border:1px solid #E9EEF3;border-radius:6px;padding:4px 6px}
