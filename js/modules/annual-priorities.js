@@ -52,25 +52,24 @@ function _apDirectParentMap(){
   }
   return parents;
 }
-function _apRootForEmployee(uid,dept){
+function _apIsCenterHead(uid){return !!(uid&&typeof USERS!=='undefined'&&USERS[uid]&&USERS[uid].role==='center_head');}
+function _apCenterHeadForEmployee(uid,dept){
   if(!uid||!dept)return '';
-  var parents=_apDirectParentMap(),queue=[uid],visited={},roots={};
+  if(_apIsCenterHead(uid)&&USERS[uid].dept===dept)return uid;
+  var parents=_apDirectParentMap(),queue=[uid],visited={},found={};
   while(queue.length){
     var current=queue.shift();if(visited[current])continue;visited[current]=true;
+    if(_apIsCenterHead(current)&&USERS[current].dept===dept){found[current]=true;continue;}
     var directParents=(parents[current]||[]).filter(function(parentUid){return USERS[parentUid]&&USERS[parentUid].dept===dept;});
-    if(!directParents.length){roots[current]=true;continue;}
     directParents.forEach(function(parentUid){if(!visited[parentUid])queue.push(parentUid);});
   }
-  var rootIds=Object.keys(roots);if(rootIds.length!==1)return '';
-  var root=rootIds[0],hasDirectChild=false;
-  for(var childUid in parents){if(parents[childUid].indexOf(root)>=0){hasDirectChild=true;break;}}
-  return hasDirectChild?root:'';
+  var centerIds=Object.keys(found);return centerIds.length===1?centerIds[0]:'';
 }
 function _apResolveDepartmentHead(plan){
   var dept=_apDeptForPlan(plan);if(!dept)return '';
   var configured=_apConfig().departmentHeads&&_apConfig().departmentHeads[dept];
   if(_apValidConfiguredUid(configured))return configured;
-  return _apRootForEmployee(_apEmployeeUidForPlan(plan),dept);
+  return _apCenterHeadForEmployee(_apEmployeeUidForPlan(plan),dept);
 }
 function _apDepartmentScopeKey(plan){var owner=_apState.departmentOwnerUid||_apResolveDepartmentHead(plan);return owner||'unassigned:'+_apDeptForPlan(plan);}
 function _apEmptyRecord(scope,scopeKey,year,ownerUid){return{scope:scope,scope_key:scopeKey,year:year,items:['','',''],owner_uid:ownerUid||'',owner_name:_apOwnerName(ownerUid),version:0,updated_by:'',updated_at:null};}
@@ -93,7 +92,8 @@ function _apIsOwnPlan(plan){return !!(currentUser&&currentUser.name&&plan&&curre
 function _apCanEdit(scope,plan){
   if(!_apIsOwnPlan(plan))return false;
   var uid=_apUid();if(!uid)return false;
-  return scope==='company'?uid===_apState.companyOwnerUid:uid===_apState.departmentOwnerUid;
+  if(scope==='company')return uid===_apState.companyOwnerUid;
+  return uid===_apState.departmentOwnerUid&&_apIsCenterHead(uid);
 }
 function _apStartSync(){
   if(typeof supabase==='undefined'||!supabase)return;
@@ -168,7 +168,7 @@ function _apRenderItems(scope,record,plan){
     var hasItems=record.items.some(function(item){return String(item||'').trim();});
     if(!hasItems){
       var year=_apYearForPlan(plan);
-      var emptyText=scope==='company'?'待总经理确定'+year+'年度三件大事':(!_apDeptForPlan(plan)?'当前员工未设置部门':(!_apState.departmentOwnerUid?'暂未唯一确定部门负责人，请在系统维护中完善直属关系':'待部门负责人确定'+year+'年度三件大事'));
+      var emptyText=scope==='company'?'待总经理确定'+year+'年度三件大事':(!_apDeptForPlan(plan)?'当前员工未设置部门':(!_apState.departmentOwnerUid?'暂未设置一级部门负责人（center_head），请在系统维护中配置':'待中心负责人确定'+year+'年度三件大事'));
       html+='<div class="ap-empty">'+_apEsc(emptyText)+'</div>';
     }else{
       for(var j=0;j<3;j++){
@@ -196,7 +196,7 @@ function _renderAnnualPriorityPanel(plan){
     html+='<div class="ap-body">';
     if(status==='loading')html+='<div class="ap-state">正在同步年度重点…</div>';
     else if(status==='error')html+='<div class="ap-state ap-state--error"><span>年度重点暂时无法同步</span><button type="button" onclick="_apRetryLoad()">重新加载</button></div>';
-    else html+='<div class="ap-grid">'+_apRenderCard('company','公司本年度三件大事',_apState.company,plan)+_apRenderCard('department','部门本年度三件大事',_apState.department,plan)+'</div>';
+    else html+='<div class="ap-grid">'+_apRenderCard('company','公司本年度三件大事',_apState.company,plan)+_apRenderCard('department','一级部门本年度三件大事',_apState.department,plan)+'</div>';
     html+='</div>';
   }
   return html+'</section>';
