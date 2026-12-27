@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1hr" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.1hs" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2026-12-26-23-56 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -703,8 +703,8 @@ body{
 .modal-header-btn--delete:active{transform:translateY(0);box-shadow:0 2px 4px rgba(245,119,112,.2)}
 .modal-close{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--card);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary)}
 .modal-body{padding:24px 40px 40px;overflow-y:auto;flex:1;background:#fff}
-#exportModal,#clearPwdModal{align-items:center}
-#exportModal .modal,#clearPwdModal .modal{max-width:420px;border-radius:4px;max-height:none;overflow:visible;padding:0 0 20px}
+#exportModal{align-items:center}
+#exportModal .modal{max-width:420px;border-radius:4px;max-height:none;overflow:visible;padding:0 0 20px}
 .pwd-input{
   width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:4px;
   font-size:16px;outline:none;text-align:center;letter-spacing:4px;
@@ -1074,7 +1074,7 @@ body{
   .modal-body{padding:0 16px}
   .modal-header{padding:12px 16px 8px}
   .modal-header h2{font-size:16px}
-  #exportModal .modal,#clearPwdModal .modal{max-width:92%;margin:0 auto}
+  #exportModal .modal{max-width:92%;margin:0 auto}
 
   /* 详情 */
   .detail-label{width:80px;font-size:12px;color:var(--text);text-align:right;padding-right:8px}
@@ -3184,20 +3184,21 @@ function togglePortalTips(){
     <div data-page-node-id="3DTU7AvPk91NmidoyvWRnf">
         <h1 data-page-node-id="oP9sCrLNa0QDgkAYkF1GPF">员工档案</h1>
         <div style="font-size:13px;color:rgba(255,255,255,.55);margin-top:2px;letter-spacing:.3px" data-page-node-id="O7Tff7FC9P9zuV5E9GeGYD">Employee Profiles</div>
-        <div class="header-sub" id="headerUser" data-page-node-id="iH9JGC2tQwomIsnHcMATn3">随时随地查询员工信息</div>
+              </div>
+    <div class="hr-header-actions" data-page-node-id="z7tygBhfQCf9nKCwwEZsQD">
+      <div class="hr-header-group" data-page-node-id="qgG6y33tgw7MzoXizmoRBB">
+        <button class="hr-btn hr-btn--primary" id="btnAdd" onclick="showAddEmployee()" disabled data-page-node-id="3aby1QYBCsTky7sGWsqm2F">新增</button>
+        <button class="hr-btn hr-btn--ghost" id="btnImport" onclick="showImport()" disabled data-page-node-id="GAgefKNaX5IlDijKZkFGnL">导入</button>
+        <button class="hr-btn hr-btn--ghost" id="btnExport" onclick="showExport()" disabled data-page-node-id="WnGeJnOEdlAbnabJiYlBCq">导出</button>
       </div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:16px" data-page-node-id="z7tygBhfQCf9nKCwwEZsQD">
-      <div style="display:flex;gap:8px" data-page-node-id="qgG6y33tgw7MzoXizmoRBB">
-        <button class="btn btn-outline btn-sm" id="btnAdd" onclick="showAddEmployee()" style="display:none" data-page-node-id="3aby1QYBCsTky7sGWsqm2F">新增</button>
-        <button class="btn btn-outline btn-sm" id="btnImport" onclick="showImport()" data-page-node-id="GAgefKNaX5IlDijKZkFGnL">导入</button>
-        <button class="btn btn-outline btn-sm" id="btnExport" onclick="showExport()" style="display:none" data-page-node-id="WnGeJnOEdlAbnabJiYlBCq">导出</button>
-        <button class="btn btn-danger-ghost" id="btnClearAll" onclick="clearAllEmployeesConfirm()" data-page-node-id="KoPAeeqgpAv9EsVYr6W0Rw">一键清空</button>
-        <button class="btn btn-return-mbo" onclick="goHome()" data-page-node-id="AA3mqdQYAmqSEFIfzmHJ8b">← 返回首页</button>
-      </div>
-      <button type="button" onclick="toggleEmpStats()" id="empStatsToggleBtn" style="padding:4px 12px;border:none;border-radius:4px;background:rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .25s ease;white-space:nowrap;backdrop-filter:blur(4px)" data-page-node-id="GNqlDffzxJbETD5QGrwBwY"><span id="empStatsToggleIcon" style="color:#fff;font-size:11px" data-page-node-id="CcvGRFI4EfICD6WfOAmTAK">▼</span><span id="empStatsToggleText" data-page-node-id="wpxtfQsNHOndSa0SYWbxzV">展开</span></button>
+      <div class="hr-header-group">
+        <button type="button" class="hr-btn hr-btn--ghost" onclick="toggleEmpStats()" id="empStatsToggleBtn" data-page-node-id="GNqlDffzxJbETD5QGrwBwY"><span id="empStatsToggleIcon" class="hr-toggle-icon" data-page-node-id="CcvGRFI4EfICD6WfOAmTAK">▼</span><span id="empStatsToggleText" data-page-node-id="wpxtfQsNHOndSa0SYWbxzV">展开</span></button>
+        <button class="hr-btn hr-btn--ghost" onclick="goHome()" data-page-node-id="AA3mqdQYAmqSEFIfzmHJ8b">返回首页</button>
+              </div>
     </div>
   </div>
 </div>
+</div><!-- /sticky-header：仅模块页眉吸顶，统计内容恢复自然文档流 -->
 <div class="emp-stats-panel collapsed" id="empStatsPanel" data-page-node-id="EElGfIgXH8PEyTttvZFmEe">
   <div class="stats-bar" id="statsBar" data-page-node-id="kHBkcFjIebSgJBILJl84Vf">
     <div class="stats-box" id="statsBox1" data-page-node-id="g0rEn8eN6pDSZwPVkQ29u5"><div style="padding:10px;text-align:center;color:var(--text-hint);font-size:12px" data-page-node-id="8XWnLq7b8pzKjyYNEFwcUe">加载中…</div></div>
@@ -3207,7 +3208,7 @@ function togglePortalTips(){
   <!-- ★ V0.1.99n: 人员结构数据看板 -->
   <div class="demographics-bar" id="demographicsBar" data-page-node-id="k9bEBGezxG9bKZdxu0chqG">
     <div class="demo-card" id="demoGender" data-page-node-id="7FDh2h4jqvO7ctW1MaTHQy">
-      <div class="demo-card-title" data-page-node-id="OMyWIXSZVrktSpBNAay6JL">👥 性别分布</div>
+      <div class="demo-card-title" data-page-node-id="OMyWIXSZVrktSpBNAay6JL">性别分布</div>
       <div class="demo-ring-wrap" data-page-node-id="DfpdFLM07HUhnUUDg9jGFj">
         <div class="demo-ring" id="demoRingGender" data-page-node-id="Pr8vp8CqFji8neGfK0DXtb"></div>
         <div class="demo-ring-center" data-page-node-id="coA6EhFXg4GKe8vrddFong">
@@ -3218,15 +3219,15 @@ function togglePortalTips(){
       <div class="demo-legend" id="demoGenderLegend" data-page-node-id="76d54KuBECja5xxKJFvq0H"></div>
     </div>
     <div class="demo-card" id="demoEdu" data-page-node-id="G6IcDkMTqKRrwiLrG6Fgpy">
-      <div class="demo-card-title" data-page-node-id="kOAjz7mhD699sen0vzFKqH">🎓 学历分布</div>
+      <div class="demo-card-title" data-page-node-id="kOAjz7mhD699sen0vzFKqH">学历分布</div>
       <div class="demo-bars" id="demoEduBars" data-page-node-id="87iy5nKmCa3TKn5dte6JVN"></div>
     </div>
     <div class="demo-card" id="demoDept" data-page-node-id="VSiXvzC5eff8CfBQomfXfH">
-      <div class="demo-card-title" data-page-node-id="lPIbSD7VnWMRM4kiFSzSDp">🏢 部门人数</div>
+      <div class="demo-card-title" data-page-node-id="lPIbSD7VnWMRM4kiFSzSDp">部门人数</div>
       <div class="demo-bars" id="demoDeptBars" data-page-node-id="HvOpBrQTRV5eKMib1FCPi9"></div>
     </div>
     <div class="demo-card demo-card-worker" id="demoWorker" data-page-node-id="ocohr4LCTWjz8OhiSLFhPz">
-      <div class="demo-card-title" data-page-node-id="fbWSTaVbEvsp9MeP7lsiJR">🏭 一线人员</div>
+      <div class="demo-card-title" data-page-node-id="fbWSTaVbEvsp9MeP7lsiJR">一线人员</div>
       <div class="demo-two-rows" data-page-node-id="gsGlDXGwdZhPK2GteH1Kzf">
         <div class="demo-row-item" data-page-node-id="SB0RB62Gncb4FiqzeEpz79">
           <div class="demo-row-label" data-page-node-id="IByLsBEyTbVAstZV8lGCYI">生产工人</div>
@@ -3291,7 +3292,6 @@ function togglePortalTips(){
 </div>
 <div class="active-filters" id="activeFilters" data-page-node-id="D3d8ToFQ8M9q9cwYgL3Xo8"></div>
 </div>
-</div><!-- /sticky-header -->
 <div class="scrollable-content" data-page-node-id="hOVKcil8iJexSMWjGfEe7b"><div class="list-section" id="listSection" data-page-node-id="AFhflPXbOt1GUtEavasADN"><div class="emp-empty" data-page-node-id="m3j8UVvd3nc4t4TEYYn3l7"><div class="emp-empty-icon" data-page-node-id="0FHGDvwEZZOnGm8UMk5YNN">⏳</div><h3 data-page-node-id="hFWhVAqIR7LqIg1DAkZzmV">正在加载档案数据...</h3></div></div></div><!-- /scrollable-content -->
 
 <div class="filter-panel-overlay" id="filterPanelOverlay" onclick="if(event.target===this)closeFilterPanel()" data-page-node-id="p25uPdsTueQZSrjySJkk8f">
@@ -3683,27 +3683,7 @@ function togglePortalTips(){
   </div>
 </div>
 
-<div id="clearPwdModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeClearPwd()" data-page-node-id="85WfX5E7mXkl43lsSR36Pk">
-  <div class="modal" data-page-node-id="uDamq67nUQv2sgME77LxQX">
-    <div class="modal-handle" data-page-node-id="ov4YSDayPJpvqoiUwQX1i9"></div>
-    <div class="modal-header" data-page-node-id="c7yFzOAohrkK64BYrD5gor">
-      <h2 data-page-node-id="YAg9ussMHBFCOvyrdfnUCj">⚠️ 清空全部数据</h2>
-      <button class="modal-close" onclick="closeClearPwd()" data-page-node-id="ACEprEWP4KhgGQw3TrQ4AQ">✕</button>
-    </div>
-    <div class="modal-body" style="padding:24px 20px;display:flex;flex-direction:column;gap:16px" data-page-node-id="YlqnkXWxfsN2LZ4TvzIV29">
-      <p style="color:var(--danger);font-size:14px;text-align:center" data-page-node-id="rn5lCxYwYqmEDIFiMFQgd3">此操作将删除全部 <strong id="clearCount" data-page-node-id="cA0CyH5gUG5opyGU3xBvoJ"></strong> 条员工记录，不可恢复！</p>
-      <p style="font-size:13px;color:var(--text-secondary);text-align:center" data-page-node-id="7xcYyVcT5SsFYv3sBOJVqO">请输入系统管理员密码确认</p>
-      <input type="password" id="clearPwdInput" class="pwd-input" placeholder="管理员密码" maxlength="20" onkeydown="if(event.key==='Enter')doClearWithPwd()" data-page-node-id="bS5aavOg4OM3giKj3nMtE1">
-      <div class="pwd-error" id="clearPwdError" data-page-node-id="zAGjlKTWSDgZNSD2buT55L"></div>
-      <div class="pwd-actions" data-page-node-id="Dfuemt05Jc6qLm2sLQNEnF">
-        <button class="pwd-btn-cancel" onclick="closeClearPwd()" data-page-node-id="rxpDiGiWWkpxhaFLBgdc1A">取消</button>
-        <button class="pwd-btn-confirm" onclick="doClearWithPwd()" data-page-node-id="BCX0oOQrBQolcMZ8iKgQDo">确认清空</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ===== 系统维护模块 ===== -->
+        <!-- ===== 系统维护模块 ===== -->
 <div id="sysMaintenanceView" style="display:none" data-page-node-id="50lGfyc4Wn4LGEh0JTOg92">
 <div class="page-container" data-page-node-id="m8tR9LC80eCHPFH4E5WeCn">
   <div class="sticky-header" data-page-node-id="tvgO9yH4rqQwL8ZRzDPsYP">
@@ -3754,20 +3734,13 @@ function togglePortalTips(){
             <th class="sys-col-action" style="width:70px" data-page-node-id="UdKIitxsQ57MisZDzdl9NI">编辑</th>
             <th class="sys-col-sub" data-page-node-id="hN0R59BNbpsYrTaNiOSBTV">下属</th>
             <th class="sys-col-email" data-page-node-id="Kx5P0VtDHk2pAGApSC00O9">📧 Email</th>
-            <th class="sys-col-module" data-page-node-id="h9mh5DzC2Po1SeFNw2ElBB">要闻发布</th>
-            <th class="sys-col-module" data-page-node-id="gJwut0o2RruIDuLnxzcRYB">员工档案</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.7)" data-page-node-id="56OfpQTDQ9th7uiW8c3CdU">编辑档案</th>
-            <th class="sys-col-module" data-page-node-id="JmKiyBk7Gn5H9YrDbPG5Gi">本周任务</th>
-            <th class="sys-col-module" data-page-node-id="mZ12CHO99rDoIgzEA4TQlz">本年目标</th>
-            <th class="sys-col-module" data-page-node-id="CCuarHCoqTK05dAhes7dw3">项目管理</th>
-            <th class="sys-col-module" data-page-node-id="RBhA2T6GJo71Gln924Fl0X">职业生涯</th>
-            <th class="sys-col-module" data-page-node-id="Xrw9vGl58p2YRytxKyhuvB">决策工具</th>
-            <th class="sys-col-module" data-page-node-id="ThJF9QWoRaZ0Mi2YCCG28X">敬业度</th>
-            <th class="sys-col-module" data-page-node-id="ZeGMCyC7cabEN1JORYPVw8">体系流程</th>
-            <th class="sys-col-module" data-page-node-id="osDowsCFusc9RgV4sXZHBV">系统维护</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.6)" data-page-node-id="vDpNUHBq2Y2FJICqAnIf2z">三年规划</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.6)" data-page-node-id="hgsQ2rGwsuXB56esaMCT1X">数据中心</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.6)" data-page-node-id="BxzW36l76fsQ5hg2WqaIxI">本月计划</th>
+            <th class="sys-col-module">年度目标</th>
+            <th class="sys-col-module">本周任务</th>
+            <th class="sys-col-module">项目管理</th>
+            <th class="sys-col-module">员工档案</th>
+            <th class="sys-col-module">编辑档案</th>
+            <th class="sys-col-module">数据中心</th>
+            <th class="sys-col-module">系统维护</th>
           </tr>
         </thead>
         <tbody id="sysUserTableBody" data-page-node-id="5gmRYzQS2TR3TXAoOG0GbL"></tbody>
@@ -3963,7 +3936,7 @@ function togglePortalTips(){
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="lib/supabase.min.js"></script>
-<script src="config.js?v=71hr"></script>
+<script src="config.js?v=71hs"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="stheiti-font.js?v=2" defer onerror="console.warn('stheiti-font load failed')"></script>
@@ -4075,7 +4048,25 @@ var SB2JS={empid:'empId',entrydate:'entryDate',idcard:'idCard',birthdate:'birthD
 var JS2SB={};Object.keys(SB2JS).forEach(function(k){JS2SB[SB2JS[k]]=k;});
 
 function normFromSB(emps){return emps.map(function(e){Object.keys(SB2JS).forEach(function(k){if(e[k]!==undefined){e[SB2JS[k]]=e[k];delete e[k];}});return e;});}
-function normToSB(emp){var o={};Object.keys(emp).forEach(function(k){o[JS2SB[k]||k]=emp[k];});return o;}
+function normToSB(emp){var o={};Object.keys(emp).forEach(function(k){if(k.charAt(0)==='_')return;o[JS2SB[k]||k]=emp[k];});return o;}
+
+// 合并云端离职状态：本地存在尚未成功同步的状态修改时，本地优先，防止旧云端状态回滚新修改。
+function _mergeHRStatusFromCloud(localEmployees,cloudRows){
+  var sbMap={};
+  (cloudRows||[]).forEach(function(r){if(r.empid)sbMap[r.empid]=r;});
+  var merged=0;
+  (localEmployees||[]).forEach(function(e){
+    if(e._localStatusUpdatedAt)return;
+    var sb=sbMap[e.empId];if(!sb)return;
+    var sbEffective=sb.status||'',eEffective=e.status||'';
+    if(sbEffective!==eEffective){e.status=sbEffective;merged++;}
+    var sbRd=sb.resigndate||'';
+    if(typeof sbRd==='string'&&sbRd.length>=10)sbRd=sbRd.substring(0,10);
+    var eRd=e.resignDate||'';
+    if(sbRd!==eRd){e.resignDate=sbRd||null;merged++;}
+  });
+  return merged;
+}
 
 // ===== 离职判定规则（唯一权威） =====
 // 离职判定：resignDate 有值 或 status==='已离职' → 已离职
@@ -4135,10 +4126,10 @@ var AUTH_DEPT_KEY='hr_auth_dept';
 
 // 用户数据库：用户名 → {pwd: SHA256哈希, name: 显示名, role: 角色, centerKeyword: 中心关键词}
 // 模块权限定义
-var HWM_MODULES=['newsEditor','hr','editHr','mbo','kpi','talent','learning','payroll','ideas','policies','maintenance','decision','dashboard','rd'];
-var HWM_MODULE_LABELS={newsEditor:'要闻发布',hr:'员工档案',editHr:'编辑档案',mbo:'本周任务',kpi:'本年目标',talent:'项目管理',learning:'职业生涯',payroll:'决策工具',ideas:'敬业度',policies:'体系流程',maintenance:'系统维护',decision:'三年规划',dashboard:'数据中心',rd:'本月计划'};
+var HWM_MODULES=['kpi','mbo','talent','hr','editHr','dashboard','maintenance'];
+var HWM_MODULE_LABELS={kpi:'年度目标',mbo:'本周任务',talent:'项目管理',hr:'员工档案',editHr:'编辑档案',dashboard:'数据中心',maintenance:'系统维护'};
 // ★ V0.6.1.hs: 已上线模块（未列出的在系统维护表中灰色显示）
-var HWM_LIVE_MODULES={hr:true,editHr:true,mbo:true,talent:true,maintenance:true,dashboard:true,newsEditor:true};
+var HWM_LIVE_MODULES={kpi:true,mbo:true,talent:true,hr:true,editHr:true,dashboard:true,maintenance:true};
 
 // ★ V0.6.1.hs: 默认权限 — 仅 admin / data_admin 全开，其余角色全关，手动逐项开启
 function _defaultPerms(role){
@@ -4773,6 +4764,15 @@ function unlockApp(){
   // 保留兼容，不再使用
 }
 
+function _setHRActionState(btn,enabled){
+  if(!btn)return;
+  // 权限按钮不再消失：无权限时置灰禁用，避免头部布局随账号或初始化时序变化。
+  btn.style.display='';
+  btn.disabled=!enabled;
+  btn.classList.toggle('hr-btn--disabled',!enabled);
+  btn.title=enabled?'':'当前角色无编辑权限';
+}
+
 function applyRoleUI(){
   var role=currentUser.role;
   var name=currentUser.name;
@@ -4786,9 +4786,9 @@ function applyRoleUI(){
 
   // ★ V0.7.1da: 员工编辑按钮显隐与 canEditBasic 100% 同源——role(admin/data_admin) 或 USERS.permissions.editHr 任一通过即可
   var _editPerm=(role==='admin'||role==='data_admin'||userPerms.editHr===true);
-  document.getElementById('btnAdd').style.display=_editPerm?'':'none';
-  document.getElementById('btnImport').style.display=_editPerm?'':'none';
-  document.getElementById('btnExport').style.display=_editPerm?'':'none';
+  _setHRActionState(document.getElementById('btnAdd'),_editPerm);
+  _setHRActionState(document.getElementById('btnImport'),_editPerm);
+  _setHRActionState(document.getElementById('btnExport'),_editPerm);
 
   for(var i=0;i<HWM_MODULES.length;i++){
     var mod=HWM_MODULES[i];
@@ -6184,6 +6184,31 @@ function _parseDate(s){
   return null;
 }
 
+// 将历史日期值规范为原生date输入框接受的YYYY-MM-DD格式。
+function _normalizeHRDateInput(value){
+  var text=String(value||'').trim();
+  var m=text.match(/^(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
+  if(m)return m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');
+  return text;
+}
+// 根据出生日期自动计算周岁：打开详情和修改出生日期时统一更新，年龄只读且不参与保存。
+function _calcHRAge(birthStr,now){
+  if(!birthStr)return'';
+  var m=String(birthStr).match(/(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
+  if(!m)return'';
+  var by=Number(m[1]),bm=Number(m[2]),bd=Number(m[3]);
+  var today=now||new Date(),birth=new Date(by,bm-1,bd);
+  if(isNaN(birth.getTime())||birth>today)return'';
+  var age=today.getFullYear()-by;
+  if(today.getMonth()+1<bm||(today.getMonth()+1===bm&&today.getDate()<bd))age--;
+  return age>=0?String(age):'';
+}
+function _syncHRAgeField(){
+  var birth=document.querySelector('#modalBody [data-field="birthDate"]');
+  var age=document.getElementById('modalAgeField');
+  if(age)age.value=_calcHRAge(birth?birth.value:'');
+}
+
 function _clearDrillFilter(){
   _drillFilter = null;
   renderActiveFilterChips();
@@ -6434,6 +6459,7 @@ const FIELD_MAP={
   resignDate:['离职日期','离职时间','resignDate'],
   resignType:['离职类别','离职类型','resignType'],
   birthDate:['出生年月','birthDate'],
+  top5:['技能优势','TOP5','top5','Top5','优势识别','盖洛普优势'],
   birthMonth:['生日月份','birthMonth'],
   ethnicity:['民族','ethnicity','Ethnicity'],
   politicalStatus:['政治面貌','politicalStatus'],
@@ -6526,11 +6552,22 @@ async function syncToSupabase(emp,retries){
     var clean=normToSB(emp);
     delete clean._id;delete clean.isNew;
     var r=await supabase.from(SUPABASE_TABLE).select('empid').eq('empid',emp.empId);
+    if(r.error)throw new Error(r.error.message||'员工云端查询失败');
+    var writeResp;
     if(r.data&&r.data.length>0){
-      await supabase.from(SUPABASE_TABLE).update(clean).eq('empid',emp.empId);
+      writeResp=await supabase.from(SUPABASE_TABLE).update(clean).eq('empid',emp.empId);
     }else{
-      await supabase.from(SUPABASE_TABLE).insert([clean]);
+      writeResp=await supabase.from(SUPABASE_TABLE).insert([clean]);
     }
+    if(writeResp&&writeResp.error)throw new Error(writeResp.error.message||'员工云端写入失败');
+    // 只有云端确认写入成功才清除待同步标记，并同步更新本地IndexedDB。
+    delete emp._localStatusUpdatedAt;
+    if(db){
+      var tx=db.transaction(STORE_NAME,'readwrite');
+      tx.objectStore(STORE_NAME).put(emp);
+      await new Promise(function(resolve){tx.oncomplete=resolve;});
+    }
+    return true;
   }catch(e){
     if(retries<2){
       // 等 1 秒后重试
@@ -6671,22 +6708,9 @@ async function initApp(){
       // 2. 从 Supabase 拉取 status/resignDate，只做状态合并（绝不覆盖本地员工列表）
       try{
         var sbStatus=await supabase.from(SUPABASE_TABLE).select('empid,status,resigndate');
+        if(sbStatus.error)throw new Error(sbStatus.error.message||'员工状态读取失败');
         if(sbStatus.data&&sbStatus.data.length>0){
-          var sbMap={};
-          sbStatus.data.forEach(function(r){if(r.empid)sbMap[r.empid]=r;});
-
-          var merged=0;
-          dbData.forEach(function(e){
-            var sb=sbMap[e.empId];
-            if(!sb)return;
-            var sbEffective=sb.status||'';
-            var eEffective=e.status||'';
-            if(sbEffective!==eEffective){e.status=sbEffective;merged++;}
-            var sbRd=(sb.resigndate||'');
-            if(typeof sbRd==='string'&&sbRd.length>=10)sbRd=sbRd.substring(0,10);
-            var eRd=(e.resignDate||'');
-            if(sbRd!==eRd){e.resignDate=sbRd||null;merged++;}
-          });
+          var merged=_mergeHRStatusFromCloud(dbData,sbStatus.data);
           if(merged>0){
             await saveAllToDB(dbData);
             console.log('[v13] Merged '+merged+' status changes from Supabase (no full replace)');
@@ -6806,7 +6830,8 @@ async function syncAllToSupabase(employees,retries){
         var o=normToSB(e);
         delete o._id;return o;
       });
-      await supabase.from(SUPABASE_TABLE).upsert(batch,{onConflict:'empid'});
+      var resp=await supabase.from(SUPABASE_TABLE).upsert(batch,{onConflict:'empid'});
+      if(resp&&resp.error)throw new Error(resp.error.message||'员工批量同步失败');
     }
     console.log('Synced '+employees.length+' to Supabase');
   }catch(e){
@@ -6836,9 +6861,10 @@ function parseDate(val){
   return s;
 }
 
-// 需要保留不被导入覆盖的字段
-var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS);
+// 需要保留不被导入覆盖的字段；TOP5允许随新模板更新/清空，旧模板无TOP5列时仍保留。
+var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return key!=='top5';});
 PRESERVED_FIELDS.unshift('photo');
+var _importHasTop5=false;
 
 // ===== 敏感信息字段配置：{显示名, 类型(text|dropdown|successor), 下拉选项, 可编辑角色}
 // 角色: admin=人资负责人, data_admin=人资专员, senior=董事长, center_head=部门负责人
@@ -6848,13 +6874,7 @@ var HR_FIELD_CONFIG=[
   {section:'薪酬信息',key:'currentMonthlySalary',label:'当前固定月薪（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'yearEndBonus',label:'当前年终奖金（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'otherBonus',label:'当前其他奖金（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'lastSalaryAdjDate',label:'最近一次薪资调整日期',type:'date',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'preAdjMonthlySalary',label:'调整前固定月薪（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'salaryAdjReason',label:'本次薪资调整原因',type:'dropdown',opts:['职务晋升','职务代理','兼任职责','年度调整','绩效优异','其他原因'],editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'lastYearTotalIncome',label:'最近一年全年总收入（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'lastYearMonthlyAvgIncome',label:'最近一年月均总收入（元）',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'insuranceCity',label:'当前五险一金缴纳地',type:'text',editors:'admin,data_admin'},
-  {section:'薪酬信息',key:'insuranceMethod',label:'当前五险一金缴纳方式',type:'dropdown',opts:['公司缴纳','委托第三方缴纳','其他方式代缴'],editors:'admin,data_admin'},
+    {section:'薪酬信息',key:'insuranceMethod',label:'当前五险一金缴纳方式',type:'dropdown',opts:['公司缴纳','委托第三方缴纳','其他方式代缴'],editors:'admin,data_admin'},
   {section:'薪酬信息',key:'socialInsuranceBase',label:'当前五险一金基数（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'housingFundBase',label:'当前公积金缴纳基数（元）',type:'text',editors:'admin,data_admin'},
   {section:'薪酬信息',key:'lastYearPerformance',label:'上年绩效等级',type:'dropdown',opts:['+2（优异）','+1（良好）','0（合格）','-1（有差距）','-2（严重偏离目标）'],editors:'admin,data_admin,center_head'},
@@ -6899,6 +6919,14 @@ function parseAllFields(row){
   return emp;
 }
 
+function _mergeHRTop5Field(existingEmp,nr){
+  if(!_importHasTop5)return false;
+  var newVal=nr.top5||'',oldVal=existingEmp.top5||'';
+  if(String(newVal)===String(oldVal))return false;
+  existingEmp.top5=newVal;
+  return true;
+}
+
 async function mergeImport(newRecords){
   if(!db)await openDB();
   // 加载现有数据
@@ -6934,6 +6962,11 @@ async function mergeImport(newRecords){
         if(PRESERVED_FIELDS.indexOf(field)>=0)continue;
         var newVal=nr[field]||'';
         var oldVal=existingEmp[field]||'';
+        if(field==='top5'){
+          // 仅当模板明确包含TOP5列时才允许新增/修改/清空，避免旧模板误清空。
+          if(_mergeHRTop5Field(existingEmp,nr))changed=true;
+          continue;
+        }
         if(String(newVal)!==String(oldVal)&&newVal!==''){
           existingEmp[field]=nr[field];
           changed=true;
@@ -6968,6 +7001,36 @@ async function mergeImport(newRecords){
   return stats;
 }
 
+// 导入前校验：TOP5合法值、数量上限及同工号重复，避免错误数据静默覆盖。
+function _validateHRImportRecords(records){
+  var idSeen={},duplicates=[],invalid=[],tooMany=[];
+  for(var i=0;i<records.length;i++){
+    var e=records[i],id=(e.empId||'').trim();
+    if(id&&idSeen[id]&&duplicates.indexOf(id)<0)duplicates.push(id);
+    if(id)idSeen[id]=true;
+    var raw=String(e.top5||'').trim();if(!raw)continue;
+    var parts=raw.split(/[、,，;；\n]/).map(function(s){return s.trim();}).filter(Boolean);
+    if(parts.length>5)tooMany.push(e.name||id);
+    var parsed=_hrTop5Parse(raw);
+    if(parsed.length!==parts.length)invalid.push(e.name||id);
+  }
+  var errors=[];
+  if(duplicates.length)errors.push('工号重复：'+duplicates.slice(0,3).join('、')+(duplicates.length>3?' 等':''));
+  if(tooMany.length)errors.push('TOP5超过5项：'+tooMany.slice(0,3).join('、')+(tooMany.length>3?' 等':''));
+  if(invalid.length)errors.push('TOP5含非Gallup34项名称：'+invalid.slice(0,3).join('、')+(invalid.length>3?' 等':''));
+  return errors.join('\n');
+}
+// 导入前自动保留最近3份本地备份（不含照片，避免localStorage容量过大）。
+function _backupHRBeforeImport(){
+  try{
+    var list=JSON.parse(localStorage.getItem('hwm_hr_import_backups')||'[]');
+    var employees=allEmployees.map(function(e){var copy=Object.assign({},e);delete copy.photo;return copy;});
+    list.unshift({timestamp:new Date().toISOString(),employees:employees});
+    localStorage.setItem('hwm_hr_import_backups',JSON.stringify(list.slice(0,3)));
+    return true;
+  }catch(e){console.warn('HR import backup failed',e);return false;}
+}
+
 function handleFile(e){
   const file=e.target.files[0];
   if(!file)return;
@@ -6996,6 +7059,7 @@ function handleFile(e){
         if(dc>bestCount){bestCount=dc;bestHIdx=hIdx;bestHdr=hdr;bestRows=raw;bestName=wb.SheetNames[si];}
       }
       if(!bestHdr){showToast('未找到包含"姓名"或"工号"列的工作表，请检查文件格式');return;}
+      _importHasTop5=bestHdr.some(function(h){return FIELD_MAP.top5.indexOf(String(h||'').trim())>=0;});
       var rows=[];
       for(var r=bestHIdx+1;r<bestRows.length;r++){
         var obj={},rr=bestRows[r]||[];
@@ -7009,6 +7073,9 @@ function handleFile(e){
         if(emp.name&&emp.name!=='未知')newRecords.push(emp);
       }
       if(newRecords.length===0){showToast('未识别到员工数据，请检查表头或字段名称');return;}
+      var importError=_validateHRImportRecords(newRecords);
+      if(importError){_showAlert(importError,'导入校验未通过');return;}
+      _backupHRBeforeImport();
       if(allEmployees.length===0||_importMode==='overwrite'){
         // 首次导入或完整覆盖：直接全量写入
         allEmployees=applyPhotos(ensureHRFields(newRecords));
@@ -7456,6 +7523,44 @@ function doSearch(){
   }
 }
 
+// 按指定日期回溯员工是否在职：入职日期不晚于该日，且离职日期晚于该日（或尚未离职）。
+function _hrActiveOn(e,date){
+  if(!e||e.deleted)return false;
+  var entry=_parseDate(e.entryDate),resign=_parseDate(e.resignDate);
+  if(entry&&entry>date)return false;
+  if(resign&&resign<=date)return false;
+  // 已标记离职但缺离职日期时，不回溯为在职，避免虚增历史人数。
+  if(e.status==='已离职'&&!resign)return false;
+  return true;
+}
+function _calcHRHeadcountMetrics(pool,now){
+  now=now||new Date();
+  var Y=now.getFullYear(),M=now.getMonth(),today=new Date(Y,M,now.getDate(),23,59,59,999);
+  var monthStart=new Date(Y,M,1),monthEnd=new Date(Y,M+1,0,23,59,59,999);
+  var lastMonthEnd=new Date(Y,M,0,23,59,59,999);
+  var yearStart=new Date(Y,0,1);
+  function inRange(e,field,start,end){var d=_parseDate(e[field]);return d&&d>=start&&d<=end;}
+  var metrics={
+    current:pool.filter(isActive).length,
+    lastMonth:pool.filter(function(e){return _hrActiveOn(e,lastMonthEnd);}).length,
+    monthNew:pool.filter(function(e){return inRange(e,'entryDate',monthStart,monthEnd);}).length,
+    monthResigned:pool.filter(function(e){return inRange(e,'resignDate',monthStart,monthEnd);}).length,
+    ytdNew:pool.filter(function(e){return inRange(e,'entryDate',yearStart,today);}).length,
+    ytdResigned:pool.filter(function(e){return inRange(e,'resignDate',yearStart,today);}).length,
+    monthlySeries:[]
+  };
+  var total=0;
+  for(var m=0;m<=M;m++){
+    var asOf=m===M?today:new Date(Y,m+1,0,23,59,59,999);
+    var count=pool.filter(function(e){return _hrActiveOn(e,asOf);}).length;
+    metrics.monthlySeries.push({year:Y,month:m+1,count:count});
+    total+=count;
+  }
+  metrics.monthlyAvg=metrics.monthlySeries.length?Math.round(total/metrics.monthlySeries.length):0;
+  metrics.turnoverRate=metrics.monthlyAvg>0?(metrics.ytdResigned/metrics.monthlyAvg*100).toFixed(1):'0.0';
+  return metrics;
+}
+
 function updateStats(){
   var bar=document.getElementById('statsBar');
   bar.style.display='flex';
@@ -7484,49 +7589,29 @@ function updateStats(){
   });
   console.log('[Stats] status分布:',JSON.stringify(statusMap));
   console.log('[Stats] 有resignDate:'+hasRD+' 无resignDate:'+noRD);
-  var hasRd=resigned.length>0;
-  var ms=new Date(Y,M,1),me=new Date(Y,M+1,0);
-  var mn=pool.filter(function(e){var d=parseD(e.entryDate);return d&&d>=ms&&d<=me;}).length;
-  var mr=pool.filter(function(e){var d=parseD(e.resignDate);return d&&d>=ms&&d<=me;}).length;
-  // 本月标题：支持 admin/data_admin 点击编辑月份
   var monthLabel=localStorage.getItem('stats_month_label')||(Y+'年'+(M+1)+'月');
-  // ★ V0.7.1ge: currentUser 判空——未登录时 initApp→renderAll 在此崩溃，后续初始化全被中断（要闻永不加载的根因）
   var _curRole=(typeof currentUser!=='undefined'&&currentUser)?currentUser.role:'';
   var canEditMonth=(_curRole==='admin'||_curRole==='data_admin');
   var monthEditClass=canEditMonth?' stats-month-editable':'';
   var monthEditHint=canEditMonth?' title="点击修改月份" style="cursor:pointer;border-bottom:1px dashed #02314D"':'';
-  var b1='<div class="stats-box-title">本月情况（<span class="stats-month-text'+monthEditClass+'" '+monthEditHint+' onclick="editStatsMonth(event)">'+monthLabel+'</span>）</div>';
-  b1+='<div class="stats-row"><span class="stats-row-label">当前在职人数</span><span class="stats-row-num">'+active.length+'</span></div>';
-  b1+='<div class="stats-row"><span class="stats-row-label">本月新增人数</span><span class="stats-row-num small">'+mn+'</span></div>';
-  b1+='<div class="stats-row"><span class="stats-row-label">本月离职人数</span><span class="stats-row-num small">'+(hasRd?mr:'TBD')+'</span></div>';
-  document.getElementById('statsBox1').innerHTML=b1;
-  var lm=new Date(Y,M-1,1),lme=new Date(Y,M,0);
-  var ln=pool.filter(function(e){var d=parseD(e.entryDate);return d&&d>=lm&&d<=lme;}).length;
-  var lr=pool.filter(function(e){var d=parseD(e.resignDate);return d&&d>=lm&&d<=lme;}).length;
-  var b2='<div class="stats-box-title">上月回顾</div>';
-  b2+='<div class="stats-row"><span class="stats-row-label">上月末在职人数</span><span class="stats-row-num">241</span></div>';
-  if(ln>0){b2+='<div class="stats-row"><span class="stats-row-label">上月新增人数</span><span class="stats-row-num small">'+ln+'</span></div>';}
-  if(lr>0){b2+='<div class="stats-row"><span class="stats-row-label">上月离职人数</span><span class="stats-row-num small">'+lr+'</span></div>';}
-  document.getElementById('statsBox2').innerHTML=b2;
-  var ys=new Date(Y,0,1);
-  var yn=pool.filter(function(e){var d=parseD(e.entryDate);return d&&d>=ys&&d<=today;}).length;
-  var yr=pool.filter(function(e){var d=parseD(e.resignDate);return d&&d>=ys&&d<=today;}).length;
-  // ★ 月均在职人数：基准值=2026年6月241人
-  // 公式：(6月基准 + 当月在职) / 统计月数
-  var juneBase=241;
-  var trackedMonths=M-5+1; // 从6月到当月共多少个月（M=5即6月）
-  var monthlyAvg;
-  if(trackedMonths<=1){
-    monthlyAvg=juneBase; // 仅6月：月均=241
-  }else{
-    monthlyAvg=Math.round((juneBase+active.length)/trackedMonths);
+  var metrics=_calcHRHeadcountMetrics(pool,now);
+  function kpi(label,value,hint,tone,onClick){
+    return '<div class="hr-kpi-card'+(tone?' hr-kpi-card--'+tone:'')+(onClick?' hr-kpi-card--clickable':'')+'"'+(onClick||'')+'>'+
+      '<div class="hr-kpi-label">'+label+'</div><div class="hr-kpi-value">'+value+'</div><div class="hr-kpi-hint">'+hint+'</div></div>';
   }
-  var b3='<div class="stats-box-title">今年以来</div>';
-  b3+='<div class="stats-row"><span class="stats-row-label">月均在职人数</span><span class="stats-row-num">'+monthlyAvg+'</span></div>';
-  b3+='<div class="stats-row stats-row-clickable" onclick="_drillDownStat(\'newHire\')" title="点击筛选今年以来新增人员"><span class="stats-row-label">📥 新增人数</span><span class="stats-row-num small">'+yn+'</span></div>';
-  b3+='<div class="stats-row stats-row-clickable" onclick="_drillDownStat(\'resigned\')" title="点击筛选今年以来离职人员"><span class="stats-row-label">📤 离职人数</span><span class="stats-row-num small">'+yr+'</span></div>';
-  b3+='<div class="stats-row"><span class="stats-row-label" style="color:#dc2626">离职率</span><span class="stats-row-num small" style="color:#dc2626">'+((active.length>0?(yr/active.length*100).toFixed(1):'0.0')+'%')+'</span></div>';
-  document.getElementById('statsBox3').innerHTML=b3;
+  var header='<div class="hr-kpi-header"><div class="hr-kpi-header-title">人员流动概览 · <span class="stats-month-text'+monthEditClass+'" '+monthEditHint+' onclick="editStatsMonth(event)">'+monthLabel+'</span></div><div class="hr-kpi-header-note">按当前档案与入离职日期计算</div></div>';
+  var grid='<div class="hr-kpi-grid">'+
+    kpi('当前在职',metrics.current,'当前档案状态','primary')+
+    kpi('上月末在职',metrics.lastMonth,'上月末日期回溯','')+
+    kpi('月均在职',metrics.monthlyAvg,'今年各月在职均值','')+
+    kpi('今年离职率',metrics.turnoverRate+'%','今年离职 ÷ 月均在职','danger')+
+    kpi('本月新增',metrics.monthNew,monthLabel+'新增','')+
+    kpi('本月离职',metrics.monthResigned,monthLabel+'离职','')+
+    kpi('今年新增',metrics.ytdNew,'点击查看员工','clickable',' onclick="_drillDownStat(\'newHire\')"')+
+    kpi('今年离职',metrics.ytdResigned,'点击查看员工','clickable',' onclick="_drillDownStat(\'resigned\')"')+
+    '</div>';
+  bar.classList.add('hr-kpi-bar');
+  bar.innerHTML=header+grid;
   // ★ V0.1.99n: 渲染人员结构数据看板
   renderDemographics();
 }
@@ -7582,7 +7667,13 @@ function _classifyDeptEmployees(active){
 
 // ★ V0.1.99n: 人员结构数据看板渲染
 function renderDemographics(){
-  var active = allEmployees.filter(function(e){ return e.status && e.status !== '已离职' && !e.deleted; });
+  var pool=allEmployees.filter(function(e){return !e.deleted;});
+  if(currentUser&&currentUser.role==='center_head'&&currentUser.centerKeyword){
+    var kw=currentUser.centerKeyword;
+    pool=pool.filter(function(e){return (e.center||'').indexOf(kw)>=0;});
+  }
+  // 与updateStats/doSearch共用isActive口径，避免空状态被漏算及负责人看到其他中心数据。
+  var active = pool.filter(isActive);
   var total = active.length;
   if(total === 0) return;
 
@@ -7759,6 +7850,114 @@ function editStatsMonth(e){
   });
 }
 
+// 盖洛普优势识别器（来源：桌面《盖洛普优势识别器 改（V1).xls》“定义”sheet E10:E43）
+var HR_TOP5_OPTIONS=[
+  {group:'执行力',items:['成就','统筹','信仰','审慎','纪律','公平','专注','责任','排难']},
+  {group:'战略思维',items:['分析','回顾','前瞻','理念','搜集','思维','学习','战略']},
+  {group:'影响力',items:['行动','统率','沟通','竞争','完美','自信','追求','取悦']},
+  {group:'关系建立',items:['适应','关联','伯乐','体谅','和谐','包容','个别','积极','交往']}
+];
+function _hrTop5Parse(value){
+  var valid={};HR_TOP5_OPTIONS.forEach(function(g){g.items.forEach(function(name){valid[name]=true;});});
+  return String(value||'').split(/[、,，;；\n]/).map(function(s){return s.trim();}).filter(function(s){return s&&valid[s];}).slice(0,5);
+}
+function _hrTop5ButtonText(value){var selected=_hrTop5Parse(value);return selected.length?selected.map(function(name,index){return (index+1)+'. '+name;}).join('、'):'请选择技能优势（TOP5）';}
+var HR_TOP5_DEFS={
+  '成就':{en:'Achiever',text:'成就主题说明你的内在动力，它表明你始终渴望有所建树，你感到每一天似乎都从零开始。\n一天结束时，你必须获得某种有形的成果，如此才能感觉良好。\n你所谓的“每一天”指的是所有的日子——工作日、周末、休假日。无论你多么需要休息一天，如果这一天你无所事事，你就会感到不满意。\n这样的特质促使你多做事情，多出成果，也因此使得你不断的完成一项又一项的任务。你对成就的不懈追求或许缺乏逻辑，甚至漫无边际。\n然后，它将伴随你一生。作为一名追求成就的人，你必须学会与这种隐隐的不满足感相处。它毕竟不无益处。\n它给你动力，使你能长久工作而不知疲倦。它不失时机地使你奋起，去迎接新的任务和新的挑战。'},
+  '统筹':{en:'Arranger',text:'当你面对一个涉及多种因素的复杂环境时，你喜欢设法管理所有的变数，将它们反复排列，直至你确信形成最佳组合。\n在你看来，此种行为毫无特别之处。你不过是试图琢磨出做事的最佳方案而已。\n然而，其他人由于缺乏这一主题，对你的本领瞠目结舌。“你的脑袋里怎么能同时装这么多事情呢？'},
+  '信仰':{en:'Belief',text:'如果你有很强的信仰主题，那你就有持有某些经久不变的核心价值。\n这些价值因人而异，但你的信仰通常使你关注家庭，乐于助人，甚至追求灵性。无论对己对人，你都珍视责任和伦理。\n这些核心价值以多种方式影响你的行为。它们赋予你的生活以意义和满足——在你看来，金钱和名望并不完全代表成功。\n它们为你指明方向，指引你排除生活中的种种引诱和干扰，朝着恒定的目标前进。'},
+  '审慎':{en:'Deliberative',text:'为人谨慎，处事警觉。你是一个十分关注隐私的人。你深知世事难测，表面上一切井井有条，但深处危机四伏。你并不否认这些危险，相反，你把它们全部暴露在光天化日之下，逐一识别、评判，并最终消除。就此而言，你说一个十分认真的人，你对生活的态度是有所保留的。'},
+  '纪律':{en:'Discipline',text:'你的世界必须可以预测，必须井井有条，规划有序。你本能地将你的世界规范化。你建立常规，制定时间表，规定完成任务的日期。\n你把长期项目分解为一系列具体的短期计划，然后锲而不舍第逐一实施。你并不一定整洁有序，但你的确要求精确。面对生活中内在的混乱，你需要建立控制。\n常规、时间表、规范，这一切都有助于建立控制感。别人由于缺乏这种纪律主题，有时可能厌恶你建立秩序的需求，但这未必导致冲突。\n你必须了解，并非人人都像你一样渴求预测；他们自有其做事之道。'},
+  '公平':{en:'Fairness',text:'平衡对你很重要。你深知需要公平待人，无论其社会地位如何。因此，你不希望天平过于倒向任何个人。\n你确信这将导致自私自利和个人至上，使某些人凭借关系或背景，或通过贿赂而获得不公平的优势。\n你对此深恶痛绝。你自视抵御这种倾向的卫士。与这种裙带世界截然相反，你深信只有在规则明确而人人适用的恒定的环境中，才能发挥每个人的最大潜能。'},
+  '专注':{en:'Focus',text:'在专注主题的指引下你需要一个明确的目的地。没有它，你很快就会对自己的生活和工作一筹莫展。因此，每年，每月，甚至每周，你都在制定目标。\n这些目标如同罗盘，帮助你确定重点，并进行必要的修正，以保持航向。你的专注主题十分强大，因为它迫使你进行过滤。\n你本能地判断某个行动是否有助于你达到目标；无助于此的便被放弃。你的专注最终迫使你提高效率。'},
+  '责任':{en:'Responsibility',text:'你的责任主题促使你在心理上对你的诺言负全责。你一旦作出承诺，无论大小，你从感情上就觉得有义务将其完全落实。\n你的名声有赖于此。如果由于某种原因你不能兑现，你会自动寻找其他途径给对方以补偿。'},
+  '排难':{en:'Restorative',text:'战略主题使你能够透过日常琐碎，寻找前进的捷径。它不是一种可以教授的技能，而是一种与众不同的思维方式，一种独特的世界观。\n有了这种世界观，别人被复杂的事物所迷惑时，你却能识别其中的规律。'},
+  '分析':{en:'Analytical',text:'“证明它。告诉我为什么你的结论是对的。”面对此种质疑，某些人将发现他们自鸣得意的理论会枯萎和瓦解，而这恰恰是你的目的。\n你无意扼杀别人的观点，但你认定，他们的理论必须经得起检验。你自视客观和冷静。你喜欢数据，因为它们既不包含特定的价值观念，又没有特殊的目的。\n别人认为你思维逻辑严谨。久而久之，他们就习惯于请你用你的严谨思维来剖析某些人的“异想天开”和“愚钝”。'},
+  '回顾':{en:'Context',text:'你往回看是为了寻找答案。你往回看是为了了解当前。从你的制高点看去，当前变动无常，杂乱无章。\n惟有回首以往，回到策划之初，当前才重归平稳。以往是一个简明的时代，一个描画蓝图的时代。\n你回顾以往，目睹蓝图浮现，继而重归初衷。这些蓝图和初衷后来被装饰得面目全非，无从辩认，但是你的回顾主题使它们原形再现。\n这一认识使你充满信心。你排除了干扰，在了解事物内涵的基础上明智决策。'},
+  '前瞻':{en:'Futuristic',text:'“如果这样，那该多好……”你是个喜欢遥望天际的人。未来使你着迷。未来如同墙壁上的投影，在你眼中惟妙惟肖。这幅细致入微的图画催你奋进，奔向明天。\n虽然未来图景的具体内容取决于你的其他优势和兴趣——更好的产品，更好的队伍，更好的生活，或更好的世界——它将永远给你以灵感。\n你是一个幻想家，能看到未来的种种可能，并珍视这样的想象。当现实使你一筹莫展，而你周围的人又过于世俗时，你就会唤起对未来的憧憬，继而精力倍增，同时振奋别人。'},
+  '理念':{en:'Ideation',text:'理念就是概念，就是对大部分事件的最合理的解释。当你透过复杂的表层，发现一个精彩而简明的概念，继而解释事物的本质时，你会喜不自胜。理念是一种关联。\n你的头脑总在寻找关联；因此，当表面截然不同的现象被某个不起眼的纽带联系在一起时，你会感到新奇。\n一个理念是对习以为常的挑战的全新见解。你乐于将我们熟知的世界转一个圈，让我们从一个陌生但充满新意的角度看它。\n你喜爱所有这些理念。因为它们深刻。因为它们新颖。因为它们能正本清源。因为它们引发争论。因为它们怪诞。'},
+  '搜集':{en:'Input',text:'你充满好奇。你爱攒东西。你可能搜集各种信息，譬如词汇、事实、书籍和语录。你也可能搜集有形的东西，如蝴蝶、垒球卡、瓷娃娃或老照片等等。无论你搜集什么，你这样做是因为你感兴趣。你好奇心不泯。世界的激动人心之处其多姿多彩，变幻无穷。如果你博览群书，你的目的未必是完善你的理论，而是积累更多的信息。'},
+  '思维':{en:'Intellection',text:'你喜欢思考。你喜欢思想活动。你喜欢锻炼你的大脑“肌肉”，把它们四面抻扯。这种对思想活动的需求有可能是专注的，专注的焦点取决于你的其他优势。'},
+  '学习':{en:'Learner',text:'你热爱学习。你最感兴趣的题目取决于你的其他主题和经历。但无论是什么题目，你总是受到学习过程的吸引。\n过程，而不是内容或结果，最使你兴奋。从无知到熟练的扎实而执著的进程使你精力倍增。\n入门的快感；初学者背诵或实践学到的内容；掌握一门新技术而日益增强的信心——这些学习的过程深深吸引着你。'},
+  '战略':{en:'Strategic',text:'战略主题使你能够透过日常琐碎，寻找前进的捷径。它不是一种可以教授的技能，而是一种与众不同的思维方式，一种独特的世界观。\n有了这种世界观，别人被复杂的事物所迷惑时，你却能识别其中的规律。'},
+  '行动':{en:'Activator',text:'“什么时候可以开始？”当你比较喜欢问这个问题的时候。当你知道，没有行动，一切皆为空谈。惟有行动才能做事情，惟有行动才能出业绩。\n一旦作出决定，你就必须行动。在你看来，行动和思考并不互相排斥。你作出决定，采取行动，检验结果，继而学习和进步。\n在学习的基础上，你决定你未来一步接一步的行动。如果你没有作出反应的对象，你怎么能够进步？你的答案很简单，不能。你必须不断走出下一步。'},
+  '统率':{en:'Command',text:'统率主题促使你实施指挥。与有的人不同，你对将自己的观点强加于人并无不适。相反，你一旦形成观点，就必须与人分享。\n你一旦确定目标，就要用它来统一众人的思想，否则就会坐立不安。你不怕对立；相反，你确信对立是解决难题的第一步。\n因此，你要求他们明辨是非，开诚布公。你推动他们承担风险，甚至会为此而逼迫他们。虽然有人会对此表示厌恶，指责你刚愎自用，但他们又常常会自愿让你掌舵。\n人们往往拥戴那些立场鲜明的人，那些确定方向，然后率领他们前进的人。人们会拥戴你。你一呼百应，你发号施令。'},
+  '沟通':{en:'Communication',text:'你喜欢解释、描述、主持、演讲和写作。这是你的沟通主题在起作用。\n概念索然无味，事件平淡无奇，你需要将它们激活，使它们生机勃勃，激动人心，引人入胜。所以你就把事件编成故事，频繁讲述。\n你用形象、案例和比喻赋予枯燥的概念以生气。你希望你所传达的信息——思想、事件、产品的特征和功能、发明或一堂课——被人铭记。你想把他们的注意力吸引过来，然后捕捉和锁定它。\n这种愿望驱动你搜寻完美的语句，使你陶醉于生动而富有感染力的词汇组合。\n正因为如此，别人乐于听你侃侃而谈。你用语言勾画的图象激发他们的兴趣，澄清他们的眼界，并激励他们去行动'},
+  '竞争':{en:'Competition',text:'竞争扎根于比较。当你环视四周时，你本能地意识到别人的业绩。他们的业绩就是你的最终标尺。\n无论你如何苦干，无论你的动机如何高尚，如果你仅仅达到自身目标，但未能傲视同侪，你就会感到现有的成绩空洞无物。如同所有的竞争者，你需要其他人。\n你需要比较，因为如果你能比较，你就能竞争，而如果你能竞争，你就能取胜。一旦取胜，你就能感受到无与伦比的快慰。'},
+  '完美':{en:'Maximizer',text:'你的标准是优秀，而不是平均。把低于平均的业绩稍微提高到平均之上需要艰苦努力，且无法使你满足。\n而把本已不俗的业绩转变成出类拔萃，需要相同的努力，但远比前者激动人心。优势，无论属于你自己还是别人，都使你着迷。\n由于你对优势情有独钟，别人会认为你不能一视同仁。你更愿与欣赏你优势的人相处。\n同样，你喜欢结交发现并培养自身优势的人。你避开力图修理你，使你样样精通的人。你不想终生哀叹自己的欠缺；相反，你想发挥你的天生优势。这样更开心，更有效，并且，与常人所思相反，要求更高。'},
+  '自信':{en:'Self-Assurance',text:'在你的心灵最深处，你对自己的优势充满信心。你深知你是个有能力的人——有能力冒风险，有能力接受新的挑战，有能力提出要求，并且更重要的是，有能力履行诺言。\n然后不仅如此，由于具有自信的主题，你不仅对自己的能力，而且对自己的判断充满信心。当你观察世界的时候，你深知你的视点与众不同。\n而由于没有人看问题的角度与你完全一样，你知道没有人能为你作决定；也没有人能告诉你如何去思考。'},
+  '追求':{en:'Significance',text:'你希望在别人的眼中非同凡响。你希望获得真正意义上的“认可”。你希望自己的意见受到重视。你希望出人头地。你希望出名。\n你尤其希望别人了解和赞赏你的独特优势。你渴望别人赞扬你是一个可信赖和专业化的成功人士。'},
+  '取悦':{en:'Woo',text:'取悦的英文原意是把别人争取过来。你酷爱的挑战就是结识新人并赢得其好感。你从不怕见生人。\n相反，你见到生人精力倍增。你受他们的吸引。你想知道他们的姓名，问他们问题，寻找与他们的共同兴趣，以便攀谈，建立友情。\n有的人避免与人攀谈，因为它们担心话不投机。'},
+  '适应':{en:'Adaptability',text:'活在当下，适应能力对于每个人来说都是非常重要的，拥有这一项特质的人，不把未来视为固定的目的地。相反，你认为未来是你在现有选择的基础上创造出来的。\n因此，你通过选择逐一发现你的未来。你本质上是一个非常灵活的人，即使工作的不同需求把你东拉西扯，你仍能保持高效率。'},
+  '关联':{en:'Connectedness',text:'凡事发生必有原因。你对此深信不疑。你深信不疑，是因为你从心底里认为我们都是相互关联的。诚然，我们各个有别，各自对自己的判断负责，并保持选择的自由。\n但是，尽管如此，我们仍然是宏观世界的一部分。有人称其为集体的下意识，还有人称其为灵性或生命之能。\n但无论你用何种语言，你一想到我们并不相互隔绝，也不与地球及其生命隔绝，就会倍添信心。这种关联感包含了某些责任。\n如果我们都是宏观世界的一部分，我们就决不能害人，因为害人等于害己；我们决不能剥削，因为剥削别人等于剥削自己。'},
+  '伯乐':{en:'Developer',text:'你能发现别人的潜能。事实上，你常常只关注潜能。在你看来，没有人十全十美，相反，每个人都是“正在加工”中。每个人都充满可能。而正因为如此，你对他们倍加关注。\n你与别人交往的目的是帮助他们成功。你寻找各种途径挑战他们。你为他们安排各种有趣的经历，来增强他们的能力，帮助他们成功。\n有人对这些细微的变化视而不见，而你却从中辨认出得到发挥的潜能。别人的进步如同燃料，给予你力量和满足。\n久而久之，许多人会向你寻求帮助和鼓励，因为他们深知你的相助是真诚的，并能为你自身带来快慰。'},
+  '体谅':{en:'Empathy',text:'你善解人意。你能体会到他人的感受，就像体会你自己一样。你能凭直觉通过他们的眼睛看世界，并分享他们的观点。\n你未必赞同每个人的看法。你未必怜悯每个人的困境。那是“同情”，而不是体谅。\n你未必赞成每个人的选择，但你的确理解他们，而这种理解的本能是威力无穷的。你能听到无声的提问。'},
+  '和谐':{en:'Harmony',text:'你寻求共识。你认为，冲突和摩擦有害无益，所以你尽量将其化小。当你发现周围的人意见不一时，你力图求同存异。\n你力图使他们避免对抗，寻求和谐。事实上，和谐是你的核心价值。尽管无济于事，有人却总想将自己的观点强加于人，这在你看来真是难以置信。'},
+  '包容':{en:'Inclusiveness',text:'“扩大圈子”，这就是你的人生准则。你希望拉人入伙，使他们感到自己是团队的成员。有的人只参加排外的小团体；你截然不同，处处避免排外团体。\n你希望扩大团体，使尽可能多的人受益于团体的支持。你最不愿目睹有人站在圈外旁观。你请他们进来，给他们温暖。\n你天生是一个来者不拒的人。无论什么种族、性别、国籍、性格，还是信仰，你从不妄作评判。'},
+  '个别':{en:'Individualization',text:'你的个别主题使你对每个人的与众不同之处兴趣盎然。你不能容忍一概而论或简单归类，因为你不想抹煞个人特点。\n相反，你关注个人差异。你本能地观察每个人的风格、动机、思维方法和交际方式，倾听其独一无二的生活经历。'},
+  '积极':{en:'Positivity',text:'你慷慨赞人，笑容可掬，不失时机地捕捉亮点。有人说你无忧无虑。还有人但愿能像你一样乐观豁达。\n无论怎样，人们喜欢与你相处。有你在，他们的世界就更加美好，因为你的热情是如此富有感染力。'},
+  '交往':{en:'Relator',text:'你的交往主题描述你对人际关系的态度。简言之，交往主题使你与熟人的关系更紧密。\n你未必羞于结交信任——事实上，你可能有其他主题，使你从结交新朋友中获得无穷乐趣——但你的确从保持密友交往中汲取巨大的欢乐和力量。你对亲密关系感觉自然。\n一旦与人结识，你就会有意深化关系。你希望了解他们的情感、他们的目标、他们的恐惧和他们的梦想；你希望他们用相同的方式了解你。\n你深知这种密切关系不无风险——别人可能利用你——但你甘愿接受这种风险。'}
+};
+var _hrTop5TipTimer=null;
+function _ensureHRTop5Tip(){
+  var tip=document.getElementById('hrTop5Tip');
+  if(!tip){
+    tip=document.createElement('div');tip.id='hrTop5Tip';tip.className='hr-top5-tip';tip.setAttribute('role','tooltip');
+    document.body.appendChild(tip);
+  }
+  return tip;
+}
+function showHRTop5Tip(name,anchor){
+  var def=HR_TOP5_DEFS[name];if(!def)return;
+  clearTimeout(_hrTop5TipTimer);
+  var tip=_ensureHRTop5Tip();
+  tip.innerHTML='<div class="hr-top5-tip-title">'+esc(name)+(def.en?' <span>'+esc(def.en)+'</span>':'')+'</div><div class="hr-top5-tip-body">'+esc(def.text)+'</div>';
+  tip.style.visibility='hidden';tip.classList.remove('show');
+  var rect=anchor.getBoundingClientRect(),width=Math.min(360,window.innerWidth-24),height=tip.offsetHeight;
+  tip.style.maxWidth=width+'px';
+  var left=rect.left,top=rect.bottom+8;
+  if(left+width>window.innerWidth-12)left=window.innerWidth-width-12;
+  if(left<12)left=12;
+  if(top+height>window.innerHeight-12)top=rect.top-height-8;
+  if(top<12)top=12;
+  tip.style.left=left+'px';tip.style.top=top+'px';tip.style.visibility='visible';tip.classList.add('show');
+}
+function hideHRTop5Tip(){
+  clearTimeout(_hrTop5TipTimer);
+  _hrTop5TipTimer=setTimeout(function(){var tip=document.getElementById('hrTop5Tip');if(tip)tip.classList.remove('show');},80);
+}
+
+function openHRTop5Picker(){
+  var input=document.getElementById('hrTop5Value');if(!input)return;
+  var selected=_hrTop5Parse(input.value),html='<div class="_confirm-overlay hwm-dialog-overlay" id="hrTop5Dialog"><div class="_confirm-card hwm-dialog-card hr-top5-card" role="dialog" aria-modal="true"><div class="_confirm-title hwm-dialog-head" data-eyebrow="技能优势 · TOP5"><h2>选择技能优势（最多5项）</h2><button type="button" class="_confirm-close hwm-dialog-close" onclick="closeHRTop5Picker()" aria-label="关闭">×</button></div><div class="hr-top5-body">';
+  HR_TOP5_OPTIONS.forEach(function(group){
+    html+='<div class="hr-top5-group"><div class="hr-top5-group-title">'+group.group+'</div><div class="hr-top5-items">';
+    group.items.forEach(function(name){
+      var checked=selected.indexOf(name)>=0?' checked':'';
+      html+='<label class="hr-top5-option" onmouseenter="showHRTop5Tip(\''+esc(name)+'\',this)" onmouseleave="hideHRTop5Tip()" onfocus="showHRTop5Tip(\''+esc(name)+'\',this)" onblur="hideHRTop5Tip()"><input type="checkbox" value="'+esc(name)+'"'+checked+' onchange="toggleHRTop5Option(this)"><span>'+esc(name)+'</span></label>';
+    });
+    html+='</div></div>';
+  });
+  html+='</div><div class="hwm-dialog-footer"><span class="hr-top5-count" id="hrTop5Count">已选 '+selected.length+'/5 项</span><button type="button" class="hwm-dialog-secondary" onclick="closeHRTop5Picker()">取消</button><button type="button" class="hwm-dialog-primary" onclick="confirmHRTop5Picker()">确定</button></div></div></div>';
+  document.body.insertAdjacentHTML('beforeend',html);
+  var overlay=document.getElementById('hrTop5Dialog');if(overlay)overlay.addEventListener('click',function(e){if(e.target===overlay)closeHRTop5Picker();});
+  var body=document.querySelector('.hr-top5-body');if(body)body.addEventListener('scroll',hideHRTop5Tip);
+}
+function closeHRTop5Picker(){hideHRTop5Tip();var dialog=document.getElementById('hrTop5Dialog');if(dialog)dialog.remove();}
+function toggleHRTop5Option(box){
+  var checked=document.querySelectorAll('#hrTop5Dialog input[type="checkbox"]:checked');
+  if(checked.length>5){box.checked=false;showToast('最多选择5项技能优势');return;}
+  var count=document.getElementById('hrTop5Count');if(count)count.textContent='已选 '+checked.length+'/5 项';
+}
+function confirmHRTop5Picker(){
+  var selected=Array.from(document.querySelectorAll('#hrTop5Dialog input[type="checkbox"]:checked')).map(function(box){return box.value;});
+  var input=document.getElementById('hrTop5Value');if(!input)return;
+  input.value=selected.join('、');
+  var text=document.getElementById('hrTop5ButtonText');if(text)text.textContent=_hrTop5ButtonText(input.value);
+  __hasUnsavedEdits=true;
+  closeHRTop5Picker();
+}
+
 function showDetail(empId){
   currentDetailEmpId=empId;
   const e=allEmployees.find(function(x){return (x.empId||x.empid)===empId;});
@@ -7784,7 +7983,7 @@ function showDetail(empId){
   var companyWY=calcWorkYears(e.entryDate);
   document.getElementById('modalHeaderContent').innerHTML=
     avatarHtml+
-    '<div><div style="font-size:19px;font-weight:600;color:var(--text)">'+esc(e.name)+'<span style="display:inline-block;font-size:10px;margin-left:8px;padding:1px 8px;border-radius:4px;font-weight:500;vertical-align:middle;'+(e.status==='已离职'?'background:#FCE8E6;color:#d93025':'background:#E6F4EA;color:#188038')+'">'+esc(e.status||'已转正')+'</span></div><div style="font-size:13px;color:var(--text-secondary)">'+esc(e.position||'')+(e.dept?' · '+esc(e.dept):'')+'</div><div style="font-size:12px;color:var(--text-hint);margin-top:2px">公司工龄：'+(companyWY||'—')+'</div></div>';
+    '<div class="hr-detail-identity"><div class="hr-detail-name">'+esc(e.name)+'<span class="hr-detail-status'+(e.status==='已离职'?' is-resigned':'')+'">'+esc(e.status||'已转正')+'</span></div><div class="hr-detail-role">'+esc(e.position||'')+(e.dept?' · '+esc(e.dept):'')+'</div><div class="hr-detail-meta">公司工龄：'+(companyWY||'—')+'</div></div>';
   const fields=[
     {label:'工号',value:e.empId},
     {label:'姓名',value:e.name},
@@ -7816,15 +8015,14 @@ function showDetail(empId){
   var currentGridFields=[];
   function _flushHRSection(){
     if(currentGridFields.length===0)return;
-    hrRows+='<div class="detail-form-group">';
-    hrRows+='<div class="detail-form-group-title">'+esc(currentSection)+' <span style="font-size:10px;color:#9CA3AF;font-weight:400">· '+currentGridFields.length+'</span></div>';
+    hrRows+='<details class="hr-detail-section"><summary>'+esc(currentSection)+'</summary>';
     hrRows+='<div class="detail-form-grid">';
     for(var fi=0;fi<currentGridFields.length;fi++){
       var f=currentGridFields[fi];
       var fv=(e[f.key]||'');
       hrRows+=_renderField(f.key,f.label,f.type,f.opts,fv,!f.editable);
     }
-    hrRows+='</div></div>';
+    hrRows+='</div></details>';
     currentGridFields=[];
   }
   for(var i=0;i<HR_FIELD_CONFIG.length;i++){
@@ -7894,7 +8092,12 @@ function showDetail(empId){
   function _renderField(key,label,type,opts,val,readonly){
     var rkey=(key==='_age'?'':key);
     var displayVal=val||'';
-    if(type==='auto')displayVal=val||'—';
+    if(type==='top5'&&!readonly){
+      return '<div class="detail-form-field"><div class="detail-form-label">'+esc(label)+'<span class="hr-top5-label-note">依据Gallup优势识别器体系</span></div><div class="detail-form-input-wrap"><input type="hidden" id="hrTop5Value" data-field="top5" value="'+esc(displayVal)+'"><button type="button" class="hr-top5-button" onclick="openHRTop5Picker()" title="点击修改已选优势"><span id="hrTop5ButtonText">'+_hrTop5ButtonText(displayVal)+'</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button></div></div>';
+    }
+    if(type==='auto'){
+      return '<div class="detail-form-field"><div class="detail-form-label">'+esc(label)+'</div><div class="detail-form-input-wrap"><input id="modalAgeField" type="text" value="'+esc(displayVal)+'" placeholder="自动计算" readonly tabindex="-1" title="根据出生年月自动计算，无需填写"></div></div>';
+    }
     if(!readonly){
       var input='';
       if(type==='dropdown'){
@@ -7903,7 +8106,7 @@ function showDetail(empId){
         if(opts){for(var o=0;o<opts.length;o++){input+='<option value="'+esc(opts[o])+'"'+(displayVal===opts[o]?' selected':'')+'>'+esc(opts[o])+'</option>';}}
         input+='</select>';
       }else if(type==='date'){
-        input='<input type="date" data-field="'+rkey+'" value="'+esc(displayVal)+'">';
+        input='<input type="date" data-field="'+rkey+'" value="'+esc(_normalizeHRDateInput(displayVal))+'"'+(rkey==='birthDate'?' oninput="_syncHRAgeField()" onchange="_syncHRAgeField()"':'')+'>';
       }else{
         input='<input type="text" data-field="'+rkey+'" value="'+esc(displayVal)+'" placeholder="'+esc(label)+'">';
       }
@@ -7914,7 +8117,7 @@ function showDetail(empId){
     }
   }
   function _v2(key){return e[key]||'';}
-  var _ageVal=calcAge(e.birthDate||e.birthDay||'');
+  var _ageVal=_calcHRAge(e.birthDate||e.birthDay||'');
   var editable=!!canEditBasic;
   // ★ 分组定义：每组 = {title, fields: [ {key,label,type,opts} ]}
   var _groups=[
@@ -7923,13 +8126,13 @@ function showDetail(empId){
       {k:'gender',l:'性别',t:'dropdown',o:['男','女']},{k:'status',l:'状态',t:'dropdown',o:['已转正','试用期','已离职']},
       {k:'birthDate',l:'出生年月',t:'date'},{k:'_age',l:'年龄',t:'auto'},
       {k:'ethnicity',l:'民族',t:'text'},{k:'politicalStatus',l:'政治面貌',t:'text'},
-      {k:'idCard',l:'身份证号',t:'text'}
+      {k:'idCard',l:'身份证号',t:'text'},{k:'top5',l:'技能优势（TOP5）',t:'top5'}
     ]},
     {title:'工作信息', fields:[
       {k:'center',l:'中心',t:'text'},{k:'dept',l:'部门',t:'text'},
       {k:'position',l:'岗位',t:'text'},{k:'title',l:'专业职称',t:'text'},
       {k:'entryDate',l:'入职日期',t:'date'},{k:'workplace',l:'工作地点',t:'text'},
-      {k:'professionalSkills',l:'技能特长',t:'text'}
+      {k:'professionalSkills',l:'技能特长',t:'text'},{k:'personalInterests',l:'兴趣爱好',t:'text'}
     ]},
     {title:'联系信息', fields:[
       {k:'phone',l:'手机号',t:'text'},{k:'email',l:'邮箱',t:'text'}
@@ -7955,15 +8158,15 @@ function showDetail(empId){
       }
       if(!grpHasAny)continue;
     }
-    basicRows+='<div class="detail-form-group">';
-    basicRows+='<div class="detail-form-group-title">'+esc(grp.title)+' <span style="font-size:10px;color:#9CA3AF;font-weight:400">· '+grp.fields.length+'</span></div>';
+    basicRows+='<details class="hr-detail-section"'+(gi===0?' open':'')+'><summary>'+esc(grp.title)+'</summary>';
     basicRows+='<div class="detail-form-grid">';
     for(var fi=0;fi<grp.fields.length;fi++){
       var f=grp.fields[fi];
       var fv=f.k==='_age'?_ageVal:_v2(f.k);
-      basicRows+=_renderField(f.k,f.l,f.t,f.o,fv,!editable);
+      // 工号是IndexedDB/Supabase主键及跨模块关联键：已有员工只读，避免误改产生重复档案。
+      basicRows+=_renderField(f.k,f.l,f.t,f.o,fv,!editable||(f.k==='empId'&&!e.isNew));
     }
-    basicRows+='</div></div>';
+    basicRows+='</div></details>';
   }
   // admin/data_admin 的删除/恢复按钮
   var deleteBtn='';
@@ -7987,15 +8190,18 @@ function showDetail(empId){
     basicRows+
     hrRows;
   document.getElementById('modalOverlay').style.display='flex';
+  _syncHRAgeField();
 }
 
 async function saveHREdits(empId){
   var emp=allEmployees.find(function(x){return x.empId===empId});
   if(!emp)return;
   var _wasResigned=isResigned(emp); // ★ V0.7.1en: 记录修改前的离职状态
-  // 收集所有可编辑字段的值
+  var _beforeEdit=Object.assign({},emp);
+  var _previousStatus=emp.status||'',_previousResignDate=emp.resignDate||'';
+  // 仅收集当前员工弹窗内的字段，避免其他模块的 data-field 串入污染档案。
   var changed=false;
-  var inputs=document.querySelectorAll('[data-field]');
+  var inputs=document.querySelectorAll('#modalBody [data-field]');
   for(var i=0;i<inputs.length;i++){
     var el=inputs[i];
     var field=el.getAttribute('data-field');
@@ -8008,6 +8214,16 @@ async function saveHREdits(empId){
     }
   }
   if(!changed){showToast('无变化');return;}
+  // 主键与必填校验：失败时完整回滚内存，避免产生空姓名、空工号或重复工号档案。
+  var duplicateId=emp.isNew&&allEmployees.some(function(x){return x!==emp&&x.empId===emp.empId;});
+  if(!emp.name||!emp.empId||duplicateId){
+    for(var restoreKey in emp)delete emp[restoreKey];
+    Object.assign(emp,_beforeEdit);
+    showToast(duplicateId?'工号已存在，请更换工号':'姓名和工号不能为空');
+    return;
+  }
+  // 状态或离职日期发生变化时保留本地待同步标记；同步成功前不允许旧云端状态覆盖本次修改。
+  if(_previousStatus!==(emp.status||'')||_previousResignDate!==(emp.resignDate||''))emp._localStatusUpdatedAt=new Date().toISOString();
   // 新增员工：验证姓名并生成工号
   var wasNew=emp.isNew;
   if(emp.isNew){
@@ -8131,6 +8347,8 @@ async function softDeleteEmp(empId){
   buildFilterMeta();
   doSearch();
   closeModal();
+  syncToSupabase(emp);
+  if(emp.name)purgeDepartedUser(emp.name);
 }
 
 async function recoverEmp(empId){
@@ -8147,6 +8365,7 @@ async function recoverEmp(empId){
   buildFilterMeta();
   doSearch();
   closeModal();
+  syncToSupabase(emp);
 }
 
 async function permDeleteEmp(empId){
@@ -8164,7 +8383,12 @@ async function permDeleteEmp(empId){
   var tx=db.transaction(STORE_NAME,'readwrite');
   tx.objectStore(STORE_NAME).delete(empId);
   await new Promise(function(r){tx.oncomplete=r;});
-  showToast('已彻底删除：'+emp.name);
+  try{
+    var resp=await supabase.from(SUPABASE_TABLE).delete().eq('empid',empId);
+    if(resp&&resp.error)throw new Error(resp.error.message||'云端删除失败');
+    showToast('已彻底删除：'+emp.name);
+  }catch(e){showToast('本地已删除，云端删除失败：'+e.message);}
+  if(emp.name)purgeDepartedUser(emp.name);
   buildFilterMeta();
   doSearch();
   closeModal();
@@ -8271,93 +8495,6 @@ function _showAlert(message,title,autoCloseMs){
   });
 }
 
-function resetDatabase(){
-  // 显示密码确认弹窗
-  document.getElementById('clearCount').textContent=allEmployees.length;
-  document.getElementById('clearPwdInput').value='';
-  document.getElementById('clearPwdError').textContent='';
-  document.getElementById('clearPwdModal').style.display='flex';
-}
-
-function closeClearPwd(){
-  document.getElementById('clearPwdModal').style.display='none';
-}
-
-async function doClearWithPwd(){
-  var pwd=document.getElementById('clearPwdInput').value;
-  if(pwd!=='hw2026'){
-    document.getElementById('clearPwdError').textContent='密码错误，请重试';
-    document.getElementById('clearPwdInput').value='';
-    document.getElementById('clearPwdInput').focus();
-    return;
-  }
-  closeClearPwd();
-  try{
-    // 清空 Supabase
-    if(supabase){
-      await supabase.from(SUPABASE_TABLE).delete().neq('empid','___NONE___');
-    }
-    // 清空 IndexedDB
-    allEmployees=[];
-    await saveAllEmployees();
-    // 清空筛选元数据
-    filterMeta={};
-    activeFilters={};
-    pendingFilters={};
-    // 刷新 UI
-    buildFilterMeta();
-    doSearch();
-    updateStats();
-    document.getElementById('activeFilters').innerHTML='';
-    document.getElementById('filterBadge').classList.remove('show');
-    closeModal();
-    showToast('已清空全部数据');
-  }catch(e){
-    showToast('清空失败：'+e.message);
-    console.error(e);
-  }
-}
-
-// ★ V0.6.1.hs: 一键清空（统一设计警告弹窗）
-function clearAllEmployeesConfirm(){
-  _showConfirm(
-    '⚠️ 确定要删除所有员工信息吗？\n\n此操作将清空本地浏览器与云端所有员工数据，且不可撤销。\n\n删除后，你可以：\n• 手动重新输入员工\n• 通过花名册 Excel 重新导入\n\n请确认是否继续？',
-    '⚠️ 危险操作确认'
-  ).then(function(ok){
-    if(ok)clearAllEmployeesExecute();
-  });
-}
-
-async function clearAllEmployeesExecute(){
-  try{
-    showToast('正在清空所有员工数据…');
-    // 清空 Supabase
-    if(supabase){
-      var delResult=await supabase.from(SUPABASE_TABLE).delete().neq('empid','___NONE___');
-      if(delResult.error){
-        console.warn('[清空] Supabase 清空失败：',delResult.error);
-      }
-    }
-    // 清空 IndexedDB
-    allEmployees=[];
-    await saveAllEmployees();
-    // 清空筛选元数据
-    filterMeta={};
-    activeFilters={};
-    pendingFilters={};
-    // 刷新 UI
-    buildFilterMeta();
-    doSearch();
-    updateStats();
-    document.getElementById('activeFilters').innerHTML='';
-    document.getElementById('filterBadge').classList.remove('show');
-    _showAlert('✅ 已成功清空所有员工信息。\n\n你可以手动重新输入，或通过花名册 Excel 重新导入。','清空完成');
-  }catch(e){
-    _showAlert('清空失败：'+e.message,'❌ 清空错误');
-    console.error('[清空] 失败：',e);
-  }
-}
-
 window.addEventListener('DOMContentLoaded',initApp);
 
 // 防止误刷新丢失编辑
@@ -8402,7 +8539,8 @@ var EXPORT_COLS=[
   {h:'毕业学校', k:'school'},
   {h:'专业', k:'major'},
   {h:'专业职称', k:'title'},
-  {h:'工作邮箱', k:'email'}
+  {h:'工作邮箱', k:'email'},
+  {h:'技能优势（TOP5）', k:'top5'}
 ];
 
 function getExportData(){
@@ -8577,7 +8715,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=71hr"></script>
+<script src="js/modules/mbo.js?v=71hs"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
@@ -8640,7 +8778,7 @@ window.toggleSoonNav=toggleSoonNav;
   <div class="modal" style="max-width:560px" data-page-node-id="HKEjXGWonC47K8bXYpURN9">
     <div class="modal-handle" data-page-node-id="f8WL72Zop9UqHV0GE7U7AB"></div>
     <div class="modal-header" data-page-node-id="fNbBK90UOs0w90QcgBhkoj">
-      <h2 style="color:#616161;font-size:15px" data-page-node-id="KRs61YTk5dM0Zb6OOGO8On">周行动事项（To-Do）跨部门/职能横向对齐：</h2>
+      <h2 style="color:#616161;font-size:15px" data-page-node-id="KRs61YTk5dM0Zb6OOGO8On">周行计划授权他人阅读权限设置：</h2>
       <button class="modal-close" onclick="closeWPVisibility()" data-page-node-id="3Cgtg8tUe5WM1NAGlFRTGg">✕</button>
     </div>
     <div class="modal-body" style="padding:20px 24px;min-height:420px" data-page-node-id="Dw2ZHgxYhkSs0gN9WR1Utc">
@@ -8693,7 +8831,7 @@ window.toggleSoonNav=toggleSoonNav;
 .modal-overlay>.modal{max-width:min(92vw,560px)!important}
 #modalOverlay .modal,#sysSubPanel .modal{max-width:min(92vw,760px)!important}
 #sysUserModal .modal,#newsViewModal .modal{max-width:min(92vw,720px)!important}
-#exportModal .modal,#clearPwdModal .modal,._confirm-card{max-width:min(92vw,420px)!important;padding:0!important}
+#exportModal .modal,._confirm-card{max-width:min(92vw,420px)!important;padding:0!important}
 .ds-rating-modal-card{max-width:min(92vw,720px)!important}
 .import-panel{max-width:min(92vw,640px)!important}
 #pm-form-modal>div{max-width:min(92vw,576px)!important}
@@ -8738,6 +8876,111 @@ window.toggleSoonNav=toggleSoonNav;
 }
 @media(prefers-reduced-motion:reduce){.hwm-dialog-card{animation:none!important}._confirm-overlay{transition:none!important}}
 </style>
+<style>
+/* 员工档案：弹窗吸顶页眉、统一按钮与高级简洁统计卡 */
+.emp-stats-panel{max-height:1200px}
+#modalOverlay .modal{max-width:860px}
+#modalOverlay .modal-body{padding:6px 24px 18px!important;background:#FFF!important}
+.hr-detail-identity{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hr-detail-name{display:flex;align-items:center;gap:10px;color:#17324D;font-size:19px;font-weight:600;line-height:1.35}
+.hr-detail-status{display:inline-flex;align-items:center;padding:2px 8px;border-radius:2px;background:#E6F4EA;color:#188038;font-size:10px;font-weight:500;white-space:nowrap}
+.hr-detail-status.is-resigned{background:#FCE8E6;color:#A6535B}
+.hr-detail-role{color:#526577;font-size:13px;line-height:1.45}
+.hr-detail-meta{color:#8A98A6;font-size:11px;line-height:1.4}
+.hr-detail-section{display:block;border:0;border-bottom:1px solid #EDF2F6;background:transparent}
+.hr-detail-section>summary{position:relative;display:flex;align-items:center;justify-content:space-between;padding:14px 2px;color:#2C465C;font-size:13px;font-weight:600;line-height:1.4;list-style:none;cursor:pointer;user-select:none}
+.hr-detail-section>summary::-webkit-details-marker{display:none}
+.hr-detail-section>summary::after{content:'+';color:#8AA0B0;font-size:17px;font-weight:400;line-height:1}
+.hr-detail-section[open]>summary::after{content:'−'}
+.hr-detail-section>.detail-form-grid{gap:14px 24px;padding:0 0 16px}
+.hr-detail-section .detail-form-label{color:#7B8B9B;font-size:11px}
+.hr-detail-section .detail-form-input-wrap input,.hr-detail-section .detail-form-input-wrap select{background:#FAFCFD;border-color:#E3EAF0}
+.hr-top5-label-note{margin-left:6px;color:#98A6B2;font-size:10px;font-weight:400}
+.hr-top5-button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;height:auto;padding:7px 12px;border:1px solid #E3EAF0;border-radius:4px;background:#FAFCFD;color:#526577;font-size:12px;line-height:1.5;cursor:pointer;text-align:left}
+.hr-top5-button:hover{border-color:#8FB0C6;background:#FFF}
+.hr-top5-button svg{flex-shrink:0;color:#8AA0B0}
+.hr-top5-card{width:min(92vw,560px);background:#FFF!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.hr-top5-card .hr-top5-body{background:#FFF!important;color:#2C465C!important}
+.hr-top5-body{max-height:60vh;overflow-y:auto;padding:4px 22px 12px}
+.hr-top5-group{margin-top:12px}
+.hr-top5-group-title{margin-bottom:6px;color:#6E8192;font-size:11px;font-weight:600}
+.hr-top5-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hr-top5-option{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid #E5ECF2;border-radius:4px;background:#FAFCFD;color:#2C465C;font-size:12px;cursor:pointer;user-select:none}
+.hr-top5-option:has(input:checked){border-color:#8FB0C6;background:#F0F6FA}
+.hr-top5-option input{width:14px;height:14px;flex-shrink:0;accent-color:#2F648F}
+.hr-top5-tip{position:fixed;z-index:10001;max-width:360px;padding:11px 13px;border:1px solid rgba(229,236,242,.85);border-radius:6px;background:rgba(255,255,255,.75);backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);color:#2C465C;box-shadow:0 10px 30px rgba(2,49,77,.16);font-size:12px;line-height:1.65;opacity:0;pointer-events:none;transform:translateY(3px);transition:opacity .16s ease,transform .16s ease}
+.hr-top5-tip.show{opacity:1;transform:translateY(0)}
+.hr-top5-tip-title{margin-bottom:5px;color:#245B87;font-size:12px;font-weight:600}
+.hr-top5-tip-title span{margin-left:6px;color:#8A98A6;font-size:10px;font-weight:400}
+.hr-top5-tip-body{white-space:pre-wrap;line-height:1.65}
+.hr-top5-count{margin-right:auto;color:#6E8192;font-size:11px}
+#modalOverlay .hwm-dialog-footer{position:sticky;bottom:0;z-index:6;align-items:center;padding:12px 24px!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border-top:1px solid #E5ECF2!important}
+#modalOverlay .hwm-dialog-footer .modal-header-btn{min-width:0;box-shadow:none}
+#modalOverlay .hwm-dialog-footer .modal-header-btn--cancel{order:1!important;flex:0 0 auto!important;background:transparent!important;color:#7B8B9B!important;border:0!important}
+#modalOverlay .hwm-dialog-footer .modal-header-btn--delete{order:2!important;flex:0 0 auto!important;background:transparent!important;color:#A6535B!important;border:1px solid #E4C3C6!important}
+#modalOverlay .hwm-dialog-footer .modal-header-btn--save{order:3!important;flex:1 1 50%!important;background:#2F648F!important;color:#FFF!important}
+@media(max-width:640px){
+  .hr-top5-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #modalOverlay .modal-body{padding:4px 16px 14px!important}
+  #modalOverlay .hwm-dialog-footer{padding:10px 16px!important}
+  #modalOverlay .hwm-dialog-footer .modal-header-btn--save{order:1!important;flex:1 0 100%!important}
+  #modalOverlay .hwm-dialog-footer .modal-header-btn--delete{order:2!important}
+  #modalOverlay .hwm-dialog-footer .modal-header-btn--cancel{order:3!important}
+}
+#modalOverlay .modal-header{position:sticky;top:0;z-index:6;flex-shrink:0;background:rgba(255,255,255,.92)!important;backdrop-filter:blur(14px) saturate(1.1)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1)!important;border-bottom:1px solid rgba(229,236,242,.9)!important}
+#modalHeaderContent{min-width:0}
+#modalHeaderContent>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+#modalBody{position:relative;z-index:1}
+.hr-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+.hr-header-group{display:flex;align-items:center;gap:6px;padding:4px 6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:6px}
+.hr-btn{height:34px;padding:0 13px;border:1px solid transparent;border-radius:4px;background:transparent;color:#fff;font-size:12px;font-weight:500;line-height:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.hr-btn--primary{background:#2F648F;border-color:#2F648F;color:#FFF}
+.hr-btn--primary:hover{background:#285476;border-color:#285476}
+.hr-btn--ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.88)}
+.hr-btn--ghost:hover{background:rgba(255,255,255,.16);color:#FFF;border-color:rgba(255,255,255,.3)}
+.hr-btn--danger-ghost{background:transparent;border-color:transparent;color:#E7B1AF;font-size:11px;padding:0 8px}
+.hr-btn--danger-ghost:hover{background:rgba(166,83,91,.18);color:#FFD7D5}
+.hr-btn:disabled,.hr-btn--disabled{cursor:not-allowed;opacity:.45;box-shadow:none}
+.hr-btn:disabled:hover,.hr-btn--disabled:hover{transform:none;box-shadow:none}
+.hr-toggle-icon{font-size:10px;margin-right:4px}
+.stats-bar.hr-kpi-bar{display:block!important;padding:4px 16px 0!important;background:transparent!important;border:0!important}
+.hr-kpi-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.hr-kpi-header-title{color:#2C465C;font-size:13px;font-weight:600}
+.hr-kpi-header-note{color:#8A98A6;font-size:11px;white-space:nowrap}
+.hr-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hr-kpi-card{min-width:0;padding:14px 16px;border:1px solid #E4EBF1;border-radius:6px;background:#FAFCFD}
+.hr-kpi-card--primary{background:#F0F5F9;border-color:#D7E2EA}
+.hr-kpi-card--clickable{cursor:pointer;transition:background-color .15s,border-color .15s}
+.hr-kpi-card--clickable:hover{background:#F0F5F8;border-color:#C8D9E5}
+.hr-kpi-label{color:#6E8192;font-size:11px;white-space:nowrap}
+.hr-kpi-value{margin-top:4px;color:#245B87;font-size:26px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.hr-kpi-hint{margin-top:5px;color:#98A6B2;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-kpi-card--danger .hr-kpi-value{color:#A6535B}
+.demographics-bar{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;margin:14px 16px 0!important}
+.demo-card{border:1px solid #E4EBF1!important;border-radius:6px!important;background:#FFF!important;padding:16px!important;box-shadow:none!important}
+.demo-card-title{color:#3F5D74!important;font-size:12px!important;font-weight:600!important;letter-spacing:.2px!important}
+@media(max-width:1000px){.hr-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-header-actions{gap:8px}.hr-header-group{flex-wrap:wrap}}
+@media(max-width:700px){.demographics-bar{grid-template-columns:1fr!important;margin:10px 8px 0!important}.hr-kpi-header{align-items:flex-start;flex-direction:column;gap:4px}.hr-kpi-header-note{white-space:normal}.hr-header-group{padding:3px 4px}.hr-btn{height:32px;padding:0 10px}}
+@media(max-width:480px){.hr-kpi-grid{gap:8px}.hr-kpi-card{padding:12px}.hr-kpi-value{font-size:22px}}
+</style>
+<style>
+/* 手机端宽表格：惯性横滑 + 窄屏解除过宽冻结列 */
+@media(max-width:768px){
+  .wp-page-scroll{max-width:100vw;padding:12px}
+  .wp-table-x-scroll{display:block;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:visible!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-gutter:auto}
+  .wp-table-wrap{width:1320px;min-width:1320px}
+  .wp-main-table{min-width:1320px}
+  .wp-table th:nth-child(-n+6),.wp-table td:nth-child(-n+6){position:static!important}
+  .wp-table.merged-urgent thead th:nth-child(-n+6),.wp-table.merged-urgent tbody td:nth-child(-n+6){position:static!important}
+  #wpToolbar .wp-toolbar-group{width:100%;max-width:100%;flex-wrap:wrap;box-sizing:border-box;justify-content:flex-start}
+  #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:calc(50% - 3px)!important;min-width:0!important;flex:1 1 calc(50% - 3px)!important}
+  .hr-detail-section>.detail-form-grid{grid-template-columns:1fr!important}
+  .sys-main-content{max-width:100%;padding:10px;overflow-x:hidden}
+  .sys-table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;max-height:calc(100vh - 170px)}
+  .sys-user-table .sys-col-center,.sys-user-table .sys-col-dept,.sys-user-table .sys-col-name,.sys-user-table .sys-col-position,.sys-user-table .sys-col-uid,.sys-user-table .sys-col-action,.sys-user-table .sys-col-sub,.sys-user-table .sys-col-email{position:static!important;box-shadow:none}
+  .sys-toolbar{flex-wrap:wrap}
+}
+</style>
 <script>
 (function(){
   var overlaySelector='._confirm-overlay,.modal-overlay,.wp-eval-modal,.ds-rating-modal,.import-overlay,#pm-form-modal';
@@ -8767,7 +9010,9 @@ window.toggleSoonNav=toggleSoonNav;
           if(body)body.parentNode.insertBefore(footer,body.nextSibling);
           else card.appendChild(footer);
         }
-        actions.forEach(function(btn){footer.appendChild(btn);});
+        // 弹窗内容可反复重建：先清理上次迁移的头部按钮，再迁移当前按钮，避免保存/删除/取消不断累积。
+        footer.querySelectorAll('[data-hwm-header-action="1"]').forEach(function(oldBtn){oldBtn.remove();});
+        actions.forEach(function(btn){btn.dataset.hwmHeaderAction='1';footer.appendChild(btn);});
       }
     }
     card.querySelectorAll('.news-modal-footer,.news-confirm-actions,.ds-rating-modal-foot,.import-footer,.wp-eval-actions,.pwd-actions').forEach(function(footer){footer.classList.add('hwm-dialog-footer');});
