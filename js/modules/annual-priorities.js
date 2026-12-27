@@ -7,7 +7,13 @@ function _apEsc(value){return typeof _h==='function'?_h(value==null?'':value):St
 function _apUid(){return currentUser&&currentUser._uid||'';}
 function _apConfig(){return window.APP_CONFIG&&window.APP_CONFIG.priorityOwners||{};}
 function _apDeptForPlan(plan){var emp=typeof getViewedUserEmp==='function'?getViewedUserEmp():null;return String((emp&&emp.dept)||plan.dept||(currentUser&&currentUser.dept)||'').trim();}
-function _apViewKey(plan){return (plan&&plan.name||'')+'|'+(plan&&plan.year||'')+'|'+_apDeptForPlan(plan||{})+'|'+_apResolveDepartmentHead(plan||{});}
+function _apNow(){return new Date();}
+function _apYearForPlan(plan){
+  var now=_apNow(),calendarYear=now.getFullYear(),planYear=parseInt(plan&&plan.year,10)||calendarYear;
+  var planningYear=calendarYear+(now.getMonth()===11&&now.getDate()===31?1:0);
+  return planYear===calendarYear?planningYear:planYear;
+}
+function _apViewKey(plan){var year=_apYearForPlan(plan);return (plan&&plan.name||'')+'|'+year+'|'+_apDeptForPlan(plan||{})+'|'+_apResolveDepartmentHead(plan||{});}
 function _apCurrentPlan(){return typeof _wpCurrent!=='undefined'&&_wpCurrent&&_wpCurrent.plan?_wpCurrent.plan:null;}
 function _apOwnerName(uid){return uid&&typeof USERS!=='undefined'&&USERS[uid]?USERS[uid].name||'':'';}
 function _apValidConfiguredUid(uid){return !!(uid&&typeof USERS!=='undefined'&&USERS[uid]);}
@@ -111,27 +117,27 @@ async function _apQuery(scope,scopeKey,year){
 }
 async function _loadAnnualPriorities(plan,options){
   if(!plan||!plan.year||typeof supabase==='undefined'||!supabase||!supabase.from)return;
-  var key=_apViewKey(plan),silent=!!(options&&options.silent),gen=++_apLoadGeneration,dept=_apDeptForPlan(plan),departmentScopeKey=_apDepartmentScopeKey(plan);
+  var key=_apViewKey(plan),silent=!!(options&&options.silent),gen=++_apLoadGeneration,dept=_apDeptForPlan(plan),departmentScopeKey=_apDepartmentScopeKey(plan),year=_apYearForPlan(plan);
   if(!silent||_apState.key!==key){
     _apState.key=key;
-    _apState.expanded=_apReadExpanded(plan.year);
+    _apState.expanded=_apReadExpanded(year);
     _apState.status='loading';_apState.error='';_apState.hasUpdate=false;
     _apState.companyOwnerUid=_apResolveGeneralManager();
     _apState.departmentOwnerUid=_apResolveDepartmentHead(plan);
-    _apState.company=_apEmptyRecord('company','global',plan.year,_apState.companyOwnerUid);
-    _apState.department=_apEmptyRecord('department',departmentScopeKey,plan.year,_apState.departmentOwnerUid);
+    _apState.company=_apEmptyRecord('company','global',year,_apState.companyOwnerUid);
+    _apState.department=_apEmptyRecord('department',departmentScopeKey,year,_apState.departmentOwnerUid);
     _apRefreshPanel();
   }
   _apStartSync();
   try{
-    var requests=[_apQuery('company','global',plan.year)];
-    if(_apState.departmentOwnerUid)requests.push(_apQuery('department',departmentScopeKey,plan.year));
+    var requests=[_apQuery('company','global',year)];
+    if(_apState.departmentOwnerUid)requests.push(_apQuery('department',departmentScopeKey,year));
     var rows=await Promise.all(requests);
     if(gen!==_apLoadGeneration)return;
     var previousCompanyVersion=_apState.company&&_apState.company.version||0;
     var previousDepartmentVersion=_apState.department&&_apState.department.version||0;
-    _apState.company=_apNormalizeRecord(rows[0],'company','global',plan.year,_apState.companyOwnerUid);
-    _apState.department=_apNormalizeRecord(_apState.departmentOwnerUid?rows[1]:null,'department',departmentScopeKey,plan.year,_apState.departmentOwnerUid);
+    _apState.company=_apNormalizeRecord(rows[0],'company','global',year,_apState.companyOwnerUid);
+    _apState.department=_apNormalizeRecord(_apState.departmentOwnerUid?rows[1]:null,'department',departmentScopeKey,year,_apState.departmentOwnerUid);
     _apState.status='ready';_apState.error='';
     if(silent&&(_apState.company.version>previousCompanyVersion||_apState.department.version>previousDepartmentVersion))_apState.hasUpdate=true;
     _apRefreshPanel();
@@ -161,7 +167,8 @@ function _apRenderItems(scope,record,plan){
   }else{
     var hasItems=record.items.some(function(item){return String(item||'').trim();});
     if(!hasItems){
-      var emptyText=scope==='company'?'总经理尚未发布公司年度三件大事':(!_apDeptForPlan(plan)?'当前员工未设置部门':(!_apState.departmentOwnerUid?'暂未唯一确定部门负责人，请在系统维护中完善直属关系':'部门负责人尚未发布部门年度三件大事'));
+      var year=_apYearForPlan(plan);
+      var emptyText=scope==='company'?'待总经理确定'+year+'年度三件大事':(!_apDeptForPlan(plan)?'当前员工未设置部门':(!_apState.departmentOwnerUid?'暂未唯一确定部门负责人，请在系统维护中完善直属关系':'待部门负责人确定'+year+'年度三件大事'));
       html+='<div class="ap-empty">'+_apEsc(emptyText)+'</div>';
     }else{
       for(var j=0;j<3;j++){
@@ -180,9 +187,9 @@ function _renderAnnualPriorityPanel(plan){
   if(!plan)return '';
   var key=_apViewKey(plan);
   if(_apState.key!==key){_apState.key=key;_apState.status='loading';setTimeout(function(){_loadAnnualPriorities(plan);},0);}
-  var expanded=_apState.expanded,status=_apState.status;
+  var expanded=_apState.expanded,status=_apState.status,year=_apYearForPlan(plan);
   var html='<section class="ap-panel" id="annualPriorityPanel" data-view-key="'+_apEsc(key)+'">';
-  html+='<button type="button" class="ap-toggle" onclick="toggleAnnualPriorities()" aria-expanded="'+(expanded?'true':'false')+'"><span class="ap-title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>年度目标对齐</span><span class="ap-subtitle">公司与部门三件大事</span>';
+  html+='<button type="button" class="ap-toggle" onclick="toggleAnnualPriorities()" aria-expanded="'+(expanded?'true':'false')+'"><span class="ap-title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>年度目标对齐</span><span class="ap-subtitle">公司与部门三件大事 · '+year+'</span>';
   if(_apState.hasUpdate)html+='<span class="ap-update-dot" title="年度重点有更新"></span>';
   html+='<span class="ap-toggle-icon">'+(expanded?'收起明细 ▲':'展开明细 ▼')+'</span></button>';
   if(expanded){
@@ -205,7 +212,7 @@ function _apRefreshPanel(){
 function toggleAnnualPriorities(){
   var plan=_apCurrentPlan();if(!plan)return;
   _apState.expanded=!_apState.expanded;_apState.hasUpdate=false;
-  _apWriteExpanded(plan.year,_apState.expanded);
+  _apWriteExpanded(_apYearForPlan(plan),_apState.expanded);
   _apRefreshPanel();
   if(_apState.expanded&&_apState.status==='idle')_loadAnnualPriorities(plan);
 }

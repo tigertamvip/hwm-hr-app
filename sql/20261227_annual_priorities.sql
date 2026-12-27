@@ -23,13 +23,20 @@ CREATE INDEX IF NOT EXISTS idx_hwm_annual_priorities_lookup
 
 ALTER TABLE hwm_annual_priorities ENABLE ROW LEVEL SECURITY;
 
--- 安全边界：
--- 1. 本迁移不新增 public / anon 的 SELECT、INSERT、UPDATE、DELETE 放行策略。
--- 2. 在 2027 服务端认证与 hwm_users 的 auth_user_id 映射确定前，不开放前端直读直写。
--- 3. 正式策略必须满足：公司记录仅总经理可写；部门记录仅对应部门负责人可写；
---    员工只读公司与本部门记录；updated_by 必须与当前认证身份一致。
--- 4. 推荐由服务端 RPC 执行版本校验：更新时同时匹配 scope/scope_key/year/version，
---    并将 version 递增，防止旧页面覆盖新内容。
+-- 当前自定义登录环境的临时兼容策略（仅 anon；禁止 DELETE）。
+-- 这些策略用于现阶段功能测试，不等于最终服务端权限边界。
+-- 2027 服务端认证上线时必须删除以下三条兼容策略，再启用按负责人/部门的最小权限。
+DROP POLICY IF EXISTS "annual_select_compat" ON hwm_annual_priorities;
+DROP POLICY IF EXISTS "annual_insert_compat" ON hwm_annual_priorities;
+DROP POLICY IF EXISTS "annual_update_compat" ON hwm_annual_priorities;
+CREATE POLICY "annual_select_compat" ON hwm_annual_priorities FOR SELECT TO anon USING (true);
+CREATE POLICY "annual_insert_compat" ON hwm_annual_priorities FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "annual_update_compat" ON hwm_annual_priorities FOR UPDATE TO anon USING (true) WITH CHECK (true);
+
+-- 正式策略必须满足：公司记录仅总经理可写；部门记录仅对应部门负责人可写；
+-- 员工只读公司与本部门记录；updated_by 必须与当前认证身份一致。
+-- 推荐由服务端 RPC 执行版本校验：更新时同时匹配 scope/scope_key/year/version，
+-- 并将 version 递增，防止旧页面覆盖新内容。
 
 -- Realtime 仅作即时刷新加速层，页面聚焦与60秒对账仍是必要补偿。
 DO $$
