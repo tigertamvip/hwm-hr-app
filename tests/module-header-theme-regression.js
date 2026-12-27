@@ -71,11 +71,11 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
           buttonBorder: buttonStyle.borderColor
         };
       }, item);
-      const nearWhite = /rgba?\((247|248|249|250|251|252|253|254|255)[,)]/.test(style.surface) || style.surface.includes('247, 250, 252');
+      const surfaceOk = item.key === 'workplan' ? style.surface === 'rgba(218, 235, 247, 0.5)' : (/rgba?\((247|248|249|250|251|252|253|254|255)[,)]/.test(style.surface) || style.surface.includes('247, 250, 252'));
       const titleDark = style.titleColor === 'rgb(44, 67, 89)';
-      const buttonDark = item.key === 'workplan' ? style.buttonColor === 'rgb(255, 255, 255)' : style.buttonColor === 'rgb(44, 67, 89)';
+      const buttonDark = style.buttonColor === 'rgb(44, 67, 89)';
       const glass = style.blur.includes('16px') && style.pseudoImage.includes('linear-gradient') && style.pseudoImage.includes('bg-guide.jpg') && style.pseudoOpacity === '0.57';
-      check(item.name + '桌面浅色毛玻璃与文字按钮对比度', nearWhite && titleDark && buttonDark && glass, style);
+      check(item.name + '桌面浅色毛玻璃与文字按钮对比度', surfaceOk && titleDark && buttonDark && glass, style);
       if (item.key === 'workplan' || item.key === 'system') {
         await page.locator(item.header).screenshot({ path: '/tmp/hwm-header-' + item.key + '-desktop.png' });
       }

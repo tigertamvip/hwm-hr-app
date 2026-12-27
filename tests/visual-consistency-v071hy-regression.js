@@ -1,7 +1,7 @@
 const fs = require('fs');
 const { chromium } = require('playwright-core');
 
-const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8766/app.html?v=71hx&visual=1';
+const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8766/app.html?v=71hy&visual=1';
 const isLocal = /^http:\/\/(127\.0\.0\.1|localhost):8766\//.test(baseUrl);
 const isOnline = /^https:\/\/hwm\.tiger-buddy\.com\//.test(baseUrl);
 if (!isLocal && !isOnline) throw new Error('仅允许本地隔离测试或正式站点只读验收');
@@ -63,7 +63,32 @@ function check(name, pass, details) {
     });
     check('首页八个模块完整且桌面保持四列', desktopGuide.count === 8 && desktopGuide.columns === 4 && desktopGuide.scrollWidth <= desktopGuide.viewport, desktopGuide);
     check('桌面模块列间距增至32px且实际间距一致', desktopGuide.columnGap === '32px' && Math.abs(desktopGuide.actualGap - 32) < 1 && desktopGuide.rowGap === '30px', desktopGuide);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hx-guide-desktop.png', fullPage: false });
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-guide-desktop.png', fullPage: false });
+
+    const logoutStyles = await page.evaluate(() => {
+      const guide = document.querySelector('.guide-logout-btn');
+      const portal = document.createElement('button');
+      portal.id = '__logoutStyleProbe';
+      portal.className = 'portal-logout-btn';
+      portal.textContent = '退出登录';
+      portal.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:100000';
+      document.body.appendChild(portal);
+      function read(el) {
+        const style = getComputedStyle(el);
+        return { color: style.color, background: style.backgroundColor, border: style.borderColor };
+      }
+      return { guide: read(guide), portal: read(portal) };
+    });
+    check('两个退出按钮统一为钢蓝底白字和一致边框色', logoutStyles.guide.color === 'rgb(255, 255, 255)' && logoutStyles.guide.background === 'rgba(44, 95, 138, 0.9)' && logoutStyles.guide.color === logoutStyles.portal.color && logoutStyles.guide.background === logoutStyles.portal.background && logoutStyles.guide.border === logoutStyles.portal.border, logoutStyles);
+    await page.hover('.guide-logout-btn');
+    await page.waitForTimeout(200);
+    const guideLogoutHover = await page.evaluate(() => getComputedStyle(document.querySelector('.guide-logout-btn')).backgroundColor);
+    await page.hover('#__logoutStyleProbe');
+    await page.waitForTimeout(200);
+    const portalLogoutHover = await page.evaluate(() => getComputedStyle(document.getElementById('__logoutStyleProbe')).backgroundColor);
+    check('两个退出按钮悬停色一致', guideLogoutHover === 'rgb(35, 76, 110)' && guideLogoutHover === portalLogoutHover, { guide: guideLogoutHover, portal: portalLogoutHover });
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.getElementById('__logoutStyleProbe').remove());
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileGuide = await page.evaluate(() => {
@@ -79,7 +104,7 @@ function check(name, pass, details) {
       };
     });
     check('手机模块两列且列间距20px无横向溢出', mobileGuide.columns === 2 && mobileGuide.columnGap === '20px' && mobileGuide.rowGap === '14px' && mobileGuide.scrollWidth <= mobileGuide.viewport && mobileGuide.panelRight <= 390, mobileGuide);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hx-guide-mobile.png', fullPage: false });
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-guide-mobile.png', fullPage: false });
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() => enterModule('workplan'));
@@ -104,9 +129,21 @@ function check(name, pass, details) {
         iconHeight: icon && icon.getBoundingClientRect().height
       };
     });
-    check('保存按钮文案改为保存+返回首页且原保存逻辑不变', button.text === '保存+返回首页' && button.onclick === 'saveWPAndGoHome()', button);
-    check('桌面保存按钮尺寸字体与图标均已加大', button.width >= 150 && button.height >= 42 && button.fontSize >= 14 && button.iconWidth >= 16 && button.iconHeight >= 16, button);
-    check('保存按钮采用雾蓝渐变主色和白色文字', button.color === 'rgb(255, 255, 255)' && button.backgroundImage.includes('linear-gradient') && button.borderRadius === '4px', button);
+    check('保存按钮文案保持保存+返回首页且原保存逻辑不变', button.text === '保存+返回首页' && button.onclick === 'saveWPAndGoHome()', button);
+    check('保存按钮恢复标准尺寸字体与图标', button.height === 32 && button.fontSize === 13 && button.fontWeight === '400' && button.iconWidth === 13 && button.iconHeight === 13, button);
+    check('保存按钮恢复其他页眉的浅色样式', button.color === 'rgb(44, 67, 89)' && button.backgroundColor === 'rgba(255, 255, 255, 0.46)' && button.backgroundImage === 'none' && button.borderRadius === '4px', button);
+
+    await page.evaluate(() => enterModule('system'));
+    await page.waitForSelector('#sysMaintenanceView', { state: 'visible' });
+    const systemButton = await page.evaluate(() => {
+      const el = document.querySelector('#sysMaintenanceView .policies-back-btn');
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return { height: rect.height, fontSize: parseFloat(style.fontSize), fontWeight: style.fontWeight, color: style.color, backgroundColor: style.backgroundColor, borderColor: style.borderColor };
+    });
+    check('保存按钮与系统维护返回按钮保持相同样式', button.height === systemButton.height && button.fontSize === systemButton.fontSize && button.fontWeight === systemButton.fontWeight && button.color === systemButton.color && button.backgroundColor === systemButton.backgroundColor, { weekly: button, system: systemButton });
+    await page.evaluate(() => enterModule('workplan'));
+    await page.waitForSelector('#workPlanView', { state: 'visible' });
 
     const header = await page.evaluate(() => {
       const el = document.getElementById('wpHeader');
@@ -120,10 +157,10 @@ function check(name, pass, details) {
         titleColor: getComputedStyle(el.querySelector('h1')).color
       };
     });
-    check('灰色基础底色不透明度由0.44降至0.35', header.surface === 'rgba(247, 250, 252, 0.35)', header);
-    check('灰色渐变两层不透明度分别降低20%', header.gradient.includes('rgba(252, 253, 254, 0.7)') && header.gradient.includes('rgba(241, 245, 248, 0.64)') && header.opacity === '0.57', header);
+    check('周计划基础底色改为50%透明浅蓝色', header.surface === 'rgba(218, 235, 247, 0.5)', header);
+    check('周计划渐变层同为50%透明浅蓝色', (header.gradient.match(/rgba\(218, 235, 247, 0\.5\)/g) || []).length === 2 && header.opacity === '0.57', header);
     check('页眉模糊标题对比度与背景图保持不变', header.blur.includes('16px') && header.gradient.includes('bg-guide.jpg') && header.titleColor === 'rgb(44, 67, 89)', header);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hx-weekly-desktop.png', fullPage: false });
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-weekly-desktop.png', fullPage: false });
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileButton = await page.evaluate(() => {
@@ -139,8 +176,8 @@ function check(name, pass, details) {
         scrollWidth: document.documentElement.scrollWidth
       };
     });
-    check('手机保存按钮加大后仍完整显示且不溢出', mobileButton.width >= 132 && mobileButton.height >= 40 && mobileButton.left >= 0 && mobileButton.right <= 390 && mobileButton.scrollWidth <= 390 && mobileButton.text === '保存+返回首页', mobileButton);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hx-weekly-mobile.png', fullPage: false });
+    check('手机保存按钮恢复标准尺寸且完整显示不溢出', mobileButton.width < 150 && mobileButton.height === 32 && mobileButton.left >= 0 && mobileButton.right <= 390 && mobileButton.scrollWidth <= 390 && mobileButton.text === '保存+返回首页', mobileButton);
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-weekly-mobile.png', fullPage: false });
 
     check('界面回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离拦截', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });
@@ -153,7 +190,7 @@ function check(name, pass, details) {
       interceptedNonGet: nonGet.length,
       productionWrites: 0
     };
-    fs.writeFileSync(isOnline ? '/tmp/hwm-v071hx-visual-online-report.json' : '/tmp/hwm-v071hx-visual-report.json', JSON.stringify(report, null, 2));
+    fs.writeFileSync(isOnline ? '/tmp/hwm-v071hy-visual-online-report.json' : '/tmp/hwm-v071hy-visual-report.json', JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
     await browser.close();
