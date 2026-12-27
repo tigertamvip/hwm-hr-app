@@ -39,6 +39,73 @@ function getRosterOrgRole(employee,existingUser){
   if(/经理|主管|总监|负责人/.test(position))return 'dept_manager';
   return 'staff';
 }
+// V0.7.1ia：员工档案保存后，自动同步既有系统用户的组织信息。
+// 只更新 center/dept/position/org_role；不创建账号，不改变密码、权限、系统角色或上下级关系。
+function syncUserOrgFromEmployee(employee){
+  if(!employee||!String(employee.name||'').trim())return {status:'invalid',uid:null};
+  if(typeof USERS==='undefined'||!USERS)return {status:'not_ready',uid:null};
+  var employeeName=String(employee.name).trim();
+  var uid=null;
+  if(USERS[employeeName])uid=employeeName;
+  if(!uid){
+    for(var key in USERS){
+      if(!USERS.hasOwnProperty(key))continue;
+      if(USERS[key]&&String(USERS[key].name||'').trim()===employeeName){uid=key;break;}
+    }
+  }
+  if(!uid)return {status:'not_found',uid:null};
+
+  var existing=USERS[uid];
+  var nextCenter=String(employee.center||'').trim();
+  var nextDept=String(employee.dept||'').trim();
+  var nextPosition=String(employee.position||'').trim();
+  var nextOrgRole=getRosterOrgRole(employee,existing);
+  var changed=String(existing.center||'').trim()!==nextCenter||
+    String(existing.dept||'').trim()!==nextDept||
+    String(existing.position||'').trim()!==nextPosition||
+    getUserOrgRole(existing)!==nextOrgRole;
+  if(!changed)return {status:'unchanged',uid:uid,user:existing};
+
+  var nextUser=Object.assign({},existing);
+  nextUser.center=nextCenter;
+  nextUser.dept=nextDept;
+  nextUser.position=nextPosition;
+  nextUser.org_role=nextOrgRole;
+  USERS[uid]=nextUser;
+
+  // 当前登录人修改自己的档案时，同步会话，避免各页面继续使用旧组织身份。
+  if(typeof currentUser!=='undefined'&&currentUser&&currentUser._uid===uid){
+    currentUser.center=nextCenter;
+    currentUser.dept=nextDept;
+    currentUser.position=nextPosition;
+    currentUser.org_role=nextOrgRole;
+    try{
+      sessionStorage.setItem(AUTH_ORG_CENTER_KEY,nextCenter);
+      sessionStorage.setItem(AUTH_DEPT_KEY,nextDept);
+      sessionStorage.setItem(AUTH_ORG_ROLE_KEY,nextOrgRole);
+    }catch(e){
+      if(window.__HWM_AUTH){
+        window.__HWM_AUTH.orgCenter=nextCenter;
+        window.__HWM_AUTH.dept=nextDept;
+        window.__HWM_AUTH.orgRole=nextOrgRole;
+      }
+    }
+  }
+
+  // 系统维护已打开时立即刷新列表；编辑同一用户时同步弹窗，避免旧表单覆盖新值。
+  var maintenanceView=document.getElementById('sysMaintenanceView');
+  if(maintenanceView&&maintenanceView.style.display!=='none')sysRenderUserTable();
+  if(_sysEditingUid===uid){
+    ensureSysCenterOption(nextCenter);
+    ensureSysDeptOption(nextDept);
+    document.getElementById('sysFormPosition').value=nextPosition;
+    document.getElementById('sysFormRole').value=nextOrgRole;
+  }
+
+  saveUserSettings();
+  return {status:'updated',uid:uid,user:nextUser};
+}
+
 function isRosterWorkerExcluded(employee){
   var center=String(employee&&employee.center||'').trim();
   var position=String(employee&&employee.position||'').trim();
