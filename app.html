@@ -2254,23 +2254,23 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-feedback-title{font-size:14px;font-weight:600;color:var(--text)}
 .wp-feedback-meta{font-size:12px;color:var(--text-hint)}
 .wp-feedback-reviewer{font-size:12px;color:var(--primary);font-weight:500;margin-left:auto}
-.wp-feedback-textarea{width:100%;min-height:80px;padding:12px 16px;border:none;resize:vertical;font-size:13px;font-family:var(--font);color:var(--text);background:var(--card);line-height:1.6}
+.wp-feedback-textarea{width:100%;min-height:80px;box-sizing:border-box;padding:12px 16px;border:none;resize:none;overflow-y:hidden;font-size:13px;font-family:var(--font);color:var(--text);background:var(--card);line-height:1.6}
 .wp-feedback-textarea:focus{outline:none;background:var(--card-hover)}
 .wp-feedback-textarea[readonly]{background:var(--card-alt);color:var(--text-secondary);cursor:default}
 .wp-feedback-textarea::placeholder{color:var(--text-hint)}
 /* 周工作小结：成果、改进、感悟三个独立填写区 */
 .wp-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 16px 14px;background:transparent}
-.wp-summary-grid.has-innovation{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wp-summary-grid.has-innovation,.wp-summary-grid.wp-supervisor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wp-summary-innovation-toggle{padding:0 16px 12px}
 .wp-summary-innovation-toggle button{padding:2px 0;border:0;background:transparent;color:#52778A;font-size:12px;cursor:pointer}
 .wp-summary-innovation-toggle button:hover{color:#2F648F}
 .wp-summary-field{display:flex;flex-direction:column;min-width:0}
 .wp-summary-field label{display:block;flex:0 0 auto;min-height:2.4em;margin-bottom:6px;color:#3F5D74;font-size:12px;font-weight:600;line-height:1.4;letter-spacing:0;text-align:center;overflow-wrap:anywhere}
-.wp-summary-input{display:block;width:100%;min-height:96px;box-sizing:border-box;padding:10px 12px;border:1px solid #E1E8EE;border-radius:4px;background:#FAFCFD;color:#2C465C;font-size:12px;font-family:inherit;line-height:1.65;resize:vertical;outline:none}
+.wp-summary-input{display:block;width:100%;min-height:96px;box-sizing:border-box;padding:10px 12px;border:1px solid #E1E8EE;border-radius:4px;background:#FAFCFD;color:#2C465C;font-size:12px;font-family:inherit;line-height:1.65;resize:none;overflow-y:hidden;outline:none}
 .wp-summary-input:focus{border-color:#7FA6C2;background:#FFF;box-shadow:0 0 0 3px rgba(47,100,143,.06)}
 .wp-summary-input::placeholder{color:#B5BEC7;font-style:normal}
 .wp-summary-readonly{white-space:pre-wrap;color:#526577;cursor:default}
-@media(max-width:700px){.wp-summary-grid,.wp-summary-grid.has-innovation{grid-template-columns:1fr;gap:10px}}
+@media(max-width:700px){.wp-summary-grid,.wp-summary-grid.has-innovation,.wp-summary-grid.wp-supervisor-grid{grid-template-columns:1fr;gap:10px}}
 .wp-feedback-empty{display:flex;align-items:center;justify-content:center;min-height:60px;padding:12px 16px;color:var(--text-hint);font-size:13px;font-style:italic;background:var(--card-alt)}
 /* ===== Mood Selector 心情选择器 ===== */
 .wp-mood-selector{display:flex;align-items:center;gap:4px;padding:12px 16px;background:var(--card-alt);border-top:1px solid var(--border);user-select:none}
@@ -2703,8 +2703,7 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 .wp-overview-rules-grid span{padding:7px 6px;border-bottom:1px solid #F0F3F6;color:#526577;text-align:center}
 .wp-overview-rules-grid span:nth-child(4n+1){text-align:left;color:#6E8192}
 .wp-overview-memo{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #EDF2F6}
-#wpMemoPad{flex:1;width:100%;height:38px;min-height:38px!important;padding:8px 10px!important;border:1px solid #E5ECF2!important;border-radius:4px!important;background:#F8FAFC!important;color:#40566B!important;font-size:12px!important;line-height:1.6!important;resize:vertical}
-#wpMemoPad.wp-memo-expanded{height:118px;min-height:118px!important;background:#FFF!important}
+#wpMemoPad{display:block;flex:1;width:100%;height:auto;min-height:64px!important;box-sizing:border-box;padding:8px 10px!important;border:1px solid #E5ECF2!important;border-radius:4px!important;background:#F8FAFC!important;color:#40566B!important;font-size:12px!important;line-height:1.6!important;resize:none;overflow-y:hidden}
 #wpMemoPad:focus{border-color:#B8CDDE!important;background:#FFF!important}
 .wp-overview-memo small{flex-shrink:0;padding-top:10px;color:#98A6B2;font-size:11px;white-space:nowrap}
 @media(max-width:700px){
@@ -2858,7 +2857,7 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 #wpToolbar .wp-toolbar-group{display:flex!important;align-items:center;gap:6px;flex-wrap:nowrap;background:#F3F5F8;border:1px solid #E9EEF3;border-radius:6px;padding:4px 6px}
 #wpToolbar .wp-sub-select{display:flex!important;align-items:center;gap:6px;min-width:0}
 #wpToolbar .wp-workflow-connector,#wpToolbar .wp-toolbar-divider{display:none!important}
-#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:auto!important;min-width:0!important;flex:none!important;white-space:nowrap}
+#wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:132px!important;min-width:132px!important;flex:none!important;white-space:nowrap}
 #wpToolbar .wp-custom-select .wp-custom-trigger{width:100%!important}
 @media(max-width:1100px){
   #wpToolbar.wp-toolbar--workflow{flex-wrap:wrap;justify-content:center;gap:10px}

@@ -3778,6 +3778,10 @@ function renderWPTable(plan){
   
   // Section 2: Supervisor Review
   var reviewContent = (plan.supervisorReview&&plan.supervisorReview.content)||'';
+  var reviewStrengths = (plan.supervisorReview&&plan.supervisorReview.strengths)||'';
+  var reviewExpectations = (plan.supervisorReview&&plan.supervisorReview.expectations)||'';
+  // 兼容旧版单栏综合评价：未拆分前保留在左侧，确保历史内容不丢失。
+  if(!reviewStrengths&&!reviewExpectations&&reviewContent)reviewStrengths=reviewContent;
   var reviewReviewer = (plan.supervisorReview&&plan.supervisorReview.reviewerName)||'';
   var reviewUpdatedAt = (plan.supervisorReview&&plan.supervisorReview.updatedAt)||'';
   
@@ -3789,7 +3793,10 @@ function renderWPTable(plan){
   else if(isSupervisor&&!isEmployee) html+='<span class="wp-feedback-reviewer">（您可在此填写评价）</span>';
   html+='</div>';
   if(isSupervisor&&!isEmployee){
-    html+='<textarea class="wp-feedback-textarea" id="wpSupervisorReview" placeholder="请对下属本周工作表现进行评价，包括工作质量、效率、态度等方面..." onblur="saveWPFeedback(\'supervisorReview\',this.value)">'+_h(reviewContent)+'</textarea>';
+    html+='<div class="wp-summary-grid wp-supervisor-grid">';
+    html+='<div class="wp-summary-field"><label for="wpSupervisorStrengths">亮点与进步：哪些值得肯定？</label><textarea id="wpSupervisorStrengths" class="wp-summary-input" placeholder="本周有哪些突出表现、进步或值得肯定的做法…" onblur="saveWPSupervisorReviewParts()">'+_h(reviewStrengths)+'</textarea></div>';
+    html+='<div class="wp-summary-field"><label for="wpSupervisorExpectations">新的期望：如何更进一步？</label><textarea id="wpSupervisorExpectations" class="wp-summary-input" placeholder="对后续工作有哪些新的期望、改进方向或支持建议…" onblur="saveWPSupervisorReviewParts()">'+_h(reviewExpectations)+'</textarea></div>';
+    html+='</div>';
     // ★ V0.6.1.hh: 奖牌选择器 — 上级点击选择整体评级
     var currentRating=plan.weeklyRating||'';
     var medals=[{key:'gold',emoji:'🥇',label:'金牌 +2',cls:'rating-gold'},{key:'silver',emoji:'🥈',label:'银牌 +1',cls:'rating-silver'},{key:'bronze',emoji:'🥉',label:'铜牌 0',cls:'rating-bronze'},{key:'warn',emoji:'⚠️',label:'待改进 -1',cls:'rating-warn'},{key:'danger',emoji:'⛔',label:'严重偏离 -2',cls:'rating-danger'}];
@@ -3799,8 +3806,11 @@ function renderWPTable(plan){
       html+='<span class="wp-rating-emoji '+md.cls+(currentRating===md.key?' rating-selected':'')+'" data-tip="'+md.label+'" onclick="saveWPRating(\''+md.key+'\',this)" title="'+md.label+'">'+md.emoji+'</span>';
     }
     html+='</div>';
-  }else if(reviewContent){
-    html+='<div class="wp-feedback-textarea" style="background:var(--card-alt);cursor:default">'+_h(reviewContent)+'</div>';
+  }else if(reviewContent||reviewStrengths||reviewExpectations){
+    html+='<div class="wp-summary-grid wp-supervisor-grid">';
+    html+='<div class="wp-summary-field"><label>亮点与进步：哪些值得肯定？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewStrengths||'（未填写）')+'</div></div>';
+    html+='<div class="wp-summary-field"><label>新的期望：如何更进一步？</label><div class="wp-summary-input wp-summary-readonly">'+_h(reviewExpectations||'（未填写）')+'</div></div>';
+    html+='</div>';
     // 非上级看下属时显示其评级
     var ratingRead=plan.weeklyRating||'';
     if(ratingRead){
@@ -3844,6 +3854,7 @@ function renderWPTable(plan){
   content.insertAdjacentHTML('beforeend',html);
   renderWPSubSelect();
   _arrangeWPToolbar();
+  _initWPAutoResizeTextareas(content);
 
   // V0.6.3a: 编辑单元格会重绘周计划表。连续两帧锁定滚动位置，避免旧容器移除后浏览器
   // 滚动锚点与 smooth scroll 介入，造成页面上下跳动或横向回弹。
@@ -5033,9 +5044,29 @@ function openWPOverviewTask(year,month,week){
   selectWP(year,month,week);
 }
 
-function _expandWPMemo(expanded){
-  var memo=document.getElementById('wpMemoPad');
-  if(memo)memo.classList.toggle('wp-memo-expanded',expanded);
+// 周计划多行输入框按内容自动增高：输入、初始渲染和只读切换时均完整显示文字。
+function _autoResizeWPTextarea(el){
+  if(!el||el.tagName!=='TEXTAREA')return;
+  var minHeight=el.id==='wpMemoPad'?64:(el.classList.contains('wp-summary-input')?96:80);
+  el.style.height='0px';
+  // border-box 下需计入上下边框，否则最后一行仍可能被遮住约 2px。
+  var borderHeight=el.offsetHeight-el.clientHeight;
+  el.style.height=Math.max(minHeight,el.scrollHeight+borderHeight)+'px';
+  el.style.overflowY='hidden';
+}
+function _initWPAutoResizeTextareas(root){
+  var scope=root||document;
+  if(!scope||!scope.querySelectorAll)return;
+  var fields=scope.querySelectorAll('#wpMemoPad,textarea.wp-summary-input,textarea.wp-feedback-textarea');
+  for(var i=0;i<fields.length;i++){
+    (function(el){
+      if(!el._wpAutoResizeBound){
+        el._wpAutoResizeBound=true;
+        el.addEventListener('input',function(){_autoResizeWPTextarea(el);});
+      }
+      _autoResizeWPTextarea(el);
+    })(fields[i]);
+  }
 }
 
 // ★ V0.1.35: 时间管理规则面板 — 摘要驾驶舱，结论常驻、明细分层、规则按需
@@ -5087,9 +5118,11 @@ function _renderTimeManagementPanel(plan){
   html+='<span>日常紧急</span><span>+1.5</span><span>−1</span><span>−3</span>';
   html+='<span>日常事项</span><span>+1</span><span>−0.5</span><span>−2</span></div>';
   html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂停中”终止计算，积分=0；逾期未超 5 个工作日为逾期完成，超 5 个工作日自动判定未做。</p></div>';
-  html+='<div class="wp-overview-memo"><textarea id="wpMemoPad" oninput="wpMemoInput(this)" onfocus="_expandWPMemo(true)" onblur="_expandWPMemo(false)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
+  // 先关闭可折叠的概览明细，再放小备忘：无论明细展开或收起，小备忘始终可见。
+  html+='</div>';
+  html+='<div class="wp-overview-memo wp-overview-memo--always"><textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
   if(_memoEditable)html+='<small>输入即自动保存</small>';
-  html+='</div></div></div></section>';
+  html+='</div></div></section>';
   return html;
 }
 
@@ -5446,7 +5479,27 @@ function toggleWPSummaryInnovation(){
   grid.classList.toggle('has-innovation',_wpSummaryInnovationOpen);
   button.textContent=_wpSummaryInnovationOpen?'− 收起创新与合理化建议':'＋ 添加创新与合理化建议';
   button.setAttribute('aria-expanded',_wpSummaryInnovationOpen?'true':'false');
-  if(_wpSummaryInnovationOpen){var input=document.getElementById('wpSummaryInnovation');if(input)input.focus();}
+  if(_wpSummaryInnovationOpen){var input=document.getElementById('wpSummaryInnovation');if(input){_autoResizeWPTextarea(input);input.focus();}}
+}
+
+// 直属主管双栏阅评：结构化保存，同时合成旧 content 字段供历史统计与导出继续使用。
+function _composeWPSupervisorReviewContent(strengths,expectations){
+  var parts=[];
+  if(strengths)parts.push('【亮点与进步】\n'+strengths);
+  if(expectations)parts.push('【新的期望】\n'+expectations);
+  return parts.join('\n\n');
+}
+function saveWPSupervisorReviewParts(){
+  var p=_wpCurrent.plan;
+  if(!p)return;
+  var strengthsEl=document.getElementById('wpSupervisorStrengths');
+  var expectationsEl=document.getElementById('wpSupervisorExpectations');
+  var strengths=(strengthsEl?strengthsEl.value:'').replace(/^\s+|\s+$/g,'');
+  var expectations=(expectationsEl?expectationsEl.value:'').replace(/^\s+|\s+$/g,'');
+  if(!p.supervisorReview)p.supervisorReview={};
+  p.supervisorReview.strengths=strengths;
+  p.supervisorReview.expectations=expectations;
+  saveWPFeedback('supervisorReview',_composeWPSupervisorReviewContent(strengths,expectations));
 }
 
 // ========== 周计划评价反馈保存 ==========
