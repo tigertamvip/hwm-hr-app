@@ -3734,20 +3734,13 @@ function togglePortalTips(){
             <th class="sys-col-action" style="width:70px" data-page-node-id="UdKIitxsQ57MisZDzdl9NI">编辑</th>
             <th class="sys-col-sub" data-page-node-id="hN0R59BNbpsYrTaNiOSBTV">下属</th>
             <th class="sys-col-email" data-page-node-id="Kx5P0VtDHk2pAGApSC00O9">📧 Email</th>
-            <th class="sys-col-module" data-page-node-id="h9mh5DzC2Po1SeFNw2ElBB">要闻发布</th>
-            <th class="sys-col-module" data-page-node-id="gJwut0o2RruIDuLnxzcRYB">员工档案</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.7)" data-page-node-id="56OfpQTDQ9th7uiW8c3CdU">编辑档案</th>
-            <th class="sys-col-module" data-page-node-id="JmKiyBk7Gn5H9YrDbPG5Gi">本周任务</th>
-            <th class="sys-col-module" data-page-node-id="mZ12CHO99rDoIgzEA4TQlz">本年目标</th>
-            <th class="sys-col-module" data-page-node-id="CCuarHCoqTK05dAhes7dw3">项目管理</th>
-            <th class="sys-col-module" data-page-node-id="RBhA2T6GJo71Gln924Fl0X">职业生涯</th>
-            <th class="sys-col-module" data-page-node-id="Xrw9vGl58p2YRytxKyhuvB">决策工具</th>
-            <th class="sys-col-module" data-page-node-id="ThJF9QWoRaZ0Mi2YCCG28X">敬业度</th>
-            <th class="sys-col-module" data-page-node-id="ZeGMCyC7cabEN1JORYPVw8">体系流程</th>
-            <th class="sys-col-module" data-page-node-id="osDowsCFusc9RgV4sXZHBV">系统维护</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.6)" data-page-node-id="vDpNUHBq2Y2FJICqAnIf2z">三年规划</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.6)" data-page-node-id="hgsQ2rGwsuXB56esaMCT1X">数据中心</th>
-            <th class="sys-col-module" style="color:rgba(255,255,255,.6)" data-page-node-id="BxzW36l76fsQ5hg2WqaIxI">本月计划</th>
+            <th class="sys-col-module">年度目标</th>
+            <th class="sys-col-module">本周任务</th>
+            <th class="sys-col-module">项目管理</th>
+            <th class="sys-col-module">员工档案</th>
+            <th class="sys-col-module">编辑档案</th>
+            <th class="sys-col-module">数据中心</th>
+            <th class="sys-col-module">系统维护</th>
           </tr>
         </thead>
         <tbody id="sysUserTableBody" data-page-node-id="5gmRYzQS2TR3TXAoOG0GbL"></tbody>
@@ -4133,10 +4126,10 @@ var AUTH_DEPT_KEY='hr_auth_dept';
 
 // 用户数据库：用户名 → {pwd: SHA256哈希, name: 显示名, role: 角色, centerKeyword: 中心关键词}
 // 模块权限定义
-var HWM_MODULES=['newsEditor','hr','editHr','mbo','kpi','talent','learning','payroll','ideas','policies','maintenance','decision','dashboard','rd'];
-var HWM_MODULE_LABELS={newsEditor:'要闻发布',hr:'员工档案',editHr:'编辑档案',mbo:'本周任务',kpi:'本年目标',talent:'项目管理',learning:'职业生涯',payroll:'决策工具',ideas:'敬业度',policies:'体系流程',maintenance:'系统维护',decision:'三年规划',dashboard:'数据中心',rd:'本月计划'};
+var HWM_MODULES=['kpi','mbo','talent','hr','editHr','dashboard','maintenance'];
+var HWM_MODULE_LABELS={kpi:'年度目标',mbo:'本周任务',talent:'项目管理',hr:'员工档案',editHr:'编辑档案',dashboard:'数据中心',maintenance:'系统维护'};
 // ★ V0.6.1.hs: 已上线模块（未列出的在系统维护表中灰色显示）
-var HWM_LIVE_MODULES={hr:true,editHr:true,mbo:true,talent:true,maintenance:true,dashboard:true,newsEditor:true};
+var HWM_LIVE_MODULES={kpi:true,mbo:true,talent:true,hr:true,editHr:true,dashboard:true,maintenance:true};
 
 // ★ V0.6.1.hs: 默认权限 — 仅 admin / data_admin 全开，其余角色全关，手动逐项开启
 function _defaultPerms(role){
@@ -6466,6 +6459,7 @@ const FIELD_MAP={
   resignDate:['离职日期','离职时间','resignDate'],
   resignType:['离职类别','离职类型','resignType'],
   birthDate:['出生年月','birthDate'],
+  top5:['技能优势','TOP5','top5','Top5','优势识别','盖洛普优势'],
   birthMonth:['生日月份','birthMonth'],
   ethnicity:['民族','ethnicity','Ethnicity'],
   politicalStatus:['政治面貌','politicalStatus'],
@@ -6867,9 +6861,10 @@ function parseDate(val){
   return s;
 }
 
-// 需要保留不被导入覆盖的字段
-var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS);
+// 需要保留不被导入覆盖的字段；TOP5允许随新模板更新/清空，旧模板无TOP5列时仍保留。
+var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return key!=='top5';});
 PRESERVED_FIELDS.unshift('photo');
+var _importHasTop5=false;
 
 // ===== 敏感信息字段配置：{显示名, 类型(text|dropdown|successor), 下拉选项, 可编辑角色}
 // 角色: admin=人资负责人, data_admin=人资专员, senior=董事长, center_head=部门负责人
@@ -6924,6 +6919,14 @@ function parseAllFields(row){
   return emp;
 }
 
+function _mergeHRTop5Field(existingEmp,nr){
+  if(!_importHasTop5)return false;
+  var newVal=nr.top5||'',oldVal=existingEmp.top5||'';
+  if(String(newVal)===String(oldVal))return false;
+  existingEmp.top5=newVal;
+  return true;
+}
+
 async function mergeImport(newRecords){
   if(!db)await openDB();
   // 加载现有数据
@@ -6959,6 +6962,11 @@ async function mergeImport(newRecords){
         if(PRESERVED_FIELDS.indexOf(field)>=0)continue;
         var newVal=nr[field]||'';
         var oldVal=existingEmp[field]||'';
+        if(field==='top5'){
+          // 仅当模板明确包含TOP5列时才允许新增/修改/清空，避免旧模板误清空。
+          if(_mergeHRTop5Field(existingEmp,nr))changed=true;
+          continue;
+        }
         if(String(newVal)!==String(oldVal)&&newVal!==''){
           existingEmp[field]=nr[field];
           changed=true;
@@ -6993,6 +7001,36 @@ async function mergeImport(newRecords){
   return stats;
 }
 
+// 导入前校验：TOP5合法值、数量上限及同工号重复，避免错误数据静默覆盖。
+function _validateHRImportRecords(records){
+  var idSeen={},duplicates=[],invalid=[],tooMany=[];
+  for(var i=0;i<records.length;i++){
+    var e=records[i],id=(e.empId||'').trim();
+    if(id&&idSeen[id]&&duplicates.indexOf(id)<0)duplicates.push(id);
+    if(id)idSeen[id]=true;
+    var raw=String(e.top5||'').trim();if(!raw)continue;
+    var parts=raw.split(/[、,，;；\n]/).map(function(s){return s.trim();}).filter(Boolean);
+    if(parts.length>5)tooMany.push(e.name||id);
+    var parsed=_hrTop5Parse(raw);
+    if(parsed.length!==parts.length)invalid.push(e.name||id);
+  }
+  var errors=[];
+  if(duplicates.length)errors.push('工号重复：'+duplicates.slice(0,3).join('、')+(duplicates.length>3?' 等':''));
+  if(tooMany.length)errors.push('TOP5超过5项：'+tooMany.slice(0,3).join('、')+(tooMany.length>3?' 等':''));
+  if(invalid.length)errors.push('TOP5含非Gallup34项名称：'+invalid.slice(0,3).join('、')+(invalid.length>3?' 等':''));
+  return errors.join('\n');
+}
+// 导入前自动保留最近3份本地备份（不含照片，避免localStorage容量过大）。
+function _backupHRBeforeImport(){
+  try{
+    var list=JSON.parse(localStorage.getItem('hwm_hr_import_backups')||'[]');
+    var employees=allEmployees.map(function(e){var copy=Object.assign({},e);delete copy.photo;return copy;});
+    list.unshift({timestamp:new Date().toISOString(),employees:employees});
+    localStorage.setItem('hwm_hr_import_backups',JSON.stringify(list.slice(0,3)));
+    return true;
+  }catch(e){console.warn('HR import backup failed',e);return false;}
+}
+
 function handleFile(e){
   const file=e.target.files[0];
   if(!file)return;
@@ -7021,6 +7059,7 @@ function handleFile(e){
         if(dc>bestCount){bestCount=dc;bestHIdx=hIdx;bestHdr=hdr;bestRows=raw;bestName=wb.SheetNames[si];}
       }
       if(!bestHdr){showToast('未找到包含"姓名"或"工号"列的工作表，请检查文件格式');return;}
+      _importHasTop5=bestHdr.some(function(h){return FIELD_MAP.top5.indexOf(String(h||'').trim())>=0;});
       var rows=[];
       for(var r=bestHIdx+1;r<bestRows.length;r++){
         var obj={},rr=bestRows[r]||[];
@@ -7034,6 +7073,9 @@ function handleFile(e){
         if(emp.name&&emp.name!=='未知')newRecords.push(emp);
       }
       if(newRecords.length===0){showToast('未识别到员工数据，请检查表头或字段名称');return;}
+      var importError=_validateHRImportRecords(newRecords);
+      if(importError){_showAlert(importError,'导入校验未通过');return;}
+      _backupHRBeforeImport();
       if(allEmployees.length===0||_importMode==='overwrite'){
         // 首次导入或完整覆盖：直接全量写入
         allEmployees=applyPhotos(ensureHRFields(newRecords));
@@ -8497,7 +8539,8 @@ var EXPORT_COLS=[
   {h:'毕业学校', k:'school'},
   {h:'专业', k:'major'},
   {h:'专业职称', k:'title'},
-  {h:'工作邮箱', k:'email'}
+  {h:'工作邮箱', k:'email'},
+  {h:'技能优势（TOP5）', k:'top5'}
 ];
 
 function getExportData(){
