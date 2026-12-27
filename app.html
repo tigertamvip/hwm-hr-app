@@ -2859,7 +2859,11 @@ table.collab-table tbody tr:hover{background:#fffdf5}
 #wpToolbar .wp-workflow-connector,#wpToolbar .wp-toolbar-divider{display:none!important}
 #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:132px!important;min-width:132px!important;flex:none!important;white-space:nowrap}
 #wpToolbar .wp-custom-select .wp-custom-trigger{width:100%!important}
-@media(max-width:1100px){
+/* 增加导入按钮后，中等屏幕适度收窄，仍保持全部按钮同宽并尽量一行排列。 */
+@media(max-width:1400px){
+  #wpToolbar.wp-toolbar--workflow button,#wpToolbar .wp-custom-select{width:120px!important;min-width:120px!important}
+}
+@media(max-width:1000px){
   #wpToolbar.wp-toolbar--workflow{flex-wrap:wrap;justify-content:center;gap:10px}
 }
 
