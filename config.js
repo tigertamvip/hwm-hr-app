@@ -50,8 +50,10 @@ window.APP_CONFIG = {
 
   // ===== 年度三件大事负责人（可选显式指定；留空时仅在候选唯一时安全后备）=====
   priorityOwners: {
-    generalManagerUid: '',
-    departmentHeads: {},
+    generalManagerUid: 'tam',
+    departmentHeads: {
+      '人力资源部': '谭晨航',
+    },
   },
 };
 
