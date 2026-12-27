@@ -2495,6 +2495,8 @@ function _normalizeSupporterName(value){
   var name=String(value||'').trim();
   // 仅移除末尾的协同状态，避免误伤姓名或真实工作内容。
   name=name.replace(/\s*(?:⏳|✅|❌)?\s*(?:待响应|已接受|已拒绝)\s*$/g,'').trim();
+  // 空白任务行的“协同人”只是输入占位文字，不是员工姓名，绝不能进入账号校验。
+  if(name==='协同人')return '';
   return name;
 }
 function _normalizeSupportersValue(value){
@@ -3098,7 +3100,11 @@ async function _syncCollabTasks(plan,fromName,year,month,week,ownerUidHint){
       prepared.push({requestId:requestId,task:task,receiver:receiver});
     }
   }
-  if(unresolved.length){var validationError=new Error('协同人账号无法唯一识别：'+unresolved.join('、'));validationError.code='COLLAB_INVALID_SUPPORTER';throw validationError;}
+  if(unresolved.length){
+    var uniqueUnresolved=unresolved.filter(function(name,index,list){return list.indexOf(name)===index;});
+    var validationError=new Error('无法发起协同：「'+uniqueUnresolved.join('、')+'」没有可用账号或存在重名，请重新选择协同人');
+    validationError.code='COLLAB_INVALID_SUPPORTER';throw validationError;
+  }
   var existingResp=await supabase.from(_collabTable()).select('*').eq('owner_uid',ownerUid).eq('week_id',weekId);
   if(existingResp.error)throw existingResp.error;
   var existing={};
