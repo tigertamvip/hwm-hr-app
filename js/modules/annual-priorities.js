@@ -52,7 +52,7 @@ function _apDirectParentMap(){
   }
   return parents;
 }
-function _apIsCenterHead(uid){return !!(uid&&typeof USERS!=='undefined'&&USERS[uid]&&USERS[uid].role==='center_head');}
+function _apIsCenterHead(uid){return !!(uid&&typeof USERS!=='undefined'&&USERS[uid]&&(USERS[uid].org_role==='center_head'||USERS[uid].role==='center_head'));}
 function _apCenterHeadForEmployee(uid,dept){
   if(!uid||!dept)return '';
   if(_apIsCenterHead(uid)&&USERS[uid].dept===dept)return uid;

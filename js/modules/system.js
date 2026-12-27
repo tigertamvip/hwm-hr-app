@@ -8,6 +8,29 @@
 
 var _sysEditingUid=null;
 var _sysEditingSubs={};
+var ORG_ROLE_OPTIONS=[
+  {value:'chairman',label:'董事长'},
+  {value:'general_manager',label:'总经理'},
+  {value:'center_head',label:'中心级负责人'},
+  {value:'dept_manager',label:'部门经理'},
+  {value:'module_manager',label:'模块主管'},
+  {value:'staff',label:'一般职员'},
+  {value:'advisor',label:'专家顾问'},
+  {value:'external_partner',label:'外部合作伙伴'}
+];
+function getUserOrgRole(user){
+  if(user&&user.org_role)return user.org_role;
+  var position=user&&user.position||'';
+  if(/董事长/.test(position))return 'chairman';
+  if(/总经理/.test(position))return 'general_manager';
+  if(user&&user.role==='center_head')return 'center_head';
+  if(/经理|主管|总监|负责人/.test(position))return 'dept_manager';
+  return 'staff';
+}
+function getOrgRoleLabel(value){
+  for(var i=0;i<ORG_ROLE_OPTIONS.length;i++)if(ORG_ROLE_OPTIONS[i].value===value)return ORG_ROLE_OPTIONS[i].label;
+  return '一般职员';
+}
 
 function sysInitModule(){
   console.log('HWM: sysInitModule called, currentUser:',currentUser?currentUser.name:'null','USERS keys:',typeof USERS==='undefined'?'UNDEFINED':Object.keys(USERS).length);
@@ -55,7 +78,7 @@ function sysRenderUserTable(){
     html+='<td class="sys-col-center" style="font-size:12px;color:var(--text-secondary);text-align:left;white-space:nowrap">'+_h(rosterCenter||'-')+'</td>';
     html+='<td class="sys-col-dept" style="font-size:12px;color:var(--text-secondary);text-align:left;white-space:nowrap">'+_h(rosterDept||'-')+'</td>';
     html+='<td class="sys-col-name sys-td-left"><strong>'+_h(u.name)+'</strong></td>';
-    html+='<td class="sys-col-position sys-td-left" style="font-size:12px;color:var(--text-secondary)">'+_h(u.position)+'</td>';
+    html+='<td class="sys-col-position sys-td-left" style="font-size:12px;color:var(--text-secondary)"><div>'+_h(u.position)+'</div><span class="sys-org-role-chip">'+getOrgRoleLabel(getUserOrgRole(u))+'</span></td>';
     html+='<td class="sys-col-uid" style="font-family:monospace;font-size:12px">'+_h(uid)+'</td>';
     html+='<td class="sys-col-action" style="width:70px"><button class="sys-action-btn" onclick="sysOpenEditUser(\''+uid+'\')">编辑</button></td>';
     // 下属列
@@ -242,7 +265,7 @@ function sysOpenAddUser(){
     document.getElementById('sysFormUid').disabled=false;
     document.getElementById('sysFormPwd').value='';
     document.getElementById('sysFormDept').value='';
-    document.getElementById('sysFormRole').value='';
+    document.getElementById('sysFormRole').value='staff';
     document.getElementById('sysDeleteUserBtn').style.display='none';
     sysBuildPermGrid({mbo:true}); // ★ V0.6.1fl: 新用户默认仅开通「当周行动」
     document.getElementById('sysUserModal').style.display='flex';
@@ -267,7 +290,7 @@ function sysOpenEditUser(uid){
     document.getElementById('sysFormUid').disabled=false;
     document.getElementById('sysFormPwd').value=u.pwd||'';
     document.getElementById('sysFormDept').value=u.dept||'';
-    document.getElementById('sysFormRole').value=u.role||'';
+    document.getElementById('sysFormRole').value=getUserOrgRole(u);
     document.getElementById('sysDeleteUserBtn').style.display='inline-block';
     sysBuildPermGrid(u.permissions||{});
     // 更新下属信息提示
@@ -329,7 +352,7 @@ function sysSaveUser(){
   var position=document.getElementById('sysFormPosition').value.trim();
   var pwd=document.getElementById('sysFormPwd').value.trim();
   var dept=document.getElementById('sysFormDept').value.trim();
-  var role=document.getElementById('sysFormRole').value;
+  var orgRole=document.getElementById('sysFormRole').value||'staff';
   if(!uid){_showAlert('请输入登录用户名');return;}
   if(!name){_showAlert('请输入姓名');return;}
   if(!position){_showAlert('请输入职务');return;}
@@ -343,12 +366,12 @@ function sysSaveUser(){
   var perms={};
   for(var i=0;i<items.length;i++){perms[items[i].dataset.mod]=items[i].classList.contains('on');}
   var oldU=USERS[uid]||{};
-  USERS[uid]={pwd:pwd,name:name,role:role||oldU.role||'staff',dept:dept,position:position,centerKeyword:oldU.centerKeyword||'',permissions:perms,reports:oldU.reports||_defaultReports(),subordinates:oldU.subordinates||_sysEditingSubs||{}};
+  USERS[uid]={pwd:pwd,name:name,role:oldU.role||'staff',org_role:orgRole,dept:dept,position:position,centerKeyword:oldU.centerKeyword||'',permissions:perms,reports:oldU.reports||_defaultReports(),subordinates:oldU.subordinates||_sysEditingSubs||{}};
   saveUserSettings();
   sysCloseModal();
   sysRenderUserTable();
   if(currentUser&&(_sysEditingUid===currentUser._uid||(!_sysEditingUid&&uid===currentUser._uid))){
-    currentUser.name=name;currentUser.position=position;currentUser.dept=dept||'';
+    currentUser.name=name;currentUser.position=position;currentUser.dept=dept||'';currentUser.org_role=orgRole;
   }
 }
 
@@ -450,7 +473,7 @@ function sysRenderSubList(){
   html+='<th style="padding:10px 12px;text-align:left;font-weight:600">职务</th>';
   html+='<th style="padding:10px 12px;text-align:center;font-weight:600;width:100px">关系</th>';
   // ★ V0.5.79b: WP可见性
-  html+='<th style="padding:10px 12px;text-align:center;font-weight:600;font-size:11px">📖 可看我的<br>周计划</th>';
+  html+='<th style="padding:10px 12px;text-align:center;font-weight:600;font-size:11px">可看我的<br>周计划</th>';
   html+='</tr></thead><tbody>';
   var direct=0,indirect=0;
   // ★ 加载该用户的可见性
@@ -473,9 +496,9 @@ function sysRenderSubList(){
     var selColor=rel==='direct'?'#16A34A':(rel==='indirect'?'#3B82F6':'#6B7280');
     var selWeight=rel==='none'?'normal':'600';
     html+='<td style="padding:6px 12px;text-align:center"><select onchange="sysToggleSubRel(\''+_h(e.name)+'\',this.value)" style="font-size:13px;padding:4px 8px;border-radius:4px;border:1px solid var(--border);cursor:pointer;color:'+selColor+';font-weight:'+selWeight+'">';
-    html+='<option value="none"'+(rel==='none'?' selected':'')+'>⚪ 无</option>';
-    html+='<option value="direct"'+(rel==='direct'?' selected':'')+'>🟢 直属</option>';
-    html+='<option value="indirect"'+(rel==='indirect'?' selected':'')+'>🔵 间接</option>';
+    html+='<option value="none"'+(rel==='none'?' selected':'')+'>无</option>';
+    html+='<option value="direct"'+(rel==='direct'?' selected':'')+'>直属</option>';
+    html+='<option value="indirect"'+(rel==='indirect'?' selected':'')+'>间接</option>';
     html+='</select></td>';
     // WP可见性复选框
     html+='<td style="padding:8px 12px;text-align:center"><input type="checkbox" '+(wpShared?'checked':'')+' onchange="sysToggleWPShared(\''+_h(e.name)+'\',this.checked)" style="cursor:pointer;accent-color:#3B7DB4;width:16px;height:16px"></td>';
@@ -1057,13 +1080,13 @@ function sysSaveEmailConfig(){
     updatedAt:new Date().toISOString()
   };
   // 基础校验
-  if(!cfg.smtpHost){_showAlert('请填写 SMTP 服务器地址','📧 配置不完整');return;}
-  if(!cfg.smtpPort||cfg.smtpPort<1||cfg.smtpPort>65535){_showAlert('SMTP 端口必须在 1-65535 之间','📧 配置不合法');return;}
-  if(!cfg.smtpUser){_showAlert('请填写邮箱账号','📧 配置不完整');return;}
-  if(!cfg.smtpPass){_showAlert('请填写 SMTP 授权码','📧 配置不完整');return;}
+  if(!cfg.smtpHost){_showAlert('请填写 SMTP 服务器地址','配置不完整');return;}
+  if(!cfg.smtpPort||cfg.smtpPort<1||cfg.smtpPort>65535){_showAlert('SMTP 端口必须在 1-65535 之间','配置不合法');return;}
+  if(!cfg.smtpUser){_showAlert('请填写邮箱账号','配置不完整');return;}
+  if(!cfg.smtpPass){_showAlert('请填写 SMTP 授权码','配置不完整');return;}
   try{localStorage.setItem(_EMAIL_CONFIG_KEY,JSON.stringify(cfg));}catch(e){_showAlert('保存失败:'+e.message,'错误');return;}
   console.log('[EmailConfig] ✅ 已保存 SMTP 配置 →',cfg.smtpHost+':'+cfg.smtpPort+' user='+cfg.smtpUser);
-  _showAlert('AI 邮箱配置已保存!\\n\\n下次周一 8:30 周报推送和每日 8:00 到期预警将自动启用。','📧 保存成功');
+  _showAlert('AI 邮箱配置已保存!\\n\\n下次周一 8:30 周报推送和每日 8:00 到期预警将自动启用。','保存成功');
   sysCloseEmailConfigModal();
 }
 function sysOpenEmailConfig(){
