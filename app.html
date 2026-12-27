@@ -3187,9 +3187,9 @@ function togglePortalTips(){
               </div>
     <div class="hr-header-actions" data-page-node-id="z7tygBhfQCf9nKCwwEZsQD">
       <div class="hr-header-group" data-page-node-id="qgG6y33tgw7MzoXizmoRBB">
-        <button class="hr-btn hr-btn--primary" id="btnAdd" onclick="showAddEmployee()" style="display:none" data-page-node-id="3aby1QYBCsTky7sGWsqm2F">新增</button>
-        <button class="hr-btn hr-btn--ghost" id="btnImport" onclick="showImport()" data-page-node-id="GAgefKNaX5IlDijKZkFGnL">导入</button>
-        <button class="hr-btn hr-btn--ghost" id="btnExport" onclick="showExport()" style="display:none" data-page-node-id="WnGeJnOEdlAbnabJiYlBCq">导出</button>
+        <button class="hr-btn hr-btn--primary" id="btnAdd" onclick="showAddEmployee()" disabled data-page-node-id="3aby1QYBCsTky7sGWsqm2F">新增</button>
+        <button class="hr-btn hr-btn--ghost" id="btnImport" onclick="showImport()" disabled data-page-node-id="GAgefKNaX5IlDijKZkFGnL">导入</button>
+        <button class="hr-btn hr-btn--ghost" id="btnExport" onclick="showExport()" disabled data-page-node-id="WnGeJnOEdlAbnabJiYlBCq">导出</button>
       </div>
       <div class="hr-header-group">
         <button type="button" class="hr-btn hr-btn--ghost" onclick="toggleEmpStats()" id="empStatsToggleBtn" data-page-node-id="GNqlDffzxJbETD5QGrwBwY"><span id="empStatsToggleIcon" class="hr-toggle-icon" data-page-node-id="CcvGRFI4EfICD6WfOAmTAK">▼</span><span id="empStatsToggleText" data-page-node-id="wpxtfQsNHOndSa0SYWbxzV">展开</span></button>
@@ -4771,6 +4771,15 @@ function unlockApp(){
   // 保留兼容，不再使用
 }
 
+function _setHRActionState(btn,enabled){
+  if(!btn)return;
+  // 权限按钮不再消失：无权限时置灰禁用，避免头部布局随账号或初始化时序变化。
+  btn.style.display='';
+  btn.disabled=!enabled;
+  btn.classList.toggle('hr-btn--disabled',!enabled);
+  btn.title=enabled?'':'当前角色无编辑权限';
+}
+
 function applyRoleUI(){
   var role=currentUser.role;
   var name=currentUser.name;
@@ -4784,9 +4793,9 @@ function applyRoleUI(){
 
   // ★ V0.7.1da: 员工编辑按钮显隐与 canEditBasic 100% 同源——role(admin/data_admin) 或 USERS.permissions.editHr 任一通过即可
   var _editPerm=(role==='admin'||role==='data_admin'||userPerms.editHr===true);
-  document.getElementById('btnAdd').style.display=_editPerm?'':'none';
-  document.getElementById('btnImport').style.display=_editPerm?'':'none';
-  document.getElementById('btnExport').style.display=_editPerm?'':'none';
+  _setHRActionState(document.getElementById('btnAdd'),_editPerm);
+  _setHRActionState(document.getElementById('btnImport'),_editPerm);
+  _setHRActionState(document.getElementById('btnExport'),_editPerm);
 
   for(var i=0;i<HWM_MODULES.length;i++){
     var mod=HWM_MODULES[i];
@@ -8888,6 +8897,8 @@ window.toggleSoonNav=toggleSoonNav;
 .hr-btn--ghost:hover{background:rgba(255,255,255,.16);color:#FFF;border-color:rgba(255,255,255,.3)}
 .hr-btn--danger-ghost{background:transparent;border-color:transparent;color:#E7B1AF;font-size:11px;padding:0 8px}
 .hr-btn--danger-ghost:hover{background:rgba(166,83,91,.18);color:#FFD7D5}
+.hr-btn:disabled,.hr-btn--disabled{cursor:not-allowed;opacity:.45;box-shadow:none}
+.hr-btn:disabled:hover,.hr-btn--disabled:hover{transform:none;box-shadow:none}
 .hr-toggle-icon{font-size:10px;margin-right:4px}
 .stats-bar.hr-kpi-bar{display:block!important;padding:4px 16px 0!important;background:transparent!important;border:0!important}
 .hr-kpi-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
