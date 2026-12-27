@@ -74,12 +74,51 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
       const nearWhite = /rgba?\((247|248|249|250|251|252|253|254|255)[,)]/.test(style.surface) || style.surface.includes('247, 250, 252');
       const titleDark = style.titleColor === 'rgb(44, 67, 89)';
       const buttonDark = style.buttonColor === 'rgb(44, 67, 89)';
-      const glass = style.blur.includes('16px') && style.pseudoImage.includes('linear-gradient') && style.pseudoImage.includes('bg-guide.jpg') && style.pseudoOpacity === '0.76';
+      const glass = style.blur.includes('16px') && style.pseudoImage.includes('linear-gradient') && style.pseudoImage.includes('bg-guide.jpg') && style.pseudoOpacity === '0.57';
       check(item.name + '桌面浅色毛玻璃与文字按钮对比度', nearWhite && titleDark && buttonDark && glass, style);
       if (item.key === 'workplan' || item.key === 'system') {
         await page.locator(item.header).screenshot({ path: '/tmp/hwm-header-' + item.key + '-desktop.png' });
       }
     }
+
+    await page.evaluate(() => {
+      ['dashboardView', 'sysMaintenanceView', 'pmView', 'appView', 'hrPoliciesView', 'kpiView', 'guideView'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      enterModule('workplan');
+      document.querySelector('#workPlanView .wp-content').style.minHeight = '1800px';
+      window.scrollTo(0, 0);
+    });
+    const sidebarBefore = await page.evaluate(() => {
+      const sidebar = document.getElementById('wpSidebar');
+      return {
+        position: getComputedStyle(sidebar).position,
+        top: sidebar.getBoundingClientRect().top,
+        scrollY: window.scrollY,
+        workPlanTop: document.getElementById('workPlanView').getBoundingClientRect().top,
+        layoutTop: sidebar.parentElement.getBoundingClientRect().top,
+        pmDisplay: getComputedStyle(document.getElementById('pmView')).display,
+        pmHeight: document.getElementById('pmView').getBoundingClientRect().height,
+        previousViews: Array.from(document.getElementById('workPlanView').parentElement.children).map(el => ({ id: el.id, display: getComputedStyle(el).display, height: el.getBoundingClientRect().height })).filter(item => item.height > 0)
+      };
+    });
+    await page.evaluate(() => window.scrollTo(0, 900));
+    const sidebarAfter = await page.evaluate(() => {
+      const sidebar = document.getElementById('wpSidebar');
+      return {
+        position: getComputedStyle(sidebar).position,
+        top: sidebar.getBoundingClientRect().top,
+        scrollY: window.scrollY,
+        bodyHeight: document.body.scrollHeight,
+        viewportHeight: innerHeight,
+        layoutOverflow: getComputedStyle(sidebar.parentElement).overflow,
+        layoutHeight: sidebar.parentElement.getBoundingClientRect().height,
+        contentOverflow: getComputedStyle(document.querySelector('#workPlanView .wp-content')).overflow
+      };
+    });
+    check('周计划桌面左侧导航滚动后保持吸顶', sidebarBefore.position === 'sticky' && sidebarAfter.position === 'sticky' && sidebarAfter.scrollY >= 800 && Math.abs(sidebarAfter.top - 102) < 2, { before: sidebarBefore, after: sidebarAfter });
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     await page.setViewportSize({ width: 375, height: 812 });
     for (const item of modules) {
@@ -94,10 +133,11 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
           viewport: innerWidth,
           scrollWidth: el.scrollWidth,
           blur: getComputedStyle(el).backdropFilter,
-          surface: getComputedStyle(el).backgroundColor
+          surface: getComputedStyle(el).backgroundColor,
+          sidebarPosition: document.getElementById('wpSidebar') ? getComputedStyle(document.getElementById('wpSidebar')).position : ''
         };
       }, item.header);
-      const fits = mobile.left >= -1 && mobile.right <= mobile.viewport + 1 && mobile.scrollWidth <= mobile.viewport + 1 && mobile.blur.includes('16px');
+      const fits = mobile.left >= -1 && mobile.right <= mobile.viewport + 1 && mobile.scrollWidth <= mobile.viewport + 1 && mobile.blur.includes('16px') && (item.key !== 'workplan' || mobile.sidebarPosition !== 'sticky');
       check(item.name + '手机端页眉完整且毛玻璃保留', fits, mobile);
       if (item.key === 'workplan') await page.locator(item.header).screenshot({ path: '/tmp/hwm-header-workplan-mobile.png' });
     }
