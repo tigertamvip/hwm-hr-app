@@ -1,7 +1,7 @@
 const fs = require('fs');
 const { chromium } = require('playwright-core');
 
-const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8766/app.html?v=71hy&visual=1';
+const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8766/app.html?v=71hz&visual=1';
 const isLocal = /^http:\/\/(127\.0\.0\.1|localhost):8766\//.test(baseUrl);
 const isOnline = /^https:\/\/hwm\.tiger-buddy\.com\//.test(baseUrl);
 if (!isLocal && !isOnline) throw new Error('仅允许本地隔离测试或正式站点只读验收');
@@ -63,7 +63,7 @@ function check(name, pass, details) {
     });
     check('首页八个模块完整且桌面保持四列', desktopGuide.count === 8 && desktopGuide.columns === 4 && desktopGuide.scrollWidth <= desktopGuide.viewport, desktopGuide);
     check('桌面模块列间距增至32px且实际间距一致', desktopGuide.columnGap === '32px' && Math.abs(desktopGuide.actualGap - 32) < 1 && desktopGuide.rowGap === '30px', desktopGuide);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-guide-desktop.png', fullPage: false });
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hz-guide-desktop.png', fullPage: false });
 
     const logoutStyles = await page.evaluate(() => {
       const guide = document.querySelector('.guide-logout-btn');
@@ -104,7 +104,7 @@ function check(name, pass, details) {
       };
     });
     check('手机模块两列且列间距20px无横向溢出', mobileGuide.columns === 2 && mobileGuide.columnGap === '20px' && mobileGuide.rowGap === '14px' && mobileGuide.scrollWidth <= mobileGuide.viewport && mobileGuide.panelRight <= 390, mobileGuide);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-guide-mobile.png', fullPage: false });
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hz-guide-mobile.png', fullPage: false });
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.evaluate(() => enterModule('workplan'));
@@ -142,7 +142,7 @@ function check(name, pass, details) {
       return { height: rect.height, fontSize: parseFloat(style.fontSize), fontWeight: style.fontWeight, color: style.color, backgroundColor: style.backgroundColor, borderColor: style.borderColor };
     });
     check('保存按钮与系统维护返回按钮保持相同样式', button.height === systemButton.height && button.fontSize === systemButton.fontSize && button.fontWeight === systemButton.fontWeight && button.color === systemButton.color && button.backgroundColor === systemButton.backgroundColor, { weekly: button, system: systemButton });
-    await page.evaluate(() => enterModule('workplan'));
+    await page.evaluate(() => { goHome(); enterModule('workplan'); });
     await page.waitForSelector('#workPlanView', { state: 'visible' });
 
     const header = await page.evaluate(() => {
@@ -160,7 +160,7 @@ function check(name, pass, details) {
     check('周计划基础底色改为50%透明浅蓝色', header.surface === 'rgba(218, 235, 247, 0.5)', header);
     check('周计划渐变层同为50%透明浅蓝色', (header.gradient.match(/rgba\(218, 235, 247, 0\.5\)/g) || []).length === 2 && header.opacity === '0.57', header);
     check('页眉模糊标题对比度与背景图保持不变', header.blur.includes('16px') && header.gradient.includes('bg-guide.jpg') && header.titleColor === 'rgb(44, 67, 89)', header);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-weekly-desktop.png', fullPage: false });
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hz-weekly-desktop.png', fullPage: false });
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileButton = await page.evaluate(() => {
@@ -177,7 +177,55 @@ function check(name, pass, details) {
       };
     });
     check('手机保存按钮恢复标准尺寸且完整显示不溢出', mobileButton.width < 150 && mobileButton.height === 32 && mobileButton.left >= 0 && mobileButton.right <= 390 && mobileButton.scrollWidth <= 390 && mobileButton.text === '保存+返回首页', mobileButton);
-    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hy-weekly-mobile.png', fullPage: false });
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hz-weekly-mobile.png', fullPage: false });
+
+    await page.evaluate(() => {
+      const plan = {
+        year: 2026, month: 12, week: 4,
+        name: '视觉测试管理员', dept: '总经办', position: '测试管理员',
+        tasks: [{ seq: 1, work: '手机布局测试任务', goal: '重要紧急', startDate: '2026-12-21', plannedDate: '2026-12-25', actualDate: '', estimatedHours: '', status: '进行中', supporters: '', problems: '', needBoss: '', bossFeedback: '' }],
+        memo: '手机端侧栏与主内容不得重叠', _taskScores: [0]
+      };
+      _wpCurrent = { year: 2026, month: 12, week: 4, plan };
+      renderWPTable(plan);
+      renderWPSubSelect();
+    });
+    await page.waitForSelector('#wpToolbar', { state: 'visible' });
+    const mobileLayout = await page.evaluate(() => {
+      const sidebar = document.querySelector('#workPlanView .wp-sidebar');
+      const toolbar = document.getElementById('wpToolbar');
+      const content = document.getElementById('wpContent');
+      const yearGrid = sidebar.querySelector('.wp-year-grid');
+      const lastWeek = sidebar.querySelector('.wp-yg-cell:last-child');
+      const sr = sidebar.getBoundingClientRect();
+      const tr = toolbar.getBoundingClientRect();
+      const cr = content.getBoundingClientRect();
+      const yr = yearGrid ? yearGrid.getBoundingClientRect() : null;
+      const lr = lastWeek ? lastWeek.getBoundingClientRect() : null;
+      return {
+        viewport: window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        sidebarHeight: sr.height,
+        sidebarScrollHeight: sidebar.scrollHeight,
+        sidebarMaxHeight: getComputedStyle(sidebar).maxHeight,
+        sidebarBottom: sr.bottom,
+        toolbarTop: tr.top,
+        toolbarBottom: tr.bottom,
+        contentTop: cr.top,
+        yearGridBottom: yr && yr.bottom,
+        lastWeekBottom: lr && lr.bottom,
+        sidebarBeforeToolbar: sr.bottom <= tr.top + 1,
+        yearGridInsideSidebar: !yr || yr.bottom <= sr.bottom + 1,
+        lastWeekBeforeToolbar: !lr || lr.bottom <= tr.top + 1,
+        contentAfterSidebar: cr.top >= sr.bottom - 1,
+        toolbarInsideContent: cr.top <= tr.top && tr.bottom >= cr.top,
+        systemViewHidden: getComputedStyle(document.getElementById('sysMaintenanceView')).display === 'none'
+      };
+    });
+    check('手机侧栏按实际内容撑开且不限制为160px', mobileLayout.sidebarMaxHeight === 'none' && mobileLayout.sidebarHeight + 2 >= mobileLayout.sidebarScrollHeight && mobileLayout.sidebarHeight > 160, mobileLayout);
+    check('手机侧栏全年周历与工具栏主内容无重叠', mobileLayout.sidebarBeforeToolbar && mobileLayout.yearGridInsideSidebar && mobileLayout.lastWeekBeforeToolbar && mobileLayout.contentAfterSidebar && mobileLayout.toolbarInsideContent && mobileLayout.systemViewHidden, mobileLayout);
+    check('有计划数据时手机页面仍无横向溢出', mobileLayout.scrollWidth <= mobileLayout.viewport, mobileLayout);
+    if (process.env.CAPTURE === '1') await page.screenshot({ path: '/tmp/hwm-v071hz-mobile-plan-layout.png', fullPage: true });
 
     check('界面回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离拦截', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });
@@ -190,7 +238,7 @@ function check(name, pass, details) {
       interceptedNonGet: nonGet.length,
       productionWrites: 0
     };
-    fs.writeFileSync(isOnline ? '/tmp/hwm-v071hy-visual-online-report.json' : '/tmp/hwm-v071hy-visual-report.json', JSON.stringify(report, null, 2));
+    fs.writeFileSync(isOnline ? '/tmp/hwm-v071hz-visual-online-report.json' : '/tmp/hwm-v071hz-visual-report.json', JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
     await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
     await browser.close();
