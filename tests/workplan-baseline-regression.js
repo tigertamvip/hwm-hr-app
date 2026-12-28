@@ -211,7 +211,7 @@ function check(name, pass, details) {
         deleteBtn: byOnclick('deleteCurrentWPPlan')
       };
     });
-    check('工具栏审阅下属触发器存在且文案正确', toolbar.subTrigger && toolbar.subTriggerText === '审阅下属周计划', toolbar);
+    check('工具栏查看下属触发器存在且文案正确（同文异指统一文案）', toolbar.subTrigger && toolbar.subTriggerText === '查看下属计划', toolbar);
     check('工具栏查看共享触发器存在', toolbar.sharedTrigger, toolbar);
     check('工具栏共享我的周计划按钮存在', toolbar.visibilityBtn, toolbar);
     check('提交周计划按钮存在', toolbar.submitPlan, toolbar);

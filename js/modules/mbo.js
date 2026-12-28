@@ -1237,19 +1237,19 @@ function _getWPSubSelectMarkup(){
   return '<div class="wp-sub-select" id="wpSubSelect" style="display:none">'+
     '<div class="wp-custom-select" id="wpSubCustom">'+
       '<div class="wp-custom-trigger" id="wpSubTrigger" onclick="toggleWPSubDropdown()">'+
-        '<span id="wpSubTriggerText">审阅下属周计划</span>'+
+        '<span id="wpSubTriggerText">查看下属计划</span>'+
         '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'+
       '</div>'+
       '<div class="wp-custom-dropdown" id="wpSubDropdown" style="display:none"></div>'+
     '</div>'+
     '<div class="wp-custom-select" id="wpSharedViewCustom" style="display:none">'+
       '<div class="wp-custom-trigger" id="wpSharedViewTrigger" onclick="toggleWPSharedViewDropdown()">'+
-        '<span id="wpSharedViewTriggerText">查看共享周计划</span>'+
+        '<span id="wpSharedViewTriggerText">查看共享计划</span>'+
         '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'+
       '</div>'+
       '<div class="wp-custom-dropdown" id="wpSharedViewDropdown" style="display:none"></div>'+
     '</div>'+
-    '<button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周计划可见性">共享我的周计划</button>'+
+    '<button class="wp-btn-visibility" onclick="openWPVisibility()" title="管理周计划可见性">共享我的计划</button>'+
     '<button class="wp-btn-myplan" id="wpBtnMyPlan" onclick="switchToMyWP()" title="回到我的计划" style="display:none">回到我的计划</button>'+
   '</div>';
 }
@@ -1312,7 +1312,7 @@ function renderWPSubSelect(){
       triggerText.textContent=_wpViewingDeptMember;
       _wpSubData.selected=_wpViewingDeptMember;
     }else{
-      triggerText.textContent='审阅下属周计划';triggerText.style.color='';
+      triggerText.textContent='查看下属计划';triggerText.style.color='';
       _wpSubData.selected='';
     }
   }
@@ -1371,9 +1371,9 @@ function switchToMyWP(){
   _wpSubData.selected='';
   _wpCurrent.mergedTasks=null;
   var triggerText=document.getElementById('wpSubTriggerText');
-  if(triggerText){triggerText.textContent='审阅下属周计划';triggerText.style.color='';}
+  if(triggerText){triggerText.textContent='查看下属计划';triggerText.style.color='';}
   var sharedViewTriggerText=document.getElementById('wpSharedViewTriggerText');
-  if(sharedViewTriggerText)sharedViewTriggerText.textContent='查看共享周计划';
+  if(sharedViewTriggerText)sharedViewTriggerText.textContent='查看共享计划';
   // ★ V0.6.1dg: 清理合并视图的残留 DOM
   var content=document.getElementById('wpContent');
   if(content){
@@ -1514,7 +1514,7 @@ function selectWPSubOption(val,name,rel){
   _wpSubData.selected=val;
   var triggerText=document.getElementById('wpSubTriggerText');
   if(triggerText){
-    if(!val){triggerText.textContent='审阅下属周计划';triggerText.style.color='';}
+    if(!val){triggerText.textContent='查看下属计划';triggerText.style.color='';}
     else{triggerText.textContent=name||val;triggerText.style.color='';}
   }
   // ★ V0.6.1j: 根据 rel 分流到直属、间接或共享处理
@@ -1598,7 +1598,7 @@ function renderWPSharedView(){
   custom.style.display=''; // ★ 入口始终可见：让所有下属都知道可在此对齐上级/同事周计划
   // 触发器文字：查看共享时显示当前人名，否则显示默认
   var triggerText=document.getElementById('wpSharedViewTriggerText');
-  if(triggerText)triggerText.textContent=_wpViewingShared?_wpViewingShared:'查看共享周计划';
+  if(triggerText)triggerText.textContent=_wpViewingShared?_wpViewingShared:'查看共享计划';
   // 下拉内容：直属上级组置顶 + 其他同事组
   var dd=document.getElementById('wpSharedViewDropdown');
   if(!dd)return;
@@ -3583,7 +3583,7 @@ function _arrangeWPToolbar(){
   var marked=[];
   for(var j=0;j<stepButtons.length;j++){
     var button=stepButtons[j],text=button.textContent.replace(/\s+/g,'');
-    var step=/周计划|周任务|周行动项/.test(text)?1:text.indexOf('周小结')>=0?2:0;
+    var step=/提交计划|周计划|周任务|周行动项/.test(text)?1:/提交小结|周小结/.test(text)?2:0;
     if(!step)continue;
     button.classList.add('wp-workflow-step');
     button.setAttribute('data-step',/已提交|撤回/.test(text)?'✓':String(step));
@@ -3647,7 +3647,7 @@ function renderWPTable(plan){
   if(_wpViewingShared){
     // ★ V0.5.79b: 只读模式 — 被授权查看他人周计划
     html+='<span style="color:#3B7DB4;font-weight:600">📖 只读模式 — 您正在查看 '+esc(_wpViewingShared)+' 分享的周计划</span>';
-    html+='<button class="wp-btn-export" onclick="exportCurrentWP()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周计划</button>';
+    html+='<button class="wp-btn-export" onclick="exportCurrentWP()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出计划</button>';
   }else if(_wpViewingDeptMember){
     // 部门成员视图：审核锁定 + 上级评价（同直接下属）
     // ★ V0.6.1af: 上级锁定按钮只反映上级自己锁定的状态，员工提交锁定不显示为已锁定
@@ -3694,7 +3694,7 @@ function renderWPTable(plan){
         html+='<button onclick="undoWPSubmit()" class="wp-btn-toggle-submitted"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 2.97L3 13"/></svg></span> 撤回周计划</button>';
       }
     }else{
-      html+='<button onclick="submitWPPlan()" class="wp-btn-primary"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> 提交周计划</button>';
+      html+='<button onclick="submitWPPlan()" class="wp-btn-primary"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> 提交计划</button>';
     }
     if(plan.summarySubmittedAt){
       if(plan.bossEvaluated){
@@ -3703,18 +3703,18 @@ function renderWPTable(plan){
         html+='<button onclick="undoWPWeekSummary()" class="wp-btn-toggle-submitted"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 2.97L3 13"/></svg></span> 撤回周小结</button>';
       }
     }else{
-      html+='<button onclick="submitWPWeekSummary()" class="wp-btn-summary"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg></span> 提交周小结</button>';
+      html+='<button onclick="submitWPWeekSummary()" class="wp-btn-summary"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><polyline points="20 6 9 17 4 12"/></svg></span> 提交小结</button>';
     }
     // 工具操作紧跟周小结，保存入口由深蓝页眉统一承载。
     html+='<span class="wp-toolbar-divider" aria-hidden="true"></span>';
-    html+='<button class="wp-btn-export wp-btn-import" onclick="importCurrentWP()" title="从本地Excel导入周计划"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span> 导入周计划</button>';
+    html+='<button class="wp-btn-export wp-btn-import" onclick="importCurrentWP()" title="从本地Excel导入周计划"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span> 导入计划</button>';
     html+='<input type="file" id="wpImportFileInput" accept=".xlsx" style="display:none" onchange="handleCurrentWPImport(this)">';
-    html+='<button class="wp-btn-export" onclick="exportCurrentWP()" title="导出周计划"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周计划</button>';
+    html+='<button class="wp-btn-export" onclick="exportCurrentWP()" title="导出周计划"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出计划</button>';
     var isDeleteLocked=plan.firstSubmittedAt||plan.summarySubmittedAt||isLockedByBoss||plan.bossEvaluated;
     if(isDeleteLocked){
-      html+='<button class="wp-btn-delete wp-btn-disabled" title="如要清空本周计划请先解除上级锁定或撤回提交周小结及周计划" onclick="deleteCurrentWPPlan()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span> 清空本周计划</button>';
+      html+='<button class="wp-btn-delete wp-btn-disabled" title="如要清空本周计划请先解除上级锁定或撤回提交周小结及周计划" onclick="deleteCurrentWPPlan()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span> 清空本计划</button>';
     }else{
-      html+='<button class="wp-btn-delete" onclick="deleteCurrentWPPlan()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span> 清空本周计划</button>';
+      html+='<button class="wp-btn-delete" onclick="deleteCurrentWPPlan()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span> 清空本计划</button>';
     }
   if(plan.bossEvaluated){
       html+='<button onclick="viewBossEval()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></span> 查看上级评价</button>';
@@ -3722,7 +3722,7 @@ function renderWPTable(plan){
   }
   // 安全兜底
   if(html.indexOf('<button', html.lastIndexOf('wpToolbar')) < 0){
-    html+='<button class="wp-btn-export" onclick="exportCurrentWP()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出周计划</button>';
+    html+='<button class="wp-btn-export" onclick="exportCurrentWP()"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span> 导出计划</button>';
   }
   html+='</div>';
   // ★ V0.7.1gs: AI 建议功能已下线（按钮/面板/进度条均移除），aiAssessWP 等函数保留为死代码
