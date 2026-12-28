@@ -97,17 +97,18 @@ function check(name, pass, details) {
     // —— 颗粒度导航骨架 ——
     const modeNav = await page.evaluate(() => ({
       navExists: !!document.getElementById('ppModeNav'),
-      header: document.getElementById('ppModeHeaderText')?.textContent.trim(),
-      items: Array.from(document.querySelectorAll('#ppModeList .pp-mode-item')).map(i => ({
+      label: document.querySelector('#ppModeNav .wp-sidebar-label')?.textContent.trim(),
+      hint: document.querySelector('#ppModeNav .pp-mode-hint')?.textContent.trim(),
+      items: Array.from(document.querySelectorAll('#ppModeList .pp-mode-cell')).map(i => ({
         mode: i.getAttribute('data-mode'),
         text: i.textContent.trim(),
         active: i.classList.contains('active'),
-        disabled: i.classList.contains('pp-mode-item--disabled')
+        disabled: i.classList.contains('pp-mode-cell--disabled')
       })),
       weekLocatorVisible: document.getElementById('wpLocatorWeek') && document.getElementById('wpLocatorWeek').style.display !== 'none',
       yearLocatorHidden: document.getElementById('ppLocatorYear') && document.getElementById('ppLocatorYear').style.display === 'none'
     }));
-    check('颗粒度导航渲染四级列表且默认每周激活、季月标记建设中', modeNav.navExists && modeNav.header === '颗粒度导航' &&
+    check('颗粒度导航宫格（导航标签+提示+2×2）且默认每周激活、季月置灰', modeNav.navExists && modeNav.label === '导航' && modeNav.hint === '选择要进入的目标计划页面：' &&
       modeNav.items.length === 4 && modeNav.items.map(i => i.mode).join(',') === 'year,quarter,month,week' &&
       modeNav.items[3].active && modeNav.items[1].disabled && modeNav.items[2].disabled &&
       modeNav.weekLocatorVisible && modeNav.yearLocatorHidden, modeNav);
@@ -126,7 +127,7 @@ function check(name, pass, details) {
       mode: _ppState.mode,
       yearLocatorVisible: document.getElementById('ppLocatorYear').style.display !== 'none',
       weekLocatorHidden: document.getElementById('wpLocatorWeek').style.display === 'none',
-      activeItem: document.querySelector('#ppModeList .pp-mode-item.active')?.getAttribute('data-mode'),
+      activeItem: document.querySelector('#ppModeList .pp-mode-cell.active')?.getAttribute('data-mode'),
       headerTitle: document.querySelector('#wpHeader .wp-header-title')?.textContent.trim(),
       yearLabel: document.getElementById('ppYearLabel')?.textContent.trim(),
       quickYears: Array.from(document.querySelectorAll('#ppYearQuick .pp-quick-year-item')).map(i => ({ text: i.textContent.trim(), active: i.classList.contains('active') })),
@@ -424,7 +425,7 @@ function check(name, pass, details) {
       yearHidden: document.getElementById('ppLocatorYear').style.display === 'none',
       weekListCount: document.querySelectorAll('#wpPlanList .wp-sidebar-plan-item').length,
       headerTitle: document.querySelector('#wpHeader .wp-header-title')?.textContent.trim(),
-      activeItem: document.querySelector('#ppModeList .pp-mode-item.active')?.getAttribute('data-mode')
+      activeItem: document.querySelector('#ppModeList .pp-mode-cell.active')?.getAttribute('data-mode')
     }));
     check('切回每周模式：周定位器还原、列表渲染、标题还原', weekRestore.mode === 'week' && weekRestore.weekVisible && weekRestore.yearHidden && weekRestore.weekListCount === 4 && weekRestore.headerTitle === '周目标 Weekly To-Do' && weekRestore.activeItem === 'week', weekRestore);
 

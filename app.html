@@ -1967,15 +1967,12 @@ body{
 .wp-month-dropdown .wp-month-opt.active{background:#3B7DB4;color:#fff;font-weight:600}
 .wp-sidebar-divider{height:1px;background:#e5e7eb;margin:4px 0}
 /* ★ Plan 62: 颗粒度导航与周期定位器 */
-.pp-mode-header{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border-radius:4px;background:#1E3A5F;color:#fff;font-size:12px;font-weight:600;cursor:pointer;user-select:none}
-.pp-mode-header:hover{background:#25466B}
-.pp-mode-caret{font-size:10px;color:#B8C7D9}
-.pp-mode-list{display:flex;flex-direction:column;gap:2px;margin:6px 0 2px}
-.pp-mode-item{padding:5px 10px;border-radius:4px;font-size:12px;color:#4B5B6C;cursor:pointer;user-select:none;transition:all .12s}
-.pp-mode-item:hover{background:#F0F5F9;color:#284A63}
-.pp-mode-item.active{background:#E6F0F7;color:#356F9F;font-weight:600}
-.pp-mode-item--disabled{opacity:.45;cursor:not-allowed}
-.pp-mode-tag{font-size:10px;color:#9ca3af;font-weight:400;margin-left:4px}
+.pp-mode-hint{font-size:11px;color:#9ca3af;margin:2px 0 6px}
+.pp-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}
+.pp-mode-cell{padding:12px 8px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;text-align:center;user-select:none;color:#4B5B6C;background:#F8FAFB;border:1px solid #E2E8F0;transition:all .12s}
+.pp-mode-cell:hover{background:#F0F5F9;color:#284A63;border-color:#C8DBE9}
+.pp-mode-cell.active{background:#DCE1E7;color:#17324D;border-color:#C9D2DA;font-weight:600}
+.pp-mode-cell--disabled{opacity:.45;cursor:not-allowed}
 .pp-quick-year{display:flex;flex-direction:column;gap:2px;margin-top:6px}
 .pp-quick-year-item{padding:5px 10px;border-radius:4px;font-size:12px;color:#6b7280;cursor:pointer;user-select:none;transition:all .12s}
 .pp-quick-year-item:hover{background:#F5F5F7;color:#1F2937}
@@ -3622,17 +3619,15 @@ function togglePortalTips(){
   <div class="wp-layout" data-page-node-id="4GadtQaKCOh1TdEJ5RHIff">
     <!-- 左侧导航：统一目标计划时间定位（Plan 62 颗粒度导航） -->
     <div class="wp-sidebar" id="wpSidebar" data-page-node-id="AClPRuWwZ6XrUCDox0wymL">
-      <!-- ★ Plan 62: 颗粒度导航 — 周期模式选择器 -->
+      <!-- ★ Plan 62: 颗粒度导航 — 周次宫格同款 2×2 模式选择 -->
       <div class="pp-mode-nav" id="ppModeNav">
-        <div class="pp-mode-header" id="ppModeHeader" onclick="togglePPModeList()">
-          <span id="ppModeHeaderText">颗粒度导航</span>
-          <span class="pp-mode-caret">▼</span>
-        </div>
-        <div class="pp-mode-list" id="ppModeList">
-          <div class="pp-mode-item" data-mode="year" onclick="setPeriodMode('year')">年度</div>
-          <div class="pp-mode-item pp-mode-item--disabled" data-mode="quarter" onclick="setPeriodMode('quarter')">季度<span class="pp-mode-tag">建设中</span></div>
-          <div class="pp-mode-item pp-mode-item--disabled" data-mode="month" onclick="setPeriodMode('month')">月度<span class="pp-mode-tag">建设中</span></div>
-          <div class="pp-mode-item active" data-mode="week" onclick="setPeriodMode('week')">每周</div>
+        <div class="wp-sidebar-label">导航</div>
+        <div class="pp-mode-hint">选择要进入的目标计划页面：</div>
+        <div class="pp-mode-grid" id="ppModeList">
+          <div class="pp-mode-cell" data-mode="year" onclick="setPeriodMode('year')">年度</div>
+          <div class="pp-mode-cell pp-mode-cell--disabled" data-mode="quarter" onclick="setPeriodMode('quarter')">季度</div>
+          <div class="pp-mode-cell pp-mode-cell--disabled" data-mode="month" onclick="setPeriodMode('month')">月度</div>
+          <div class="pp-mode-cell active" data-mode="week" onclick="setPeriodMode('week')">每周</div>
         </div>
       </div>
       <!-- ★ Plan 62: 年度定位器（年度模式显示） -->

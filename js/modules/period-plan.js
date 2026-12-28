@@ -131,7 +131,7 @@ function togglePPModeList() {
   list.style.display = list.style.display === 'none' ? 'flex' : 'none';
 }
 function _ppSyncModeNav() {
-  var items = document.querySelectorAll('#ppModeList .pp-mode-item');
+  var items = document.querySelectorAll('#ppModeList .pp-mode-cell');
   items.forEach(function (item) {
     var m = item.getAttribute('data-mode');
     item.classList.toggle('active', m === _ppState.mode);
