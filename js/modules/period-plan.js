@@ -191,8 +191,8 @@ function initPPYearOptions() {
   if (!sel) return;
   var cur = new Date().getFullYear();
   var years = [];
-  // ★ Tiger 2026-12-28：年度从当前年开始（去掉上一年选项），至当前年+2
-  for (var y = cur; y <= cur + 2; y++) years.push(y);
+  // ★ Tiger 2026-12-28：年度选项=当前年与当前年+1（2026/2027；次年自动顺延为 2027/2028，以此类推）
+  for (var y = cur; y <= cur + 1; y++) years.push(y);
   var html = '';
   for (var i = 0; i < years.length; i++) html += '<option value="' + years[i] + '"' + (years[i] === _ppState.year ? ' selected' : '') + '>' + years[i] + '年</option>';
   sel.innerHTML = html;

@@ -135,7 +135,7 @@ function check(name, pass, details) {
       tableHeaders: Array.from(document.querySelectorAll('#wpContent .pp-table thead th')).map(th => th.textContent.trim())
     }));
     check('年度模式：定位器切换、导航激活、页头标题为年度目标', yearMode.mode === 'year' && yearMode.yearLocatorVisible && yearMode.weekLocatorHidden && yearMode.activeItem === 'year' && yearMode.headerTitle === '年度目标 Annual To-Do', yearMode);
-    check('年度快捷列表渲染且当前年高亮', yearMode.quickYears.length >= 3 && yearMode.quickYears.some(y => y.active) && yearMode.yearLabel && /年$/.test(yearMode.yearLabel), yearMode.quickYears);
+    check('年度快捷列表为当前年与当前年+1且当前年高亮', yearMode.quickYears.length === 2 && yearMode.quickYears.some(y => y.active) && yearMode.yearLabel && /年$/.test(yearMode.yearLabel), yearMode.quickYears);
     check('转入上年未结项目按钮存在', yearMode.carryBtn.indexOf('转入上年未结项目') >= 0, yearMode.carryBtn);
     check('年度计划表13列表头与周计划一致', yearMode.tableHeaders.length === 13 && yearMode.tableHeaders[1] === '状态' && yearMode.tableHeaders[2] === '任务项' && yearMode.tableHeaders[3] === '优先级' && yearMode.tableHeaders[4] === '启动日' && yearMode.tableHeaders[5] === '交付日' && yearMode.tableHeaders[6] === '剩余日' && yearMode.tableHeaders[7] === '实际完成日' && yearMode.tableHeaders[8] === '积分' && yearMode.tableHeaders[9] === '协同人' && yearMode.tableHeaders[10] === '协同状态' && yearMode.tableHeaders[11] === '所需支持' && yearMode.tableHeaders[12] === '上级阅评', yearMode.tableHeaders);
 
