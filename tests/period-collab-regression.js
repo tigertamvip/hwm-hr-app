@@ -22,7 +22,7 @@ function check(name, pass, details) {
     headless: true,
     args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']
   });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('**/*', route => {
     const request = route.request();
@@ -61,7 +61,7 @@ function check(name, pass, details) {
         from: function () {
           var filters = [], updateObj = null, inFilter = null, isFilter = null;
           var qb = {
-            select: function () { qb._op = 'select'; return qb; },
+            select: function () { if (qb._op !== 'update') qb._op = 'select'; return qb; },
             eq: function (col, val) { filters.push({ col: col, val: val }); return qb; },
             is: function (col, val) { isFilter = { col: col, val: val }; return qb; },
             in: function (col, arr) { inFilter = { col: col, arr: arr }; return qb; },
@@ -255,8 +255,11 @@ function check(name, pass, details) {
     });
     check('接收方任务协同面板渲染入站请求且带接受按钮', receiverPanel.areaExists && receiverPanel.rowCount === 1 && receiverPanel.ownerText.indexOf('协同发起人') >= 0 && receiverPanel.ownerText.indexOf('协同测试任务') >= 0 && receiverPanel.acceptBtn, receiverPanel);
 
-    // 点击接受
+    // 点击接受（先把行重置为 pending，真实走响应链路，不依赖预置状态）
     await page.evaluate(() => {
+      const reqRow = window.__mockCollab.rows.find(r => r.receiver_uid === '尤亚君');
+      reqRow.status = 'pending';
+      reqRow.responded_at = null;
       const btn = document.querySelector('#collabTaskArea .wp-collab-action--accept');
       if (btn) _collabRespond(btn);
     });

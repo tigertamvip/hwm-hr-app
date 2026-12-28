@@ -160,28 +160,66 @@ function _apSourceText(record,ownerUid){
   return '来自'+owner+(time?' · '+time+' 更新':'');
 }
 function _apRenderItems(scope,record,plan){
-  var editable=_apCanEdit(scope,plan),html='';
-  if(editable){
+  var editable=_apCanEdit(scope,plan);
+  var published=editable&&_apIsPublished(scope,record),html='';
+  if(editable&&!published){
     for(var i=0;i<3;i++)html+='<div class="ap-edit-item"><span>'+(i+1)+'.</span><textarea rows="2" maxlength="300" placeholder="填写第 '+(i+1)+' 件大事" data-scope="'+scope+'" data-index="'+i+'" oninput="_apOnInput(this)">'+_apEsc(record.items[i]||'')+'</textarea></div>';
     html+='<div class="ap-save-line"><span id="apSaveStatus_'+scope+'">'+_apEsc(_apState.saveStatus[scope]||'输入停止后自动同步')+'</span></div>';
+    return html;
+  }
+  var hasItems=record.items.some(function(item){return String(item||'').trim();});
+  if(!hasItems){
+    var year=_apYearForPlan(plan);
+    var emptyText=scope==='company'?'待总经理确定'+year+'年度三件大事':(!_apDeptForPlan(plan)?'当前员工未设置部门':(!_apState.departmentOwnerUid?'暂未设置一级部门负责人（center_head），请在系统维护中配置':'待中心负责人确定'+year+'年度三件大事'));
+    html+='<div class="ap-empty">'+_apEsc(emptyText)+'</div>';
   }else{
-    var hasItems=record.items.some(function(item){return String(item||'').trim();});
-    if(!hasItems){
-      var year=_apYearForPlan(plan);
-      var emptyText=scope==='company'?'待总经理确定'+year+'年度三件大事':(!_apDeptForPlan(plan)?'当前员工未设置部门':(!_apState.departmentOwnerUid?'暂未设置一级部门负责人（center_head），请在系统维护中配置':'待中心负责人确定'+year+'年度三件大事'));
-      html+='<div class="ap-empty">'+_apEsc(emptyText)+'</div>';
-    }else{
-      for(var j=0;j<3;j++){
-        var text=String(record.items[j]||'').trim();if(!text)continue;
-        html+='<div class="ap-read-item"><span>'+(j+1)+'.</span><div>'+_apEsc(text)+'</div></div>';
-      }
-    }
+    // ★ 发布态与阅悉视图同款紧凑只读条目
+    html+=_apRenderReadItems(record);
+  }
+  return html;
+}
+// ---------- ★ 发布/编制锁定机制（Tiger 2026-12-28） ----------
+// 总经理（公司卡）与所有中心级部门负责人（部门卡）同机制：
+// 编辑完成后点「发布」→ 卡片转为与总经理侧一致的紧凑只读风格；
+// 再点「编制」→ 恢复编辑态。发布状态按 scope+scope_key+year 本地持久化。
+function _apPublishKey(scope,record){return 'hwm_ap_publish_'+scope+'_'+record.scope_key+'_'+record.year;}
+function _apIsPublished(scope,record){try{return localStorage.getItem(_apPublishKey(scope,record))==='1';}catch(e){return false;}}
+function _apSetPublished(scope,record,val){try{if(val)localStorage.setItem(_apPublishKey(scope,record),'1');else localStorage.removeItem(_apPublishKey(scope,record));}catch(e){}}
+async function _apPublish(scope){
+  var record=_apState[scope];if(!record)return;
+  var plan=_apCurrentPlan();
+  if(!_apCanEdit(scope,plan)){if(typeof showToast==='function')showToast('仅对应负责人可发布');return;}
+  var hasItems=record.items.some(function(item){return String(item||'').trim();});
+  if(!hasItems){if(typeof showToast==='function')showToast('请先填写年度三件大事，再发布');return;}
+  // ★ 先落盘再发布：清防抖并 await 同步完成，避免随后轮询/可见性重载把未保存内容重置为空
+  if(_apSaveTimers[scope]){clearTimeout(_apSaveTimers[scope]);_apSaveTimers[scope]=null;}
+  await _apSave(scope);
+  _apSetPublished(scope,record,true);
+  if(typeof showToast==='function')showToast('✅ 已发布');
+  _apRefreshPanel();
+}
+function _apUnpublish(scope){
+  var record=_apState[scope];if(!record)return;
+  var plan=_apCurrentPlan();
+  if(!_apCanEdit(scope,plan)){if(typeof showToast==='function')showToast('仅对应负责人可编制');return;}
+  _apSetPublished(scope,record,false);
+  _apRefreshPanel();
+}
+// 紧凑只读条目（发布态与阅悉视图共用）
+function _apRenderReadItems(record){
+  var html='';
+  for(var j=0;j<3;j++){
+    var text=String(record.items[j]||'').trim();if(!text)continue;
+    html+='<div class="ap-read-item"><span>'+(j+1)+'.</span><div>'+_apEsc(text)+'</div></div>';
   }
   return html;
 }
 function _apRenderCard(scope,title,record,plan){
   var editable=_apCanEdit(scope,plan);
-  return '<section class="ap-card"><div class="ap-card-head"><h3>'+_apEsc(title)+'</h3><span>'+(editable?'可编辑':'阅悉')+'</span></div><div class="ap-source">'+_apEsc(_apSourceText(record,scope==='company'?_apState.companyOwnerUid:_apState.departmentOwnerUid))+'</div>'+_apRenderItems(scope,record,plan)+'</section>';
+  var published=editable&&_apIsPublished(scope,record);
+  var badge=editable?(published?'已发布':'可编辑'):'阅悉';
+  var actionBtn=editable?(published?'<button type="button" class="ap-head-btn" onclick="_apUnpublish(\''+scope+'\')" title="重新编辑年度重点">编制</button>':'<button type="button" class="ap-head-btn" onclick="_apPublish(\''+scope+'\')" title="发布年度重点，发布后转为只读展示">发布</button>'):'';
+  return '<section class="ap-card"><div class="ap-card-head"><h3>'+_apEsc(title)+'</h3><span class="ap-head-actions"><span>'+badge+'</span>'+actionBtn+'</span></div><div class="ap-source">'+_apEsc(_apSourceText(record,scope==='company'?_apState.companyOwnerUid:_apState.departmentOwnerUid))+'</div>'+_apRenderItems(scope,record,plan)+'</section>';
 }
 function _renderAnnualPriorityPanel(plan){
   if(!plan)return '';

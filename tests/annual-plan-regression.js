@@ -24,7 +24,7 @@ function check(name, pass, details) {
     headless: true,
     args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage']
   });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('**/*', route => {
     const request = route.request();
@@ -50,13 +50,61 @@ function check(name, pass, details) {
         return { pwd: 'x', name, role: 'staff', org_role: 'staff', center: '研发中心', dept: '产品研发部', position: '工程师', centerKeyword: '', permissions: p, subordinates: {}, reports: _defaultReports() };
       }
       USERS = {
-        __annual_admin__: { pwd: 'isolated-pwd', name: '年度管理员', role: 'admin', org_role: 'general_manager', center: '总经办', dept: '总经办', position: '测试管理员', centerKeyword: '', permissions: perms, subordinates: { '尤亚君': 'direct', '赵小姣': 'direct' }, reports: _defaultReports() },
+        __annual_admin__: { pwd: 'isolated-pwd', name: '年度管理员', role: 'admin', org_role: 'general_manager', center: '总经办', dept: '总经办', position: '总经理', centerKeyword: '', permissions: perms, subordinates: { '尤亚君': 'direct', '赵小姣': 'direct' }, reports: _defaultReports() },
         '尤亚君': person('尤亚君', perms),
         '赵小姣': person('赵小姣', perms),
         __nombo__: person('__nombo__', Object.assign({}, perms, { mbo: false }))
       };
       USERS.__nombo__.pwd = 'isolated-pwd';
       localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(Object.assign({ _migrations: { periodPermsOpen: true } }, USERS)));
+      // ★ mock supabase（含 insert/limit，支撑年度重点 AP 面板加载与保存链路）
+      window.__mockDb = { rows: {} };
+      window.supabase = {
+        channel: null,
+        from: function (table) {
+          var filters = [], updateObj = null, insertPayload = null, inFilter = null, isFilter = null, limitN = null, selectCols = null;
+          window.__mockDb.rows[table] = window.__mockDb.rows[table] || [];
+          var qb = {
+            select: function (cols) { if (qb._op !== 'insert' && qb._op !== 'update') qb._op = 'select'; selectCols = cols; return qb; },
+            eq: function (col, val) { filters.push({ col: col, val: val }); return qb; },
+            is: function (col, val) { isFilter = { col: col, val: val }; return qb; },
+            in: function (col, arr) { inFilter = { col: col, arr: arr }; return qb; },
+            limit: function (n) { limitN = n; return qb; },
+            order: function () { return qb; },
+            insert: function (payload) { qb._op = 'insert'; insertPayload = payload; return qb; },
+            update: function (obj) { qb._op = 'update'; updateObj = obj; return qb; },
+            upsert: function (rows) {
+              rows.forEach(function (r) {
+                var found = false;
+                window.__mockDb.rows[table].forEach(function (ex) { if (ex.request_id === r.request_id) { Object.assign(ex, r); found = true; } });
+                if (!found) window.__mockDb.rows[table].push(Object.assign({}, r));
+              });
+              return Promise.resolve({ error: null });
+            },
+            then: function (resolve) {
+              if (qb._op === 'insert') {
+                window.__mockDb.rows[table].push(Object.assign({}, insertPayload));
+                resolve({ data: [{ version: insertPayload.version }], error: null });
+                return;
+              }
+              if (qb._op === 'update') {
+                var targets = window.__mockDb.rows[table].filter(function (r) {
+                  return filters.every(function (f) { return r[f.col] === f.val; }) && (!isFilter || r[isFilter.col] === isFilter.val) && (!inFilter || inFilter.arr.indexOf(r[inFilter.col]) >= 0);
+                });
+                targets.forEach(function (t) { Object.assign(t, updateObj); });
+                resolve({ data: targets.map(function (t) { return { version: t.version }; }), error: null });
+                return;
+              }
+              var rows = window.__mockDb.rows[table].filter(function (r) {
+                return filters.every(function (f) { return r[f.col] === f.val; });
+              });
+              if (limitN) rows = rows.slice(0, limitN);
+              resolve({ data: rows.map(function (r) { return Object.assign({}, r); }), error: null });
+            }
+          };
+          return qb;
+        }
+      };
       localStorage.setItem('hwm_annual_visibility_尤亚君', JSON.stringify({ sharedTo: ['年度管理员'] }));
       // 预置尤亚君的 2027 年度计划（含两条任务），供审阅/共享场景使用
       localStorage.setItem('hwm_plan_year_尤亚君', JSON.stringify({
@@ -433,6 +481,68 @@ function check(name, pass, details) {
       activeItem: document.querySelector('#ppModeList .pp-mode-cell.active')?.getAttribute('data-mode')
     }));
     check('切回每周模式：周定位器还原、列表渲染、标题还原', weekRestore.mode === 'week' && weekRestore.weekVisible && weekRestore.yearHidden && weekRestore.weekListCount === 4 && weekRestore.headerTitle === '周目标 Weekly To-Do' && weekRestore.activeItem === 'week', weekRestore);
+
+    // ========== ★ 年度目标对齐：发布/编制锁定机制（Tiger 2026-12-28） ==========
+    // 先选中当前周加载周计划（还原后为空态，renderWPTable 才会挂载 AP 面板），再展开 AP 面板
+    await page.evaluate(() => selectWP(2026, 12, 4));
+    await page.waitForFunction(() => document.querySelector('#wpContent .wp-table') && document.getElementById('annualPriorityPanel'), { timeout: 10000 });
+    await page.evaluate(() => {
+      const panel = document.getElementById('annualPriorityPanel');
+      const toggle = panel && panel.querySelector('.ap-toggle');
+      if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggleAnnualPriorities();
+    });
+    await page.waitForFunction(() => {
+      const panel = document.getElementById('annualPriorityPanel');
+      return panel && panel.querySelector('.ap-card textarea');
+    }, { timeout: 10000 }).catch(() => {});
+    const apEdit = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll('.ap-card'));
+      const company = cards[0];
+      return {
+        cardCount: cards.length,
+        textareas: company ? company.querySelectorAll('textarea').length : 0,
+        badge: company ? company.querySelector('.ap-card-head > span:not(.ap-head-actions)')?.textContent.trim() || company.querySelector('.ap-head-actions span')?.textContent.trim() : null,
+        publishBtn: company ? !!Array.from(company.querySelectorAll('button')).find(b => b.textContent.trim() === '发布') : false,
+        badgeText: company ? company.querySelector('.ap-head-actions span')?.textContent.trim() : null
+      };
+    });
+    check('AP公司卡：总经理可编辑三输入框且显示发布按钮', apEdit.textareas === 3 && apEdit.publishBtn && apEdit.badgeText === '可编辑', apEdit);
+
+    // 填写第一件大事 → 点发布
+    await page.evaluate(() => {
+      const cards = document.querySelectorAll('.ap-card');
+      const ta = cards[0].querySelectorAll('textarea')[0];
+      ta.value = '回归验证三件大事之一';
+      _apOnInput(ta);
+    });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => _apPublish('company'));
+    await page.waitForTimeout(300);
+    const apPublished = await page.evaluate(() => {
+      const company = document.querySelectorAll('.ap-card')[0];
+      return {
+        badgeText: company.querySelector('.ap-head-actions span')?.textContent.trim(),
+        readItems: Array.from(company.querySelectorAll('.ap-read-item div')).map(d => d.textContent.trim()),
+        textareaCount: company.querySelectorAll('textarea').length,
+        editBtn: !!Array.from(company.querySelectorAll('button')).find(b => b.textContent.trim() === '编制'),
+        publishBtn: !!Array.from(company.querySelectorAll('button')).find(b => b.textContent.trim() === '发布'),
+        flag: localStorage.getItem('hwm_ap_publish_company_global_2027') || localStorage.getItem('hwm_ap_publish_company_global_2026')
+      };
+    });
+    check('点发布后：badge已发布、紧凑只读条目、无输入框、编制按钮、标记持久化', apPublished.badgeText === '已发布' && apPublished.readItems.some(t => t === '回归验证三件大事之一') && apPublished.textareaCount === 0 && apPublished.editBtn && !apPublished.publishBtn && apPublished.flag === '1', apPublished);
+
+    // 点编制 → 恢复编辑态
+    await page.evaluate(() => _apUnpublish('company'));
+    await page.waitForTimeout(200);
+    const apBackEdit = await page.evaluate(() => {
+      const company = document.querySelectorAll('.ap-card')[0];
+      return {
+        badgeText: company.querySelector('.ap-head-actions span')?.textContent.trim(),
+        textareaCount: company.querySelectorAll('textarea').length,
+        publishBtn: !!Array.from(company.querySelectorAll('button')).find(b => b.textContent.trim() === '发布')
+      };
+    });
+    check('点编制后恢复可编辑（输入框+发布按钮+badge可编辑）', apBackEdit.badgeText === '可编辑' && apBackEdit.textareaCount === 3 && apBackEdit.publishBtn, apBackEdit);
 
     // —— 权限：无 mbo 用户被拒 ——
     await loginAs('__nombo__', 'isolated-pwd');

@@ -47,7 +47,7 @@ function hasPeriodsPermission(user) {
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('**/*', async route => {
     const request = route.request();
