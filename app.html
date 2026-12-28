@@ -3014,6 +3014,11 @@ body{
 .form-input{padding:8px 12px;border:1px solid #d1d5db;border-radius:4px;font-size:14px;background:#fff;color:var(--text-primary);outline:none;transition:all .15s;min-height:38px;line-height:1.4}
 .form-input:focus{border-color:#3B7DB4;box-shadow:0 0 0 3px rgba(59,125,180,.1)}
 select.form-input{padding-right:28px;appearance:auto;-webkit-appearance:menulist}
+/* ★ 系统表单自定义下拉箭头壳：隐藏原生箭头，线性SVG箭头统一右侧16px，文字保留≥38px右内距 */
+.sys-select-shell{position:relative}
+.sys-select-shell select.form-input{appearance:none;-webkit-appearance:none;padding-right:38px}
+#sysUserForm .sys-select-shell select.form-input{padding-right:38px}
+.sys-select-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--text-secondary)}
 @media(max-width:768px){
   .sys-main-content{padding:12px}
   .sys-perm-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
@@ -3218,7 +3223,7 @@ function togglePortalTips(){
     <div class="guide-title-bar">团队目标计划协同助手<div style="font-size:11px;font-weight:400;letter-spacing:1px;opacity:.75;margin-top:4px">Team Goal &amp; Plan Collaboration Assistant</div></div>
     <div class="guide-panel">
       <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">年度目标</button>
-      <button class="guide-btn" onclick="moduleBuilding()">月度计划</button>
+      <button class="guide-btn" data-perm="monthly" onclick="moduleBuilding('monthly')">月度计划</button>
       <button class="guide-btn" data-perm="mbo" onclick="enterModule('workplan')">每周任务</button>
       <button class="guide-btn" data-perm="talent" onclick="enterModule('pm')">项目管理</button>
       <button class="guide-btn" onclick="moduleBuilding()">建言献策</button>
@@ -3792,6 +3797,7 @@ function togglePortalTips(){
             <th class="sys-col-sub" data-page-node-id="hN0R59BNbpsYrTaNiOSBTV">下属</th>
             <th class="sys-col-email" data-page-node-id="Kx5P0VtDHk2pAGApSC00O9">Email</th>
             <th class="sys-col-module">年度目标</th>
+            <th class="sys-col-module">月度计划</th>
             <th class="sys-col-module">本周任务</th>
             <th class="sys-col-module">项目管理</th>
             <th class="sys-col-module">员工档案</th>
@@ -3850,6 +3856,7 @@ function togglePortalTips(){
         <div class="sys-form-row sys-form-row--org" data-page-node-id="dKvfYAJzWe0zCTDAFQEuFa">
           <div class="sys-form-group" data-page-node-id="zrH8P0jcYJXyqJtlSdQ89R">
             <label class="sys-form-label">中心</label>
+            <div class="sys-select-shell">
             <select id="sysFormCenter" class="form-input">
               <option value="">请选择中心</option>
               <option value="总经办">总经办</option>
@@ -3862,9 +3869,12 @@ function togglePortalTips(){
               <option value="财务部">财务部</option>
               <option value="外部专家顾问组">外部专家顾问组</option>
             </select>
+            <svg class="sys-select-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </div>
           </div>
           <div class="sys-form-group">
             <label class="sys-form-label">部门</label>
+            <div class="sys-select-shell">
             <select id="sysFormDept" class="form-input">
               <option value="">请选择部门</option>
               <option value="总经办">总经办</option>
@@ -3888,9 +3898,12 @@ function togglePortalTips(){
               <option value="商务部">商务部</option>
               <option value="技术服务部">技术服务部</option>
             </select>
+            <svg class="sys-select-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </div>
           </div>
           <div class="sys-form-group" data-page-node-id="B1kh13HVDIW5EDhfJUHg6r">
             <label class="sys-form-label">岗位</label>
+            <div class="sys-select-shell">
             <select id="sysFormRole" class="form-input" data-page-node-id="iJSooBz0s0mxE40FCBwFzf">
               <option value="chairman">董事长</option>
               <option value="general_manager">总经理</option>
@@ -3901,6 +3914,8 @@ function togglePortalTips(){
               <option value="advisor">专家顾问</option>
               <option value="external_partner">外部合作伙伴</option>
             </select>
+            <svg class="sys-select-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </div>
           </div>
         </div>
         <div class="sys-form-section" data-page-node-id="8v6AKmyHAujx0vy4F6fcLi">
@@ -4248,21 +4263,21 @@ var AUTH_DEPT_KEY='hr_auth_dept';
 
 // 用户数据库：用户名 → {pwd: SHA256哈希, name: 显示名, role: 角色, centerKeyword: 中心关键词}
 // 模块权限定义
-var HWM_MODULES=['kpi','mbo','talent','hr','editHr','dashboard','maintenance'];
-var HWM_MODULE_LABELS={kpi:'年度目标',mbo:'本周任务',talent:'项目管理',hr:'员工档案',editHr:'编辑档案',dashboard:'数据中心',maintenance:'系统维护'};
+var HWM_MODULES=['kpi','monthly','mbo','talent','hr','editHr','dashboard','maintenance'];
+var HWM_MODULE_LABELS={kpi:'年度目标',monthly:'月度计划',mbo:'本周任务',talent:'项目管理',hr:'员工档案',editHr:'编辑档案',dashboard:'数据中心',maintenance:'系统维护'};
 // ★ V0.6.1.hs: 已上线模块（未列出的在系统维护表中灰色显示）
-var HWM_LIVE_MODULES={kpi:true,mbo:true,talent:true,hr:true,editHr:true,dashboard:true,maintenance:true};
+var HWM_LIVE_MODULES={kpi:true,monthly:false,mbo:true,talent:true,hr:true,editHr:true,dashboard:true,maintenance:true};
 
 // ★ V0.6.1.hs: 默认权限 — 仅 admin / data_admin 全开，其余角色全关，手动逐项开启
 function _defaultPerms(role){
   if(role==='admin'||role==='data_admin'){
-    return {hr:true,editHr:true,mbo:true,kpi:true,talent:true,learning:true,payroll:true,ideas:true,policies:true,maintenance:true,decision:true,dashboard:true,rd:true,newsEditor:true};
+    return {hr:true,editHr:true,mbo:true,kpi:true,monthly:true,talent:true,learning:true,payroll:true,ideas:true,policies:true,maintenance:true,decision:true,dashboard:true,rd:true,newsEditor:true};
   }
   if(role==='middle_manager'){
     // ★ V0.6.1.hs: 中层经理级 - 默认开放 MBO/KPI/Talent，关闭其他
-    return {hr:true,editHr:false,mbo:true,kpi:true,talent:true,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+    return {hr:true,editHr:false,mbo:true,kpi:true,monthly:false,talent:true,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
   }
-  return {hr:false,editHr:false,mbo:false,kpi:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+  return {hr:false,editHr:false,mbo:false,kpi:false,monthly:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
 }
 // 合并用户保存的权限与默认权限：新模块自动获得默认值，用户显式关闭的仍生效
 function _effectivePerms(u){
@@ -6165,7 +6180,11 @@ function enterModule(mod){
   }
 }
 
-function moduleBuilding(){
+function moduleBuilding(mod){
+  if(mod&&!hasPermission(mod)){
+    _showAlert('未获授权使用的模块，如需授权，请联络系统管理员。<br><br>Module not authorized. Please contact system administrator for access.','提示',2000);
+    return;
+  }
   _showAlert('该模块建设中，敬请期待<br><br>This module is under development.','提示',2000);
 }
 

@@ -867,7 +867,7 @@ function sysDoRosterSync(){
   for(var i=0;i<toAdd.length;i++){
     var ae=toAdd[i];
     if(USERS[ae.name])continue;
-    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',org_role:getRosterOrgRole(ae,null),center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:true,kpi:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
+    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',org_role:getRosterOrgRole(ae,null),center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:true,kpi:false,monthly:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
     added++;
   }
   var updated=0;

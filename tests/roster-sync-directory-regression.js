@@ -10,6 +10,8 @@ if (!isLocal && !isOnline) throw new Error('仅允许本地隔离测试或 hwm �
 const results = [];
 const pageErrors = [];
 const nonGet = [];
+// 正式站点的静态文件首次真实下载后在测试内复用，避免重复刷新受当前网络时延影响。
+const onlineStaticCache = new Map();
 function check(name, pass, details) { results.push({ name, pass: !!pass, details }); }
 function makeUsers(count) {
   const users = {};
@@ -44,7 +46,7 @@ function hasOnlyWeeklyPermission(user) {
   const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on('pageerror', error => pageErrors.push(error.message));
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const request = route.request();
     const url = request.url();
     if (request.method() !== 'GET' && request.method() !== 'HEAD') {
@@ -54,6 +56,16 @@ function hasOnlyWeeklyPermission(user) {
     if (/users-snapshot\.json/.test(url)) return route.fulfill({ status: 200, contentType: 'application/json', body: '{"users":{}}' });
     if (/\/(api\/)?rest\/v1\//.test(url) || /supabase\.co/.test(url)) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     if (/^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//.test(url)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* isolated test stub */' });
+    const pathname = new URL(url).pathname;
+    if (isOnline && request.method() === 'GET' && /^https:\/\/hwm\.tiger-buddy\.com\//.test(url) && /\.(html|js|css)$/.test(pathname)) {
+      let cached = onlineStaticCache.get(url);
+      if (!cached) {
+        const response = await route.fetch({ timeout: 120000 });
+        cached = { status: response.status(), contentType: response.headers()['content-type'] || 'application/octet-stream', body: await response.body() };
+        if (response.status() >= 200 && response.status() < 300) onlineStaticCache.set(url, cached);
+      }
+      return route.fulfill(cached);
+    }
     return route.continue();
   });
 
@@ -309,10 +321,11 @@ function hasOnlyWeeklyPermission(user) {
     check('目录与花名册回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('目录与花名册测试所有非GET请求均被隔离', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });
   } finally {
-    const report = { passed: results.filter(item => item.pass).length, failed: results.filter(item => !item.pass).length, results, pageErrors, interceptedNonGet: nonGet.length, productionWrites: 0 };
+    const report = { passed: results.filter(item => item.pass).length, failed: results.filter(item => !item.pass).length, results, pageErrors, interceptedNonGet: nonGet.length, productionWrites: 0, onlineStaticCache: { enabled: isOnline, entries: onlineStaticCache.size } };
     const reportPath = isOnline ? '/tmp/hwm-roster-import-online-report.json' : '/tmp/hwm-roster-sync-directory-report.json';
     fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
     await browser.close();
     if (report.failed) process.exitCode = 1;
   }
