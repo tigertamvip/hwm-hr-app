@@ -57,7 +57,7 @@ function check(name, pass, details) {
         buttonOnclick: button && button.getAttribute('onclick')
       };
     });
-    check('月度计划加入权限定义并保持建设中标记', permissionDefinitions.moduleListed && permissionDefinitions.label === '月度计划' && permissionDefinitions.live === false, permissionDefinitions);
+    check('月度计划加入权限定义且季度月度均已上线（Tiger 2026-12-28 取消浅蓝底色）', permissionDefinitions.moduleListed && permissionDefinitions.label === '月度计划' && permissionDefinitions.live === true, permissionDefinitions);
     check('管理员与普通员工默认均开放月度计划（年季月周全部开放）', permissionDefinitions.adminDefault === true && permissionDefinitions.staffDefault, permissionDefinitions);
     // ★ Plan 62 迁移：历史显式 false 被一次性升级为开放；迁移标记防二次覆盖（管理员后续单独关闭生效）
     const migration = await page.evaluate(() => {
@@ -91,6 +91,20 @@ function check(name, pass, details) {
       wrapClientWidth: document.querySelector('.sys-table-wrap').clientWidth
     }));
     check('权限表新增月度计划且页面不横向溢出', table.text.includes('月度计划') && table.pageScrollWidth <= table.viewport, table);
+    // ★ Tiger 2026-12-28：季度/月度已上线，权限单元格不再渲染「未上线」浅蓝底色
+    const offlineCells = await page.evaluate(() => {
+      const ths = Array.from(document.querySelectorAll('.sys-user-table thead th')).map((th, i) => ({ text: th.textContent.trim(), idx: i }));
+      const qIdx = ths.findIndex(th => th.text === '季度计划');
+      const mIdx = ths.findIndex(th => th.text === '月度计划');
+      const rows = document.querySelectorAll('#sysUserTableBody tr');
+      let offlineCount = 0;
+      rows.forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        [qIdx, mIdx].forEach(idx => { if (idx >= 0 && tds[idx] && tds[idx].classList.contains('sys-perm-offline')) offlineCount++; });
+      });
+      return { qIdx, mIdx, offlineCount };
+    });
+    check('季度月度权限单元格无未上线浅蓝底色', offlineCells.qIdx >= 0 && offlineCells.mIdx >= 0 && offlineCells.offlineCount === 0, offlineCells);
 
     await page.evaluate(() => sysOpenEditUser('__perm_admin__'));
     await page.waitForSelector('#sysUserModal', { state: 'visible' });
