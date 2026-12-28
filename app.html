@@ -4348,10 +4348,11 @@ function _defaultPerms(role){
     return {hr:true,editHr:true,mbo:true,kpi:true,monthly:true,quarterly:true,talent:true,learning:true,payroll:true,ideas:true,policies:true,maintenance:true,decision:true,dashboard:true,rd:true,newsEditor:true};
   }
   if(role==='middle_manager'){
-    // ★ V0.6.1.hs: 中层经理级 - 默认开放 MBO/KPI/Talent，关闭其他
-    return {hr:true,editHr:false,mbo:true,kpi:true,monthly:false,quarterly:false,talent:true,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+    // ★ V0.6.1.hs: 中层经理级 - 默认开放 MBO/KPI/Talent；★ Plan 62 (2026-12-28 Tiger)：年/季/月/周默认全部开放
+    return {hr:true,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:true,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
   }
-  return {hr:false,editHr:false,mbo:false,kpi:false,monthly:false,quarterly:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+  // ★ Plan 62 (2026-12-28 Tiger)：年/季/月/周（kpi/quarterly/monthly/mbo）默认全部开放，其余模块默认关闭
+  return {hr:false,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
 }
 // 合并用户保存的权限与默认权限：新模块自动获得默认值，用户显式关闭的仍生效
 function _effectivePerms(u){

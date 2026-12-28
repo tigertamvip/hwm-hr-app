@@ -37,9 +37,12 @@ function isExpectedArchiveImport(employee) {
   const isWorker = center === '制造中心' && (genericWorkerPositions.includes(position) || workerKeywords.some(keyword => position.includes(keyword)));
   return activeStatuses.includes(status) && !isWorker && !position.includes('检验员');
 }
-function hasOnlyWeeklyPermission(user) {
-  if (!user || !user.permissions || user.permissions.mbo !== true) return false;
-  return Object.keys(user.permissions).every(key => key === 'mbo' || user.permissions[key] === false);
+function hasPeriodsPermission(user) {
+  // ★ Plan 62 (2026-12-28 Tiger)：年/季/月/周默认全部开放，其余模块默认关闭
+  if (!user || !user.permissions) return false;
+  var periodKeys = ['kpi', 'quarterly', 'monthly', 'mbo'];
+  for (var i = 0; i < periodKeys.length; i++) { if (user.permissions[periodKeys[i]] !== true) return false; }
+  return Object.keys(user.permissions).every(function (key) { return periodKeys.indexOf(key) >= 0 || user.permissions[key] === false; });
 }
 
 (async () => {
@@ -234,7 +237,7 @@ function hasOnlyWeeklyPermission(user) {
     const expectedBoundaryAdds = ['制造班组长', '制造生产文员', '试用工程师'];
     check('排除制造中心生产工人和所有检验员并保留其他在职岗位', JSON.stringify(boundaryResult.additions.slice().sort()) === JSON.stringify(expectedBoundaryAdds.slice().sort()), { actual: boundaryResult.additions, expected: expectedBoundaryAdds });
     check('制造中心生产工人操作工检验员以及离职员工均未进入系统列表', !boundaryResult.users['制造一线员工'] && !boundaryResult.users['制造操作工人'] && !boundaryResult.users['制造检验员'] && !boundaryResult.users['质量检验员'] && !boundaryResult.users['离职工程师'], Object.keys(boundaryResult.users));
-    check('所有新导入用户仅周计划权限默认开放', expectedBoundaryAdds.every(name => hasOnlyWeeklyPermission(boundaryResult.users[name])), expectedBoundaryAdds.map(name => ({ name, permissions: boundaryResult.users[name] && boundaryResult.users[name].permissions })));
+    check('所有新导入用户年季月周权限默认开放', expectedBoundaryAdds.every(name => hasPeriodsPermission(boundaryResult.users[name])), expectedBoundaryAdds.map(name => ({ name, permissions: boundaryResult.users[name] && boundaryResult.users[name].permissions })));
     const boundaryExisting = boundaryResult.users['既有员工'];
     check('既有员工导入更新组织信息但权限密码及自定义字段不变', boundaryExisting && boundaryExisting.center === '研发中心' && boundaryExisting.dept === '产品研发部' && boundaryExisting.position === '工程师' && boundaryExisting.permissions.mbo === false && boundaryExisting.permissions.maintenance === true && boundaryExisting.permissions.hr === true && boundaryExisting.pwd === 'keep-secret' && boundaryExisting.custom === 'keep-custom' && boundaryExisting.subordinates['下属甲'] === 'direct', boundaryExisting);
     check('导入预览同时包含新增和既有用户更新', boundaryResult.additions.length === 3 && boundaryResult.updates.length === 1 && boundaryResult.updates[0] === '既有员工', { additions: boundaryResult.additions, updates: boundaryResult.updates });
@@ -272,11 +275,14 @@ function hasOnlyWeeklyPermission(user) {
     await page.click('button[onclick="sysDoRosterSync()"]');
     const uiImport = await page.evaluate(() => ({
       weekly: USERS['界面导入员工'] && USERS['界面导入员工'].permissions.mbo,
+      kpi: USERS['界面导入员工'] && USERS['界面导入员工'].permissions.kpi,
+      monthly: USERS['界面导入员工'] && USERS['界面导入员工'].permissions.monthly,
+      quarterly: USERS['界面导入员工'] && USERS['界面导入员工'].permissions.quarterly,
       maintenance: USERS['界面导入员工'] && USERS['界面导入员工'].permissions.maintenance,
       tableHasImportedUser: document.getElementById('sysUserTableBody').textContent.includes('界面导入员工'),
       overlayClosed: !document.getElementById('_sysSyncOverlay')
     }));
-    check('真实界面点击导入后列表新增员工且仅周计划默认开放', uiImport.weekly === true && uiImport.maintenance === false && uiImport.tableHasImportedUser && uiImport.overlayClosed, uiImport);
+    check('真实界面点击导入后列表新增员工且年季月周默认开放', uiImport.weekly === true && uiImport.kpi === true && uiImport.monthly === true && uiImport.quarterly === true && uiImport.maintenance === false && uiImport.tableHasImportedUser && uiImport.overlayClosed, uiImport);
 
     const archiveEmployees = loadArchiveEmployees();
     const expectedArchiveNames = archiveEmployees.filter(isExpectedArchiveImport).map(employee => employee.name).sort();
@@ -300,21 +306,24 @@ function hasOnlyWeeklyPermission(user) {
       };
     });
     check('真实档案预览新增集合与102名符合规则员工逐一一致', JSON.stringify(archivePreview.additions) === JSON.stringify(expectedArchiveNames), { actual: archivePreview.additions.length, expected: expectedArchiveNames.length, missing: expectedArchiveNames.filter(name => !archivePreview.additions.includes(name)), unexpected: archivePreview.additions.filter(name => !expectedArchiveNames.includes(name)) });
-    check('导入预览明确周计划默认开放及其他权限单独授权', archivePreview.text.includes('周计划') && archivePreview.text.includes('其他权限') && archivePreview.text.includes('单独授权'), { hasWeekly: archivePreview.text.includes('周计划'), hasOtherPermissions: archivePreview.text.includes('其他权限'), hasIndividualAuthorization: archivePreview.text.includes('单独授权') });
+    check('导入预览明确年季月周默认开放及其他权限单独授权', archivePreview.text.includes('年度') && archivePreview.text.includes('季度') && archivePreview.text.includes('月度') && archivePreview.text.includes('周计划') && archivePreview.text.includes('其他权限') && archivePreview.text.includes('单独授权'), { text: archivePreview.text.substring(0, 120) });
 
     await page.evaluate(() => sysDoRosterSync());
     const archiveImport = await page.evaluate(() => {
       const names = Object.keys(USERS).sort();
       const permissionViolations = names.filter(name => {
         const permissions = USERS[name].permissions || {};
-        return permissions.mbo !== true || Object.keys(permissions).some(key => key !== 'mbo' && permissions[key] !== false);
+        // ★ Plan 62 (2026-12-28 Tiger)：年/季/月/周默认全部开放，其余模块默认关闭
+        const periodKeys = ['kpi', 'quarterly', 'monthly', 'mbo'];
+        if (!periodKeys.every(key => permissions[key] === true)) return true;
+        return Object.keys(permissions).some(key => periodKeys.indexOf(key) < 0 && permissions[key] !== false);
       });
       const manufacturingWorkersImported = names.filter(name => USERS[name].center === '制造中心' && ['员工', '生产员工', '一线员工'].includes(String(USERS[name].position || '').trim()));
       const inspectorsImported = names.filter(name => String(USERS[name].position || '').includes('检验员'));
       return { names, permissionViolations, manufacturingWorkersImported, inspectorsImported };
     });
     check('真实档案导入后系统名单与102名目标员工完全一致', JSON.stringify(archiveImport.names) === JSON.stringify(expectedArchiveNames), { actual: archiveImport.names.length, expected: expectedArchiveNames.length, missing: expectedArchiveNames.filter(name => !archiveImport.names.includes(name)), unexpected: archiveImport.names.filter(name => !expectedArchiveNames.includes(name)) });
-    check('真实档案102名新导入用户全部仅周计划默认开放', archiveImport.permissionViolations.length === 0, archiveImport.permissionViolations);
+    check('真实档案102名新导入用户全部年季月周默认开放', archiveImport.permissionViolations.length === 0, archiveImport.permissionViolations);
     check('真实档案81名制造中心生产工人无一导入', archiveImport.manufacturingWorkersImported.length === 0, archiveImport.manufacturingWorkersImported);
     check('真实档案15名检验员均按工人规则排除', archiveImport.inspectorsImported.length === 0, archiveImport.inspectorsImported);
 

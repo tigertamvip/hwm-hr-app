@@ -52,13 +52,13 @@ function check(name, pass, details) {
         label: HWM_MODULE_LABELS.monthly,
         live: HWM_LIVE_MODULES.monthly,
         adminDefault: _defaultPerms('admin').monthly,
-        staffDefault: _defaultPerms('staff').monthly === false,
+        staffDefault: _defaultPerms('staff').monthly === true,
         buttonPerm: button && button.getAttribute('data-perm'),
         buttonOnclick: button && button.getAttribute('onclick')
       };
     });
     check('月度计划加入权限定义并保持建设中标记', permissionDefinitions.moduleListed && permissionDefinitions.label === '月度计划' && permissionDefinitions.live === false, permissionDefinitions);
-    check('管理员默认开放且普通员工默认关闭月度计划', permissionDefinitions.adminDefault === true && permissionDefinitions.staffDefault, permissionDefinitions);
+    check('管理员与普通员工默认均开放月度计划（年季月周全部开放）', permissionDefinitions.adminDefault === true && permissionDefinitions.staffDefault, permissionDefinitions);
     check('首页月度计划按钮接入真实权限判断', permissionDefinitions.buttonPerm === 'monthly' && permissionDefinitions.buttonOnclick === "moduleBuilding('monthly')", permissionDefinitions);
 
     await page.evaluate(() => enterModule('system'));
@@ -182,7 +182,7 @@ function check(name, pass, details) {
       if (overlay) sysDoRosterSync();
       return USERS['月度权限新员工'] && USERS['月度权限新员工'].permissions;
     });
-    check('员工档案导入的新用户默认关闭月度计划且仅周计划开放', importDefault && importDefault.monthly === false && importDefault.mbo === true && Object.keys(importDefault).every(key => key === 'mbo' || importDefault[key] === false), importDefault);
+    check('员工档案导入的新用户年季月周默认开放且其余默认关闭', importDefault && importDefault.monthly === true && importDefault.quarterly === true && importDefault.kpi === true && importDefault.mbo === true && Object.keys(importDefault).every(key => ['kpi','quarterly','monthly','mbo'].indexOf(key) >= 0 || importDefault[key] === false), importDefault);
 
     check('权限与弹窗回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离拦截', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });

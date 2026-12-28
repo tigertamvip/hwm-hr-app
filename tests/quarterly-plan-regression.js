@@ -124,7 +124,7 @@ function check(name, pass, details) {
       label: HWM_MODULE_LABELS.quarterly,
       rosterSource: typeof sysDoRosterSync === 'function'
     }));
-    check('quarterly权限位：管理员默认开、员工默认关、模块数组与标签接入', permWiring.adminDefault === true && permWiring.staffDefault === false &&
+    check('quarterly权限位：管理员与员工默认均开放（年季月周全部开放）、模块数组与标签接入', permWiring.adminDefault === true && permWiring.staffDefault === true &&
       permWiring.modules.join(',') === 'kpi,quarterly,monthly,mbo,talent,hr,editHr,dashboard,maintenance' && permWiring.label === '季度计划', permWiring);
 
     // ========== 季度定位器 ==========

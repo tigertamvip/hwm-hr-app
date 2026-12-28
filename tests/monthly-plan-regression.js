@@ -105,7 +105,7 @@ function check(name, pass, details) {
       label: HWM_MODULE_LABELS.monthly,
       inModules: HWM_MODULES.indexOf('monthly') >= 0
     }));
-    check('monthly权限位：管理员默认开、员工默认关、标签接入', permWiring.adminDefault === true && permWiring.staffDefault === false && permWiring.label === '月度计划' && permWiring.inModules, permWiring);
+    check('monthly权限位：管理员与员工默认均开放（年季月周全部开放）、标签接入', permWiring.adminDefault === true && permWiring.staffDefault === true && permWiring.label === '月度计划' && permWiring.inModules, permWiring);
 
     // ========== 月度定位器 ==========
     await page.evaluate(() => enterModule('workplan'));

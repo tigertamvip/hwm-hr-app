@@ -800,7 +800,7 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
 
   // 新增
   if(toAdd.length>0){
-    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#2563EB;font-size:16px">➕</span><strong style="color:#2563EB">新增 '+toAdd.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（周计划默认开放，其他权限需单独授权）</span></div>';
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#2563EB;font-size:16px">➕</span><strong style="color:#2563EB">新增 '+toAdd.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（年度/季度/月度/周计划默认开放，其他权限需单独授权）</span></div>';
     html+='<div style="background:#eff6ff;border-radius:4px;padding:6px 10px;margin-bottom:10px;max-height:140px;overflow-y:auto">';
     for(var a=0;a<toAdd.length;a++){
       var ae=toAdd[a];
@@ -867,7 +867,7 @@ function sysDoRosterSync(){
   for(var i=0;i<toAdd.length;i++){
     var ae=toAdd[i];
     if(USERS[ae.name])continue;
-    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',org_role:getRosterOrgRole(ae,null),center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:true,kpi:false,monthly:false,quarterly:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
+    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',org_role:getRosterOrgRole(ae,null),center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
     added++;
   }
   var updated=0;
