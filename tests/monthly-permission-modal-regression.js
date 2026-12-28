@@ -81,7 +81,7 @@ function check(name, pass, details) {
     const arrows = await page.evaluate(() => ['sysFormCenter', 'sysFormDept', 'sysFormRole'].map(id => {
       const select = document.getElementById(id);
       const shell = select.closest('.sys-select-shell');
-      const arrow = shell && shell.querySelector('svg.sys-select-arrow');
+      const arrow = shell && shell.querySelector('.sys-select-arrow');
       const selectStyle = getComputedStyle(select);
       const arrowStyle = arrow && getComputedStyle(arrow);
       return {
@@ -91,10 +91,12 @@ function check(name, pass, details) {
         paddingRight: parseFloat(selectStyle.paddingRight),
         arrowRight: arrowStyle && parseFloat(arrowStyle.right),
         pointerEvents: arrowStyle && arrowStyle.pointerEvents,
-        stroke: arrow && arrow.getAttribute('stroke')
+        glyph: arrow && arrow.textContent,
+        fontSize: arrowStyle && parseFloat(arrowStyle.fontSize),
+        color: arrowStyle && arrowStyle.color
       };
     }));
-    check('三个下拉箭头统一左移至右侧16px且保留文字空间', arrows.every(item => item.wrapped && item.appearance === 'none' && item.paddingRight >= 38 && item.arrowRight === 16 && item.pointerEvents === 'none' && item.stroke === 'currentColor'), arrows);
+    check('三个下拉箭头为▼小三角且离右边线12px并保留文字空间', arrows.every(item => item.wrapped && item.appearance === 'none' && item.paddingRight >= 32 && item.arrowRight === 12 && item.pointerEvents === 'none' && item.glyph === '▼' && item.fontSize === 10), arrows);
 
     const desktopLayout = await page.evaluate(() => {
       const modal = document.querySelector('#sysUserModal .modal');
