@@ -432,6 +432,35 @@ function check(name, pass, details) {
     });
     check('转入上年未结项目：仅未结任务转入且带来源标签', carryState.carried.length === 1 && carryState.carried[0] === '上年未结任务一' && carryState.tagRendered, carryState);
 
+    // ========== ★ 自动状态推导（与周计划同机制，Tiger 2026-12-28） ==========
+    const autoStatus = await page.evaluate(() => {
+      const plan = _ppState.plan;
+      // ① 逾期超5个工作日且无实际日期 → 自动判「未做」（重要紧急 notDone=-5）
+      plan.tasks[0].work = '自动状态-逾期超5工作日';
+      plan.tasks[0].goal = '重要紧急';
+      plan.tasks[0].plannedDate = '2026-11-20';
+      plan.tasks[0].actualDate = '';
+      plan.tasks[0].status = '进行中';
+      // ② 交付日在未来且无实际日期 → 进行中（0分）
+      plan.tasks.push(_ppBlankTask(0));
+      Object.assign(plan.tasks[plan.tasks.length - 1], { work: '自动状态-未来交付', goal: '日常事项', plannedDate: '2027-06-30', actualDate: '', status: '进行中' });
+      // ③ 实际完成日≤交付日 → 按时完成（重要不急 onTime=2）
+      plan.tasks.push(_ppBlankTask(0));
+      Object.assign(plan.tasks[plan.tasks.length - 1], { work: '自动状态-按时完成', goal: '重要不急', plannedDate: '2026-12-10', actualDate: '2026-12-01', status: '进行中' });
+      // ④ 逾期≤5个工作日完成 → 逾期完成（日常紧急 overdue=-1）
+      plan.tasks.push(_ppBlankTask(0));
+      Object.assign(plan.tasks[plan.tasks.length - 1], { work: '自动状态-逾期完成', goal: '日常紧急', plannedDate: '2026-12-24', actualDate: '2026-12-28', status: '进行中' });
+      savePPPlan(plan);
+      ppRenderView();
+      return {
+        statuses: [plan.tasks[0].status, plan.tasks[2].status, plan.tasks[3].status, plan.tasks[4].status],
+        scores: plan._taskScores.slice(0, 5),
+        rendered: document.querySelector('.pp-table')?.textContent.indexOf('未做') >= 0
+      };
+    });
+    check('自动状态推导：逾期超5工作日→未做、未来→进行中、按时完成、逾期≤5工作日→逾期完成', autoStatus.statuses[0] === '未做' && autoStatus.statuses[1] === '进行中' && autoStatus.statuses[2] === '按时完成' && autoStatus.statuses[3] === '逾期完成' && autoStatus.rendered, autoStatus);
+    check('自动积分与周规则一致（-5/0/2/-1）', autoStatus.scores[0] === -5 && autoStatus.scores[2] === 0 && autoStatus.scores[3] === 2 && autoStatus.scores[4] === -1, autoStatus);
+
     // —— 审阅下属 ——
     await page.evaluate(() => selectPPSub('尤亚君'));
     await page.waitForTimeout(300);

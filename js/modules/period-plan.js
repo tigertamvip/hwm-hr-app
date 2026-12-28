@@ -56,6 +56,8 @@ function getPPPlan(mode, y, q, m, name) {
 }
 function savePPPlan(plan) {
   if (!plan || !plan.mode) return;
+  // ★ 先计算状态再保存（与周计划一致：依据时间自动更新任务状态）
+  if (typeof _ppCalcScore === 'function') _ppCalcScore(plan);
   var name = plan.name || _ppUserName();
   var id = makePPId(plan.mode, plan.year, plan.quarter, plan.month);
   var key = _ppStorageKey(plan.mode, name);
@@ -89,6 +91,8 @@ function _ppEnsurePlan(mode, y, q, m) {
     while (plan.tasks.length < 1) { plan.tasks.push(_ppBlankTask(plan.tasks.length + 1)); dirty = true; }
     // ★ 协同 task_id 补齐（与周计划 _ensureCollabTaskIds 同机制）
     if (typeof _ensureCollabTaskIds === 'function' && _ensureCollabTaskIds(plan)) dirty = true;
+    // ★ 自动状态推导（与周计划同机制，打开视图即按当前日期重算状态）
+    if (typeof _ppCalcScore === 'function') _ppCalcScore(plan);
     if (dirty) savePPPlan(plan);
     return plan;
   }
@@ -715,7 +719,7 @@ function _ppBuildTable(plan) {
     r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.plannedDate" data-type="date"' + edClick + '>' + (tt.plannedDate ? _h(tt.plannedDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
     r += '<td class="col-remaining" style="text-align:center;font-size:12px">' + _calcRemainingDays(tt.plannedDate || '', tt.actualDate || '') + '</td>';
     r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.actualDate" data-type="date"' + edClick + '>' + (tt.actualDate ? _h(tt.actualDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
-    r += '<td class="' + edCls + ' col-score" data-field="tasks.' + jj + '.score" data-type="text"' + edClick + '>' + _ppTaskScore(tt) + '</td>';
+    r += '<td class="col-score">' + _renderTaskScoreCell(plan, jj) + '</td>';
     r += '<td class="' + edCls + ' col-supporters" data-field="tasks.' + jj + '.supporters" data-type="supporters"' + edClick + '>' + _renderSupportersCell(plan, jj, tt.supporters) + '</td>';
     r += '<td class="col-collab-status">' + _ppRenderCollabStatusCell(plan, jj, tt.supporters) + '</td>';
     r += '<td class="' + edCls + ' col-remarks" data-field="tasks.' + jj + '.remarks" data-type="textarea"' + edClick + '>' + (tt.remarks ? _h(tt.remarks) : '<span style="color:var(--placeholder);font-style:normal">所需支持</span>') + '</td>';
@@ -1216,6 +1220,56 @@ function _ppReturnDD(dd) {
 }
 
 // ---------- 导入 / 导出 ----------
+// ---------- 自动状态与积分（移植周计划 _calcWeekScore 推导规则，Tiger 2026-12-28） ----------
+// 依据任务交付日与实际完成日，按 5 个工作日宽限期自动推导状态：
+// 有实际完成日：≤交付日→按时完成；逾期工作日>5→未做；否则→逾期完成。
+// 无实际完成日（按今天）：今天≤交付日→进行中；逾期工作日>5→未做；否则→进行中。
+// 暂停中/手动「未做」保留不参与自动判定。随计划加载、保存与渲染重算，与周计划同机制。
+function _ppCalcScore(plan) {
+  if (!plan || !plan.tasks) return;
+  var today = _getTodayStr();
+  var taskScore = 0;
+  var scores = [];
+  for (var ti = 0; ti < plan.tasks.length; ti++) {
+    var tt = plan.tasks[ti];
+    var pts = 0;
+    if (!tt.work || !tt.work.trim()) { scores.push(0); continue; }
+    if (tt.collab_from) { scores.push(0); continue; }
+    if (!tt.goal || !tt.plannedDate) { scores.push(0); continue; }
+    var sc = _TASK_SCORE_MAP[tt.goal];
+    if (!sc) { scores.push(0); continue; }
+    var actualDate = tt.actualDate || '';
+    if (tt.status === '暂停中') {
+      // 暂停中 → 0分，不自动判定
+      pts = 0;
+    } else if (tt.status === '未做' && tt._manualNotDone) {
+      // 用户手动选择「未做」→ 终止计算时间，积分=0
+      pts = 0;
+    } else if (actualDate) {
+      if (actualDate <= tt.plannedDate) {
+        tt.status = '按时完成'; pts = sc.onTime;
+      } else {
+        var wdOverdue = _countWorkdays(tt.plannedDate, actualDate);
+        if (wdOverdue > 5) { tt.status = '未做'; delete tt._manualNotDone; pts = sc.notDone; }
+        else { tt.status = '逾期完成'; pts = sc.overdue; }
+      }
+    } else {
+      if (today <= tt.plannedDate) {
+        tt.status = '进行中'; pts = 0;
+      } else {
+        var wdPassed = _countWorkdays(tt.plannedDate, today);
+        if (wdPassed > 5) { tt.status = '未做'; delete tt._manualNotDone; pts = sc.notDone; }
+        else { tt.status = '进行中'; pts = 0; }
+      }
+    }
+    taskScore += pts;
+    scores.push(pts);
+  }
+  plan._taskScores = scores;
+  plan._taskScoreTotal = taskScore;
+  plan.updatedAt = new Date().toISOString();
+}
+
 // ---------- 导出（周计划同款结构与样式，Tiger 2026-12-28） ----------
 // 导出文件标签（年度=2026年；季度=2026年第4季度；月度=2026年12月）
 function _ppPeriodExportLabel(plan) {
@@ -1239,6 +1293,7 @@ function _ppExcelCollabStatusText(plan, taskIndex, rawSupporters) {
 }
 // 行构建：复用周计划表头 WP_EXCEL_TASK_HEADERS 与标签 WP_EXCEL_LABELS
 function _ppBuildExcelRows(p) {
+  if (typeof _ppCalcScore === 'function') _ppCalcScore(p);
   var title = p.name + ' ' + _ppPeriodExportLabel(p) + PP_MODES[p.mode] + '工作计划';
   var rows = [[title], WP_EXCEL_TASK_HEADERS.slice()];
   for (var i = 0; i < p.tasks.length; i++) {
@@ -1247,7 +1302,7 @@ function _ppBuildExcelRows(p) {
     rows.push([
       p.name || '', p.dept || '', p.position || '', i + 1, t.status || '', t.work || '', t.goal || '',
       t.startDate || '', t.plannedDate || '', _getWPRemainingDaysText(t.plannedDate || '', t.actualDate || ''),
-      t.actualDate || '', _ppTaskScore(t), supporters, _ppExcelCollabStatusText(p, i, t.supporters), t.remarks || '', t.bossFeedback || ''
+      t.actualDate || '', (p._taskScores && typeof p._taskScores[i] !== 'undefined' ? p._taskScores[i] : ''), supporters, _ppExcelCollabStatusText(p, i, t.supporters), t.remarks || '', t.bossFeedback || ''
     ]);
   }
   function sparseRow(values) { var row = new Array(WP_EXCEL_TASK_HEADERS.length).fill(''); for (var key in values) row[Number(key)] = values[key]; return row; }
