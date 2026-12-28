@@ -314,18 +314,45 @@ function check(name, pass, details) {
     }));
     check('撤回提交后解除锁定恢复编辑', !withdrawState.locked && withdrawState.btnText === '提交计划', withdrawState);
 
-    // —— 导出计划（XLSX 本地可用，验证 workbook 构建不报错） ——
-    const exportOk = await page.evaluate(() => {
+    // —— 导出计划（Tiger 2026-12-28：与周计划同款结构与样式，拦截 writeFile 捕获工作簿校验） ——
+    const exportState = await page.evaluate(() => {
       try {
-        const plan = _ppState.plan;
-        const rows = [[plan.year + '年年度计划'], ['序号', '状态', '任务项']];
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, '年度计划');
-        return { ok: true, xlsx: typeof XLSX !== 'undefined' };
-      } catch (e) { return { ok: false, error: e.message }; }
+        const captured = {};
+        const origWrite = XLSX.writeFile;
+        XLSX.writeFile = function (wb, filename) { captured.wb = wb; captured.filename = filename; };
+        _ppExportPlanToExcel(_ppState.plan);
+        XLSX.writeFile = origWrite;
+        const sheet = captured.wb.Sheets[captured.wb.SheetNames[0]];
+        const rows = [];
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        for (let r = 0; r <= range.e.r; r++) {
+          const row = [];
+          for (let c = 0; c <= range.e.c; c++) {
+            const ref = XLSX.utils.encode_cell({ r, c });
+            row.push(sheet[ref] ? sheet[ref].v : '');
+          }
+          rows.push(row);
+        }
+        const colA = rows.map(r => String(r[0] || ''));
+        return {
+          filename: captured.filename,
+          title: rows[0][0],
+          headerRow: rows[1],
+          colCount: rows[1].length,
+          labelsOk: ['【员工小结】成果与收获', '【主管阅评】亮点与进步', '【隔级主管阅评】', '【小备忘】'].every(l => colA.indexOf(l) >= 0),
+          colsCount: (sheet['!cols'] || []).length,
+          hasTitleMerge: (sheet['!merges'] || []).some(m => m.s.r === 0 && m.e.r === 0 && m.e.c === rows[1].length - 1),
+          freeze: sheet['!freeze'],
+          sheetName: captured.wb.SheetNames[0]
+        };
+      } catch (e) { return { error: e.message }; }
     });
-    check('导出计划workbook构建正常（XLSX可用）', exportOk.ok && exportOk.xlsx, exportOk);
+    check('导出计划与周计划同款结构：标题/16列表头/小结标签/列宽/合并/冻结/文件名',
+      !exportState.error && exportState.filename.indexOf('年度') >= 0 && exportState.filename.indexOf('年度管理员') >= 0 &&
+      exportState.title.indexOf('年度管理员') >= 0 && exportState.title.indexOf('年度') >= 0 && exportState.title.indexOf('工作计划') >= 0 &&
+      exportState.colCount === 16 && exportState.headerRow[3] === '序号' && exportState.headerRow[5] === '任务项' && exportState.headerRow[6] === '优先级' &&
+      exportState.headerRow[8] === '交付日' && exportState.headerRow[12] === '协同人' && exportState.headerRow[15] === '上级阅评' &&
+      exportState.labelsOk && exportState.colsCount === 16 && exportState.hasTitleMerge && exportState.freeze && exportState.freeze.ySplit === 2, exportState);
 
     // —— 导入计划（构造文件走 handlePPImport 路径） ——
     const importState = await page.evaluate(async () => {

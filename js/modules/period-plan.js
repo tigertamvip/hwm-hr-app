@@ -1216,26 +1216,108 @@ function _ppReturnDD(dd) {
 }
 
 // ---------- 导入 / 导出 ----------
+// ---------- 导出（周计划同款结构与样式，Tiger 2026-12-28） ----------
+// 导出文件标签（年度=2026年；季度=2026年第4季度；月度=2026年12月）
+function _ppPeriodExportLabel(plan) {
+  if (plan.mode === 'year') return plan.year + '年';
+  if (plan.mode === 'quarter') return plan.year + '年第' + plan.quarter + '季度';
+  return plan.year + '年' + plan.month + '月';
+}
+// 协同状态文本（周期 id 适配，逻辑与周计划一致）
+function _ppExcelCollabStatusText(plan, taskIndex, rawSupporters) {
+  var supporters = _getTaskSupportersForDisplay(plan, taskIndex, rawSupporters);
+  if (!supporters.length) return '—';
+  var periodId = _ppCollabPeriodId(plan), ownerUid = _getWPPlanOwnerUid(plan);
+  var task = plan.tasks && plan.tasks[taskIndex], taskId = task && task.task_id;
+  var result = [];
+  for (var i = 0; i < supporters.length; i++) {
+    var s = supporters[i], raw = taskId ? _collabStatusFor(ownerUid, periodId, taskId, s.uid) : 'pending';
+    var text = raw === 'accepted' ? '已接受' : raw === 'rejected' ? '已拒绝' : '待响应';
+    result.push(s.name + '（' + text + '）');
+  }
+  return result.join('、');
+}
+// 行构建：复用周计划表头 WP_EXCEL_TASK_HEADERS 与标签 WP_EXCEL_LABELS
+function _ppBuildExcelRows(p) {
+  var title = p.name + ' ' + _ppPeriodExportLabel(p) + PP_MODES[p.mode] + '工作计划';
+  var rows = [[title], WP_EXCEL_TASK_HEADERS.slice()];
+  for (var i = 0; i < p.tasks.length; i++) {
+    var t = p.tasks[i] || {};
+    var supporters = _getTaskSupportersForDisplay(p, i, t.supporters).map(function (s) { return s.name; }).join('、');
+    rows.push([
+      p.name || '', p.dept || '', p.position || '', i + 1, t.status || '', t.work || '', t.goal || '',
+      t.startDate || '', t.plannedDate || '', _getWPRemainingDaysText(t.plannedDate || '', t.actualDate || ''),
+      t.actualDate || '', _ppTaskScore(t), supporters, _ppExcelCollabStatusText(p, i, t.supporters), t.remarks || '', t.bossFeedback || ''
+    ]);
+  }
+  function sparseRow(values) { var row = new Array(WP_EXCEL_TASK_HEADERS.length).fill(''); for (var key in values) row[Number(key)] = values[key]; return row; }
+  rows.push([]);
+  // 员工小结四栏（与周计划一致：每组占四列）
+  rows.push(sparseRow({ 0: WP_EXCEL_LABELS.achievements, 4: WP_EXCEL_LABELS.improvements, 8: WP_EXCEL_LABELS.reflections, 12: WP_EXCEL_LABELS.innovation }));
+  rows.push(sparseRow({ 0: p.achievements || '', 4: p.improvements || '', 8: p.reflections || '', 12: p.innovation || '' }));
+  rows.push([]);
+  // 主管阅评两栏（每组占八列）
+  rows.push(sparseRow({ 0: WP_EXCEL_LABELS.strengths, 8: WP_EXCEL_LABELS.expectations }));
+  rows.push(sparseRow({ 0: p.strengths || '', 8: p.expectations || '' }));
+  rows.push([WP_EXCEL_LABELS.skipLevel, (p.skipLevelSuggestion && p.skipLevelSuggestion.content) || '']);
+  rows.push([]);
+  rows.push([WP_EXCEL_LABELS.memo, p.memo || '']);
+  return rows;
+}
+function _ppExportPlanToExcel(p) {
+  if (!p) { _showAlert('请先选择要导出的计划', '提示', 2000); return; }
+  if (typeof XLSX === 'undefined' || typeof XLSX.utils === 'undefined') { _showAlert('Excel导出组件未加载完成，请稍后重试', '提示', 2000); return; }
+  try {
+    var rows = _ppBuildExcelRows(p), hdrs = WP_EXCEL_TASK_HEADERS, taskCount = p.tasks.length;
+    var ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{ wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 6 }, { wch: 12 }, { wch: 48 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 20 }, { wch: 28 }, { wch: 30 }, { wch: 34 }];
+    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: hdrs.length - 1 } }];
+    if (taskCount > 1) {
+      for (var mc = 0; mc < 3; mc++) ws['!merges'].push({ s: { r: 2, c: mc }, e: { r: 1 + taskCount, c: mc } });
+    }
+    for (var fr = 2 + taskCount; fr < rows.length; fr++) {
+      var first = rows[fr] && rows[fr][0];
+      if (first === WP_EXCEL_LABELS.achievements) {
+        for (var sr = fr; sr <= fr + 1; sr++) for (var sg = 0; sg < 4; sg++) ws['!merges'].push({ s: { r: sr, c: sg * 4 }, e: { r: sr, c: sg * 4 + 3 } });
+      } else if (first === WP_EXCEL_LABELS.strengths) {
+        for (var vr = fr; vr <= fr + 1; vr++) for (var vg = 0; vg < 2; vg++) ws['!merges'].push({ s: { r: vr, c: vg * 8 }, e: { r: vr, c: vg * 8 + 7 } });
+      } else if (first === WP_EXCEL_LABELS.skipLevel || first === WP_EXCEL_LABELS.memo) {
+        ws['!merges'].push({ s: { r: fr, c: 1 }, e: { r: fr, c: hdrs.length - 1 } });
+      }
+    }
+    var titleStyle = { font: { bold: true, sz: 12, name: 'Microsoft YaHei', color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '3B7DB4' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
+    var headStyle = { font: { bold: true, sz: 9, name: 'Microsoft YaHei', color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1A3C5E' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: { style: 'thin', color: { rgb: 'D0D0D0' } }, bottom: { style: 'thin', color: { rgb: 'D0D0D0' } }, left: { style: 'thin', color: { rgb: 'D0D0D0' } }, right: { style: 'thin', color: { rgb: 'D0D0D0' } } } };
+    ws['!rows'] = [{ hpx: 28 }, { hpx: 30 }];
+    for (var r = 0; r < rows.length; r++) {
+      var isBlankRow = rows[r].every(function (value) { return value === '' || value === null || typeof value === 'undefined'; });
+      if (r >= 2) ws['!rows'][r] = { hpx: isBlankRow ? 10 : (r < 2 + taskCount ? 28 : ((rows[r][0] === WP_EXCEL_LABELS.memo || (r > 0 && (rows[r - 1][0] === WP_EXCEL_LABELS.achievements || rows[r - 1][0] === WP_EXCEL_LABELS.strengths))) ? 64 : 34)) };
+      for (var c = 0; c < hdrs.length; c++) {
+        var ref = XLSX.utils.encode_cell({ r: r, c: c });
+        // 空白单元格也补入样式，确保有效区域边框连续完整
+        if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+        if (r === 0) { ws[ref].s = Object.assign({}, titleStyle, { border: headStyle.border }); continue; }
+        if (r === 1) { ws[ref].s = headStyle; continue; }
+        var isTask = r >= 2 && r < 2 + taskCount;
+        var isFeedbackLabel = !isTask && Object.keys(WP_EXCEL_LABELS).some(function (k) { return ws[ref].v === WP_EXCEL_LABELS[k]; });
+        ws[ref].s = {
+          font: { sz: 9, name: 'Microsoft YaHei', bold: isFeedbackLabel },
+          fill: { fgColor: { rgb: isFeedbackLabel ? 'F0F5F8' : (isTask && (r % 2 === 0) ? 'F5F8FC' : 'FFFFFF') } },
+          alignment: { horizontal: isTask && [5, 13, 14, 15].indexOf(c) < 0 ? 'center' : 'left', vertical: isTask || isFeedbackLabel ? 'center' : 'top', wrapText: true },
+          border: headStyle.border
+        };
+      }
+    }
+    ws['!freeze'] = { xSplit: 0, ySplit: 2 };
+    var sheetName = p.mode === 'year' ? String(p.year) : (p.mode === 'quarter' ? p.year + '-Q' + p.quarter : p.year + '-' + p.month);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    XLSX.writeFile(wb, PP_MODES[p.mode] + '工作计划_' + p.name + '_' + _ppPeriodExportLabel(p) + '.xlsx');
+    if (typeof showToast === 'function') showToast('✅ 已导出' + PP_MODES[p.mode] + '计划');
+  } catch (e) { _showAlert('导出失败：' + e.message + '\n\n如果反复出现此错误请联系管理员', '提示', 2000); }
+}
 function ppExportPlan() {
   var plan = _ppState.plan; if (!plan) return;
-  if (typeof XLSX === 'undefined') { _showAlert('Excel 组件未加载，请稍后重试。', '提示', 2000); return; }
-  var rows = [];
-  rows.push([_ppPeriodLabel(plan) + PP_MODES[plan.mode] + '目标计划', '', '', '', '', '', '', '', '', '', '', '']);
-  rows.push(['姓名', plan.name, '部门', plan.dept, '职位', plan.position, '', '', '', '', '', '']);
-  rows.push(['序号', '状态', '任务项', '优先级', '启动日', '交付日', '剩余日', '实际完成日', '积分', '协同人', '所需支持', '上级阅评']);
-  for (var i = 0; i < plan.tasks.length; i++) {
-    var t = plan.tasks[i];
-    rows.push([t.seq || (i + 1), t.status || '', t.work || '', t.goal || '', t.startDate || '', t.plannedDate || '', t.plannedDate ? String(_calcRemainingDays(t.plannedDate, t.actualDate)) : '', t.actualDate || '', _ppTaskScore(t), t.supporters || '', t.remarks || '', t.bossFeedback || '']);
-  }
-  rows.push([]);
-  rows.push(['【本期小结】', plan.summary || '']);
-  rows.push(['【小备忘】', plan.memo || '']);
-  var ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 32 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 12 }, { wch: 6 }, { wch: 12 }, { wch: 18 }, { wch: 18 }];
-  var wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, PP_MODES[plan.mode] + '计划');
-  XLSX.writeFile(wb, plan.name + '_' + _ppPeriodLabel(plan) + PP_MODES[plan.mode] + '计划.xlsx');
-  if (typeof showToast === 'function') showToast('✅ 已导出' + PP_MODES[plan.mode] + '计划');
+  _ppExportPlanToExcel(plan);
 }
 function ppImportPlan() {
   var input = document.getElementById('ppImportFileInput');
