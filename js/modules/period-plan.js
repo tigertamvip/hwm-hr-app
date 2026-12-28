@@ -10,7 +10,7 @@
 var PP_MODES = { year: '年度', quarter: '季度', month: '月度', week: '每周' };
 var PP_MODE_EN = { year: 'Annual To-Do', quarter: 'Quarterly To-Do', month: 'Monthly To-Do', week: 'Weekly To-Do' };
 // ★ 特性开关：季度/月度在各自里程碑（M2/M3）启用
-var _PP_ENABLED_MODES = { year: true, quarter: false, month: false, week: true };
+var _PP_ENABLED_MODES = { year: true, quarter: true, month: false, week: true };
 // 状态：mode 周期模式；year/quarter/month 定位；plan 当前计划；viewingSub 审阅下属；viewingShared 共享查看
 var _ppState = { mode: 'week', year: new Date().getFullYear(), quarter: 1, month: new Date().getMonth() + 1, plan: null, viewingSub: null, viewingShared: null, editCell: null };
 var _ppData = {}; // { ppId: plan } — 与 mbo.js 的 _wpData 完全隔离
@@ -175,6 +175,12 @@ function setPeriodMode(mode, opts) {
     return;
   }
   if (mode === 'year') { _ppSyncYearLocator(); ppRenderView(); }
+  if (mode === 'quarter') {
+    // 默认定位到当前季度
+    if (!opts.quarter) _ppState.quarter = Math.max(1, Math.min(4, Math.ceil((new Date().getMonth() + 1) / 3)));
+    _ppSyncQuarterLocator();
+    ppRenderView();
+  }
 }
 function _ppSyncHeaderTitle() {
   var t = document.querySelector('#wpHeader .wp-header-title');
@@ -211,6 +217,79 @@ function _ppSyncYearLocator() {
     }
     quick.innerHTML = html;
   }
+}
+
+// ---------- 季度定位器 ----------
+var _PP_QUARTER_LABELS = ['一季度', '二季度', '三季度', '四季度'];
+function initPPQYearOptions() {
+  var sel = document.getElementById('ppQYear');
+  if (!sel) return;
+  var cur = new Date().getFullYear();
+  var html = '';
+  for (var y = cur; y <= cur + 1; y++) html += '<option value="' + y + '"' + (y === _ppState.year ? ' selected' : '') + '>' + y + '年</option>';
+  sel.innerHTML = html;
+}
+function _ppQuarterTaskCount(y, q) {
+  var plan = getPPPlan('quarter', y, q, null);
+  if (!plan || !plan.tasks) return 0;
+  return plan.tasks.filter(function (t) { return t.work && t.work.trim(); }).length;
+}
+function _ppSyncQuarterLocator() {
+  initPPQYearOptions();
+  var lb = document.getElementById('ppQYearLabel');
+  if (lb) lb.textContent = _ppState.year + '年';
+  var grid = document.getElementById('ppQuadGrid');
+  if (grid) {
+    var html = '';
+    for (var q = 1; q <= 4; q++) {
+      var cnt = _ppQuarterTaskCount(_ppState.year, q);
+      html += '<div class="pp-grid-cell' + (q === _ppState.quarter ? ' active' : '') + '" data-q="' + q + '" onclick="ppSelectQuarter(' + q + ')"><div>' + _PP_QUARTER_LABELS[q - 1] + '</div><div class="pp-grid-count">(' + cnt + ')</div></div>';
+    }
+    grid.innerHTML = html;
+  }
+}
+function ppSelectQuarter(q) {
+  _ppState.quarter = q;
+  _ppSyncQuarterLocator();
+  ppRenderView();
+}
+function togglePPQYearDropdown() {
+  var existing = document.getElementById('__ppQYearDD');
+  if (existing) { existing.remove(); return; }
+  var yEl = document.getElementById('ppQYear');
+  var trig = document.getElementById('ppQYearTrigger');
+  if (!yEl || !trig) return;
+  initPPQYearOptions();
+  var dd = document.createElement('div');
+  dd.id = '__ppQYearDD';
+  dd.className = 'wp-year-dropdown';
+  dd.style.display = 'block';
+  for (var i = 0; i < yEl.options.length; i++) {
+    (function (opt) {
+      var odiv = document.createElement('div');
+      odiv.className = 'wp-year-opt' + (opt.selected ? ' active' : '');
+      odiv.textContent = opt.text;
+      odiv.onclick = function () {
+        _ppState.year = parseInt(opt.value, 10);
+        _ppSyncQuarterLocator();
+        dd.remove();
+        ppRenderView();
+      };
+      dd.appendChild(odiv);
+    })(yEl.options[i]);
+  }
+  document.body.appendChild(dd);
+  var cr = trig.getBoundingClientRect();
+  dd.style.left = cr.left + 'px';
+  dd.style.top = (cr.bottom + 4) + 'px';
+  dd.style.width = Math.max(cr.width, 120) + 'px';
+  setTimeout(function () {
+    document.addEventListener('click', function _c(e) {
+      if (!dd.contains(e.target) && e.target !== trig && !trig.contains(e.target)) {
+        dd.remove(); document.removeEventListener('click', _c);
+      }
+    });
+  }, 0);
 }
 function ppQuickYear(y) {
   _ppState.year = y;
@@ -374,7 +453,13 @@ function _ppBuildTable(plan) {
     var edCls = editable ? ' editable' : '';
     var edClick = editable ? ' onclick="ppStartEditCell(this)"' : '';
     var cf = tt.carriedFrom;
-    var cfTag = (isCarried && cf) ? '<div style="font-size:9px;color:#6b7280;background:#F1F4F9;padding:1px 6px;border-radius:2px;display:inline-block;margin-top:2px">来源 ' + cf.year + '年</div>' : '';
+    var cfText = '';
+    if (isCarried && cf) {
+      if (cf.quarter) cfText = '来源 ' + cf.year + '年第' + cf.quarter + '季度';
+      else if (cf.month) cfText = '来源 ' + cf.year + '年' + cf.month + '月';
+      else cfText = '来源 ' + cf.year + '年';
+    }
+    var cfTag = cfText ? '<div style="font-size:9px;color:#6b7280;background:#F1F4F9;padding:1px 6px;border-radius:2px;display:inline-block;margin-top:2px">' + cfText + '</div>' : '';
     var r = '<tr' + (isCarried ? ' style="background:#FFFDF5"' : '') + ' data-task-idx="' + jj + '">';
     r += '<td class="col-num" style="text-align:center">' + (++seq) + '<span class="pp-row-ops">' + (editable ? '<svg onclick="ppInsertRow(' + jj + ')" title="在下方插入行" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' : '') + (editable && !isCarried && plan.tasks.length > 1 ? '<svg onclick="ppDeleteRow(' + jj + ')" title="删除本行" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"/></svg>' : '') + '</span></td>';
     r += '<td class="' + edCls + ' col-status" data-field="tasks.' + jj + '.status" data-type="select" data-opts="' + _PP_STATUS_OPTIONS.join(',') + '"' + edClick + '>' + (tt.status ? _renderStatusDot(tt.status) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
@@ -600,26 +685,38 @@ async function ppClearPlan() {
   if (typeof showToast === 'function') showToast('已清空本期计划');
 }
 
+// ---------- 上期定位（年→上年；季→上季，跨年回退到上年Q4；月→上月，跨年回退到上年12月） ----------
+function _ppPrevPeriod(mode, y, q, m) {
+  if (mode === 'year') return { y: y - 1, q: null, m: null, label: '上年', labelText: (y - 1) + '年' };
+  if (mode === 'quarter') {
+    var pq = (q || 1) - 1, py = y;
+    if (pq < 1) { pq = 4; py = y - 1; }
+    return { y: py, q: pq, m: null, label: '上季', labelText: py + '年第' + pq + '季度' };
+  }
+  var pm = (m || 1) - 1, py2 = y;
+  if (pm < 1) { pm = 12; py2 = y - 1; }
+  return { y: py2, q: null, m: pm, label: '上月', labelText: py2 + '年' + pm + '月' };
+}
+
 // ---------- 转入上期未结项目 ----------
 async function ppCarryForward() {
   var mode = _ppState.mode;
-  var prevY = _ppState.year - 1;
-  var prev = getPPPlan(mode, prevY, null, null);
-  var prevLabel = _ppPrevPeriodLabel(mode);
-  if (!prev || !prev.tasks.some(function (t) { return t.work && t.work.trim() && !t.actualDate; })) {
-    _showAlert(prevLabel + '（' + prevY + '年）没有可转入的未结任务。\n\n—\n\nNo unfinished tasks found in previous period.', '提示', 2000);
+  var prev = _ppPrevPeriod(mode, _ppState.year, _ppState.quarter, _ppState.month);
+  var prevPlan = getPPPlan(mode, prev.y, prev.q, prev.m);
+  if (!prevPlan || !prevPlan.tasks.some(function (t) { return t.work && t.work.trim() && !t.actualDate; })) {
+    _showAlert(prev.label + '（' + prev.labelText + '）没有可转入的未结任务。\n\n—\n\nNo unfinished tasks found in previous period.', '提示', 2000);
     return;
   }
   var plan = _ppEnsurePlan(mode, _ppState.year, _ppState.quarter, _ppState.month);
-  var ok = await _showConfirm('将' + prevY + '年未完成的任务转入 ' + _ppState.year + ' 年？\n\n—\n\nCarry unfinished tasks from ' + prevY + ' into ' + _ppState.year + '?', '注意 / Attention');
+  var ok = await _showConfirm('将' + prev.labelText + '未完成的任务转入本期？\n\n—\n\nCarry unfinished tasks from previous period into current one?', '注意 / Attention');
   if (!ok) return;
   var count = 0;
-  for (var i = 0; i < prev.tasks.length; i++) {
-    var t = prev.tasks[i];
+  for (var i = 0; i < prevPlan.tasks.length; i++) {
+    var t = prevPlan.tasks[i];
     if (t.work && t.work.trim() && !t.actualDate) {
       var nt = _ppBlankTask(0);
       for (var k in t) { if (k !== 'seq' && k !== 'carriedFrom') nt[k] = t[k]; }
-      nt.carriedFrom = { year: prevY };
+      nt.carriedFrom = { year: prev.y, quarter: prev.q, month: prev.m };
       plan.tasks.push(nt);
       count++;
     }
@@ -628,7 +725,7 @@ async function ppCarryForward() {
   for (var j = 0; j < plan.tasks.length; j++) plan.tasks[j].seq = j + 1;
   savePPPlan(plan);
   ppRenderView();
-  if (typeof showToast === 'function') showToast('✅ 已转入 ' + count + ' 项' + prevLabel + '未结任务');
+  if (typeof showToast === 'function') showToast('✅ 已转入 ' + count + ' 项' + prev.label + '未结任务');
 }
 
 // ---------- 审阅下属 ----------
@@ -658,7 +755,11 @@ function _ppRenderSubDD() {
 }
 
 // ---------- 共享 ----------
-function _ppVisibilityKey(name) { return 'hwm_annual_visibility_' + (name || _ppUserName()); }
+// ★ 各周期可见性键前缀（年度沿用既有 hwm_annual_ 约定，季度/月度独立隔离）
+function _ppVisibilityPrefix() {
+  return { year: 'hwm_annual_visibility_', quarter: 'hwm_quarter_visibility_', month: 'hwm_month_visibility_' }[_ppState.mode] || 'hwm_annual_visibility_';
+}
+function _ppVisibilityKey(name) { return _ppVisibilityPrefix() + (name || _ppUserName()); }
 function togglePPSharedDropdown() {
   var dd = document.getElementById('ppSharedDropdown');
   if (!dd) return;
@@ -675,9 +776,10 @@ function _ppRenderSharedDD() {
   try {
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k && k.indexOf('hwm_annual_visibility_') === 0) {
+      var prefix = _ppVisibilityPrefix();
+      if (k && k.indexOf(prefix) === 0) {
         var v = JSON.parse(localStorage.getItem(k) || '{}');
-        if (v && Array.isArray(v.sharedTo) && v.sharedTo.indexOf(me) >= 0) shared.push(k.substring('hwm_annual_visibility_'.length));
+        if (v && Array.isArray(v.sharedTo) && v.sharedTo.indexOf(me) >= 0) shared.push(k.substring(prefix.length));
       }
     }
   } catch (e) {}

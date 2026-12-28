@@ -76,7 +76,7 @@ function check(name, pass, details) {
     await page.waitForSelector('#sysUserModal', { state: 'visible' });
     await page.waitForSelector('#sysUserModal .hwm-dialog-footer');
     const modalPerms = await page.evaluate(() => Array.from(document.querySelectorAll('#sysPermGrid .sys-perm-item')).map(el => ({ mod: el.dataset.mod, text: el.textContent.trim(), on: el.classList.contains('on') })));
-    check('编辑弹窗八项权限包含月度计划且顺序正确', modalPerms.length === 8 && modalPerms.map(item => item.mod).join(',') === 'kpi,monthly,mbo,talent,hr,editHr,dashboard,maintenance' && modalPerms[1].text.includes('月度计划'), modalPerms);
+    check('编辑弹窗九项权限包含季度计划且顺序正确', modalPerms.length === 9 && modalPerms.map(item => item.mod).join(',') === 'kpi,quarterly,monthly,mbo,talent,hr,editHr,dashboard,maintenance' && modalPerms[1].text.includes('季度计划') && modalPerms[2].text.includes('月度计划'), modalPerms);
 
     const arrows = await page.evaluate(() => ['sysFormCenter', 'sysFormDept', 'sysFormRole'].map(id => {
       const select = document.getElementById(id);

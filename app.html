@@ -1982,6 +1982,7 @@ body{
 .pp-grid-cell{padding:6px 2px;border-radius:4px;font-size:11px;cursor:pointer;transition:all .12s;color:#6b7280;background:#F8FAFB;border:1px solid #e5e7eb;text-align:center;user-select:none}
 .pp-grid-cell:hover{background:#F5F5F7;color:#1F2937;border-color:#D1D5DB}
 .pp-grid-cell.active{background:#E6F0F7;color:#356F9F;border-color:#C8DBE9;font-weight:600}
+.pp-grid-count{font-size:10px;color:#9ca3af;margin-top:1px}
 .pp-row-ops{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle;opacity:0;transition:opacity .12s;color:#9ca3af}
 .wp-table tr:hover .pp-row-ops{opacity:1}
 .pp-row-ops svg{cursor:pointer}
@@ -3625,7 +3626,7 @@ function togglePortalTips(){
         <div class="pp-mode-hint">选择要进入的目标计划页面：</div>
         <div class="pp-mode-grid" id="ppModeList">
           <div class="pp-mode-cell" data-mode="year" onclick="setPeriodMode('year')">年度</div>
-          <div class="pp-mode-cell pp-mode-cell--disabled" data-mode="quarter" onclick="setPeriodMode('quarter')">季度</div>
+          <div class="pp-mode-cell" data-mode="quarter" onclick="setPeriodMode('quarter')">季度</div>
           <div class="pp-mode-cell pp-mode-cell--disabled" data-mode="month" onclick="setPeriodMode('month')">月度</div>
           <div class="pp-mode-cell active" data-mode="week" onclick="setPeriodMode('week')">每周</div>
         </div>
@@ -3642,8 +3643,20 @@ function togglePortalTips(){
         <div class="wp-sidebar-divider"></div>
         <button class="kpi-new-btn" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上年未结项目</button>
       </div>
-      <!-- ★ Plan 62: 季度/月度定位器（M2/M3 启用） -->
-      <div class="pp-locator" id="ppLocatorQuarter" style="display:none"></div>
+      <!-- ★ Plan 62: 季度定位器（季度模式显示） -->
+      <div class="pp-locator" id="ppLocatorQuarter" style="display:none">
+        <div class="wp-sidebar-label">年度</div>
+        <select id="ppQYear" class="hidden-select"></select>
+        <div class="wp-month-trigger" id="ppQYearTrigger" onclick="togglePPQYearDropdown()">
+          <span id="ppQYearLabel">2026年</span>
+          <span style="font-size:10px;color:#D9D9D9">▼</span>
+        </div>
+        <div class="wp-sidebar-label">季度</div>
+        <div class="pp-quad-grid" id="ppQuadGrid"></div>
+        <div class="wp-sidebar-divider"></div>
+        <button class="kpi-new-btn" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上季未结项目</button>
+      </div>
+      <!-- ★ Plan 62: 月度定位器（M3 启用） -->
       <div class="pp-locator" id="ppLocatorMonth" style="display:none"></div>
       <!-- 周定位器（既有元素原样包入，周模式显示） -->
       <div id="wpLocatorWeek">
@@ -3846,6 +3859,7 @@ function togglePortalTips(){
             <th class="sys-col-sub" data-page-node-id="hN0R59BNbpsYrTaNiOSBTV">下属</th>
             <th class="sys-col-email" data-page-node-id="Kx5P0VtDHk2pAGApSC00O9">Email</th>
             <th class="sys-col-module">年度目标</th>
+            <th class="sys-col-module">季度计划</th>
             <th class="sys-col-module">月度计划</th>
             <th class="sys-col-module">本周任务</th>
             <th class="sys-col-module">项目管理</th>
@@ -4312,21 +4326,21 @@ var AUTH_DEPT_KEY='hr_auth_dept';
 
 // 用户数据库：用户名 → {pwd: SHA256哈希, name: 显示名, role: 角色, centerKeyword: 中心关键词}
 // 模块权限定义
-var HWM_MODULES=['kpi','monthly','mbo','talent','hr','editHr','dashboard','maintenance'];
-var HWM_MODULE_LABELS={kpi:'年度目标',monthly:'月度计划',mbo:'本周任务',talent:'项目管理',hr:'员工档案',editHr:'编辑档案',dashboard:'数据中心',maintenance:'系统维护'};
+var HWM_MODULES=['kpi','quarterly','monthly','mbo','talent','hr','editHr','dashboard','maintenance'];
+var HWM_MODULE_LABELS={kpi:'年度目标',quarterly:'季度计划',monthly:'月度计划',mbo:'本周任务',talent:'项目管理',hr:'员工档案',editHr:'编辑档案',dashboard:'数据中心',maintenance:'系统维护'};
 // ★ V0.6.1.hs: 已上线模块（未列出的在系统维护表中灰色显示）
 var HWM_LIVE_MODULES={kpi:true,monthly:false,mbo:true,talent:true,hr:true,editHr:true,dashboard:true,maintenance:true};
 
 // ★ V0.6.1.hs: 默认权限 — 仅 admin / data_admin 全开，其余角色全关，手动逐项开启
 function _defaultPerms(role){
   if(role==='admin'||role==='data_admin'){
-    return {hr:true,editHr:true,mbo:true,kpi:true,monthly:true,talent:true,learning:true,payroll:true,ideas:true,policies:true,maintenance:true,decision:true,dashboard:true,rd:true,newsEditor:true};
+    return {hr:true,editHr:true,mbo:true,kpi:true,monthly:true,quarterly:true,talent:true,learning:true,payroll:true,ideas:true,policies:true,maintenance:true,decision:true,dashboard:true,rd:true,newsEditor:true};
   }
   if(role==='middle_manager'){
     // ★ V0.6.1.hs: 中层经理级 - 默认开放 MBO/KPI/Talent，关闭其他
-    return {hr:true,editHr:false,mbo:true,kpi:true,monthly:false,talent:true,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+    return {hr:true,editHr:false,mbo:true,kpi:true,monthly:false,quarterly:false,talent:true,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
   }
-  return {hr:false,editHr:false,mbo:false,kpi:false,monthly:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+  return {hr:false,editHr:false,mbo:false,kpi:false,monthly:false,quarterly:false,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
 }
 // 合并用户保存的权限与默认权限：新模块自动获得默认值，用户显式关闭的仍生效
 function _effectivePerms(u){

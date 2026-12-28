@@ -108,9 +108,9 @@ function check(name, pass, details) {
       weekLocatorVisible: document.getElementById('wpLocatorWeek') && document.getElementById('wpLocatorWeek').style.display !== 'none',
       yearLocatorHidden: document.getElementById('ppLocatorYear') && document.getElementById('ppLocatorYear').style.display === 'none'
     }));
-    check('颗粒度导航宫格（导航标签+提示+2×2）且默认每周激活、季月置灰', modeNav.navExists && modeNav.label === '导航' && modeNav.hint === '选择要进入的目标计划页面：' &&
+    check('颗粒度导航宫格（导航标签+提示+2×2）且默认每周激活、季度已启用月度置灰', modeNav.navExists && modeNav.label === '导航' && modeNav.hint === '选择要进入的目标计划页面：' &&
       modeNav.items.length === 4 && modeNav.items.map(i => i.mode).join(',') === 'year,quarter,month,week' &&
-      modeNav.items[3].active && modeNav.items[1].disabled && modeNav.items[2].disabled &&
+      modeNav.items[3].active && !modeNav.items[1].disabled && modeNav.items[2].disabled &&
       modeNav.weekLocatorVisible && modeNav.yearLocatorHidden, modeNav);
 
     // 季度/月度建设中提示
