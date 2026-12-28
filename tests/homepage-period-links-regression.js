@@ -115,6 +115,23 @@ function check(name, pass, details) {
     check('点击目标管理默认进入月度计划页', monthLink.mode === 'month' && monthLink.headerTitle === '月度 Monthly To-Do' && monthLink.locatorVisible, monthLink);
     check('月度深链内容为周期视图且未被周计划覆盖', monthLink.ppTable && !monthLink.weeklyOverview && !monthLink.weeklySummary, monthLink);
 
+    // ========== ★ 周期模式守卫：周渲染路径在月度模式下被拒绝（Tiger「月度静置自动跳回每周」修复） ==========
+    await page.evaluate(() => {
+      // 模拟云端轮询合并触发的周视图重绘：挂载周计划并直接调用三条渲染入口
+      _wpCurrent = { year: 2026, month: 12, week: 4, plan: { mode: 'week', year: 2026, month: 12, week: 4, name: '首页管理员', dept: '总经办', position: '总经理', tasks: [{ seq: 1, work: '守卫测试任务', goal: '', startDate: '', plannedDate: '', actualDate: '', status: '', supporters: '', remarks: '', bossFeedback: '' }], memo: '', submittedAt: null, summarySubmittedAt: null } };
+      renderWPTable(_wpCurrent.plan);
+      _renderWPTableSafely(_wpCurrent.plan);
+      showWPEmpty();
+    });
+    await page.waitForTimeout(300);
+    const guardCheck = await page.evaluate(() => ({
+      mode: _ppState.mode,
+      ppTable: !!document.querySelector('#wpContent .pp-table'),
+      weeklyOverview: !!document.querySelector('#wpContent .wp-overview-toggle'),
+      weeklySummary: document.getElementById('wpContent')?.textContent.indexOf('周工作小结') >= 0
+    }));
+    check('周渲染路径被周期模式守卫拦截（月度内容不被覆盖）', guardCheck.mode === 'month' && guardCheck.ppTable && !guardCheck.weeklyOverview && !guardCheck.weeklySummary, guardCheck);
+
     // ========== 进入后经左侧导航切换年度模式（统一入口验证） ==========
     await page.evaluate(() => setPeriodMode('year'));
     await page.waitForTimeout(300);

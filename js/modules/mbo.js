@@ -192,6 +192,7 @@ function _wpHasActiveEditor(){
 
 function _renderWPTableSafely(plan){
   if(!plan)return false;
+  if(_ppWeeklyRenderBlocked()){console.log('[PP Guard] _renderWPTableSafely blocked in period mode');return false;}
   if(_wpHasActiveEditor()){
     _wpDeferredRenderPlan=plan;
     return false;
@@ -2416,6 +2417,7 @@ async function carryForwardLastWeek(){
 function createNewWP(){carryForwardLastWeek();}
 
 function showWPEmpty(){
+  if(_ppWeeklyRenderBlocked()){console.log('[PP Guard] showWPEmpty blocked in period mode');return;}
   var content=document.getElementById('wpContent');
   if(!content)return;
   var dd=document.getElementById('wpDefault');
@@ -3585,8 +3587,16 @@ function _arrangeWPToolbar(){
   toolbar.appendChild(tools);
 }
 
+// ★ Plan 62 周期模式守卫（Tiger 2026-12-28「月度静置自动跳回每周」bug 修复）：
+// 非周模式下（年/季/月），周计划渲染路径一律拒绝执行，防止云端轮询合并、
+// 异步回调等把周视图覆盖到周期页面上。
+function _ppWeeklyRenderBlocked(){
+  return typeof _ppState!=='undefined'&&_ppState&&_ppState.mode&&_ppState.mode!=='week';
+}
+
 function renderWPTable(plan){
   if(!plan)return;
+  if(_ppWeeklyRenderBlocked()){console.log('[PP Guard] renderWPTable blocked in period mode');return;}
   var content=document.getElementById('wpContent');
   if(!content)return;
   // 工具栏重渲染前关闭实际悬浮节点，避免旧 Portal 与同名新节点并存。
