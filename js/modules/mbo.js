@@ -1406,6 +1406,9 @@ function switchToMyWP(){
 
 // ★ V0.2.40: 自定义下拉组件 — 替代原生select，小圆角+不遮挡
 var _wpSubData={options:[],selected:'',details:{}};
+// 当前实际打开的 Portal 节点。工具栏重渲染后不能再用同名 ID 推断旧悬浮节点。
+var _wpOpenDropdown=null;
+var _wpOpenDropdownTrigger=null;
 // ★ V0.3.135: 智能下拉定位 — Portal模式：打开时移到body级别，关闭时归还父级
 function _positionDropdown(dd,trigger){
   var GAP=8;
@@ -1413,61 +1416,101 @@ function _positionDropdown(dd,trigger){
   var MAX_H=600;
   var rect=trigger.getBoundingClientRect();
   var spaceBelow=window.innerHeight-rect.bottom-GAP;
-  var spaceAbove=rect.top-GAP;
-  // 记录原始父节点（关闭时归还）
-  if(!dd._originalParent){
-    dd._originalParent=dd.parentNode;
-  }
-  // ★ 核心：将下拉框提升到 body 级别，脱离所有祖先层叠上下文
-  if(dd.parentNode!==document.body){
-    document.body.appendChild(dd);
-  }
+  if(!dd._originalParent)dd._originalParent=dd.parentNode;
+  if(dd.parentNode!==document.body)document.body.appendChild(dd);
   dd.style.left=rect.left+'px';
   dd.style.width=rect.width+'px';
-  // ★ V0.4.46: 始终向下展开，弹窗上边缘对齐单元格下边线，不向上溢出
   dd.style.top=(rect.bottom+GAP)+'px';
   dd.style.bottom='auto';
   dd.style.maxHeight=Math.min(Math.max(spaceBelow-PADDING,120),MAX_H)+'px';
   dd._dropDir='down';
+  _wpOpenDropdown=dd;
+  _wpOpenDropdownTrigger=trigger;
+  _bindWPDropdownDismiss(dd,trigger);
+}
+
+function _bindWPDropdownDismiss(dd,trigger){
+  _unbindWPDropdownDismiss(dd);
+  dd._wpDismissClick=function(event){
+    if(dd.contains(event.target))return;
+    if(trigger&&trigger.contains(event.target))return;
+    _closeWPDropdown(dd);
+  };
+  dd._wpDismissScroll=function(event){
+    // 长菜单内部滚动不关闭；页面或其他容器滚动时立即关闭，避免 fixed 菜单悬浮漂移。
+    if(event.target===dd||dd.contains(event.target))return;
+    _closeWPDropdown(dd);
+  };
+  dd._wpDismissResize=function(){_closeWPDropdown(dd);};
+  dd._wpDismissKeydown=function(event){if(event.key==='Escape')_closeWPDropdown(dd);};
+  window.addEventListener('scroll',dd._wpDismissScroll,true);
+  window.addEventListener('resize',dd._wpDismissResize);
+  document.addEventListener('keydown',dd._wpDismissKeydown);
+  // 触发器本身已在处理器中排除，可立即绑定，避免快速外部点击落在定时器生效前。
+  document.addEventListener('click',dd._wpDismissClick);
+}
+
+function _unbindWPDropdownDismiss(dd){
+  if(!dd)return;
+  if(dd._wpDismissClick)document.removeEventListener('click',dd._wpDismissClick);
+  if(dd._wpDismissScroll)window.removeEventListener('scroll',dd._wpDismissScroll,true);
+  if(dd._wpDismissResize)window.removeEventListener('resize',dd._wpDismissResize);
+  if(dd._wpDismissKeydown)document.removeEventListener('keydown',dd._wpDismissKeydown);
+}
+
+function _closeWPDropdown(dd){
+  dd=dd||_wpOpenDropdown;
+  if(!dd)return;
+  dd.style.display='none';
+  // 清理旧版事件，兼容页面内尚存的直接调用。
+  document.removeEventListener('click',_wpCloseSubDropdown);
+  document.removeEventListener('click',_wpCloseSharedViewDropdown);
+  _returnDropdownToParent(dd);
 }
 
 function _returnDropdownToParent(dd){
-  if(dd&&dd._originalParent&&dd.parentNode===document.body){
-    try{dd._originalParent.appendChild(dd);}catch(e){}
-    dd._originalParent=null;
+  if(!dd)return;
+  _unbindWPDropdownDismiss(dd);
+  var originalParent=dd._originalParent;
+  if(dd.parentNode===document.body){
+    // 原工具栏若已重渲染，旧父节点不再连接文档，直接移除旧悬浮节点，避免同名 ID 残留。
+    if(originalParent&&document.documentElement.contains(originalParent))originalParent.appendChild(dd);
+    else dd.parentNode.removeChild(dd);
     dd.style.left='';
     dd.style.top='';
     dd.style.bottom='';
     dd.style.width='';
     dd.style.maxHeight='';
   }
+  dd._originalParent=null;
+  if(_wpOpenDropdown===dd){
+    _wpOpenDropdown=null;
+    _wpOpenDropdownTrigger=null;
+  }
 }
 
 function toggleWPSubDropdown(){
   var dd=document.getElementById('wpSubDropdown');
   if(!dd)return;
-  var isOpen=dd.style.display==='block';
-  if(isOpen){dd.style.display='none';_returnDropdownToParent(dd);return;}
+  var isOpen=dd.style.display==='block'&&(!_wpOpenDropdown||_wpOpenDropdown===dd);
+  if(isOpen){_closeWPDropdown(dd);return;}
+  _closeWPDropdown();
   var trigger=document.getElementById('wpSubTrigger');
-  if(trigger){_positionDropdown(dd,trigger);}
+  if(!trigger)return;
+  _positionDropdown(dd,trigger);
   dd.style.display='block';
   _setupDropdownScrollHint(dd);
-  setTimeout(function(){document.addEventListener('click',_wpCloseSubDropdown);},50);
 }
 function _wpCloseSubDropdown(e){
-  var trigger=document.getElementById('wpSubTrigger');
-  var dd=document.getElementById('wpSubDropdown');
+  var dd=(_wpOpenDropdown&&_wpOpenDropdown.id==='wpSubDropdown')?_wpOpenDropdown:document.getElementById('wpSubDropdown');
   if(!dd)return;
-  if(trigger&&trigger.contains(e.target))return;
-  if(dd.contains(e.target))return;
-  dd.style.display='none';
-  _returnDropdownToParent(dd);
-  document.removeEventListener('click',_wpCloseSubDropdown);
+  var trigger=_wpOpenDropdown===dd?_wpOpenDropdownTrigger:document.getElementById('wpSubTrigger');
+  if(e&&trigger&&trigger.contains(e.target))return;
+  if(e&&dd.contains(e.target))return;
+  _closeWPDropdown(dd);
 }
 function selectWPSubOption(val,name,rel){
-  var dd=document.getElementById('wpSubDropdown');
-  if(dd){dd.style.display='none';_returnDropdownToParent(dd);}
-  document.removeEventListener('click',_wpCloseSubDropdown);
+  _closeWPDropdown();
   _wpSubData.selected=val;
   var triggerText=document.getElementById('wpSubTriggerText');
   if(triggerText){
@@ -1587,28 +1630,25 @@ function renderWPSharedView(){
 function toggleWPSharedViewDropdown(){
   var dd=document.getElementById('wpSharedViewDropdown');
   if(!dd)return;
-  var isOpen=dd.style.display==='block';
-  if(isOpen){dd.style.display='none';_returnDropdownToParent(dd);return;}
+  var isOpen=dd.style.display==='block'&&(!_wpOpenDropdown||_wpOpenDropdown===dd);
+  if(isOpen){_closeWPDropdown(dd);return;}
+  _closeWPDropdown();
   var trigger=document.getElementById('wpSharedViewTrigger');
-  if(trigger){_positionDropdown(dd,trigger);}
+  if(!trigger)return;
+  _positionDropdown(dd,trigger);
   dd.style.display='block';
   _setupDropdownScrollHint(dd);
-  setTimeout(function(){document.addEventListener('click',_wpCloseSharedViewDropdown);},50);
 }
 function _wpCloseSharedViewDropdown(e){
-  var trigger=document.getElementById('wpSharedViewTrigger');
-  var dd=document.getElementById('wpSharedViewDropdown');
+  var dd=(_wpOpenDropdown&&_wpOpenDropdown.id==='wpSharedViewDropdown')?_wpOpenDropdown:document.getElementById('wpSharedViewDropdown');
   if(!dd)return;
-  if(trigger&&trigger.contains(e.target))return;
-  if(dd.contains(e.target))return;
-  dd.style.display='none';
-  _returnDropdownToParent(dd);
-  document.removeEventListener('click',_wpCloseSharedViewDropdown);
+  var trigger=_wpOpenDropdown===dd?_wpOpenDropdownTrigger:document.getElementById('wpSharedViewTrigger');
+  if(e&&trigger&&trigger.contains(e.target))return;
+  if(e&&dd.contains(e.target))return;
+  _closeWPDropdown(dd);
 }
 function selectWPSharedView(name){
-  var dd=document.getElementById('wpSharedViewDropdown');
-  if(dd){dd.style.display='none';_returnDropdownToParent(dd);}
-  document.removeEventListener('click',_wpCloseSharedViewDropdown);
+  _closeWPDropdown();
   _wpViewingSubordinate=null;
   _wpViewingDeptMember=null;
   _wpViewingShared=name;
@@ -1633,6 +1673,7 @@ window.toggleWPSharedViewDropdown=toggleWPSharedViewDropdown;
 
 // ★ V0.6.1df: 下属重急事项合并视图
 async function _renderMergedUrgentView(){
+  _closeWPDropdown();
   var myName=(currentUser&&currentUser.name)||'';
   // ★ V0.6.1do: 根据 _wpViewingMergedIndirect 决定收集直接/间接下属
   var subs;
@@ -3563,6 +3604,8 @@ function renderWPTable(plan){
   if(!plan)return;
   var content=document.getElementById('wpContent');
   if(!content)return;
+  // 工具栏重渲染前关闭实际悬浮节点，避免旧 Portal 与同名新节点并存。
+  _closeWPDropdown();
   _clearWPTooltips();
   // 页面纵向滚动与表格横向滚动分离，避免用 JS transform 补偿造成顶部区域抖动。
   var _oldPageScroll=content.querySelector('.wp-page-scroll');
