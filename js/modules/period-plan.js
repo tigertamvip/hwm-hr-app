@@ -10,7 +10,7 @@
 var PP_MODES = { year: '年度', quarter: '季度', month: '月度', week: '每周' };
 var PP_MODE_EN = { year: 'Annual To-Do', quarter: 'Quarterly To-Do', month: 'Monthly To-Do', week: 'Weekly To-Do' };
 // ★ 特性开关：季度/月度在各自里程碑（M2/M3）启用
-var _PP_ENABLED_MODES = { year: true, quarter: true, month: false, week: true };
+var _PP_ENABLED_MODES = { year: true, quarter: true, month: true, week: true };
 // 状态：mode 周期模式；year/quarter/month 定位；plan 当前计划；viewingSub 审阅下属；viewingShared 共享查看
 var _ppState = { mode: 'week', year: new Date().getFullYear(), quarter: 1, month: new Date().getMonth() + 1, plan: null, viewingSub: null, viewingShared: null, editCell: null };
 var _ppData = {}; // { ppId: plan } — 与 mbo.js 的 _wpData 完全隔离
@@ -181,6 +181,12 @@ function setPeriodMode(mode, opts) {
     _ppSyncQuarterLocator();
     ppRenderView();
   }
+  if (mode === 'month') {
+    // 默认定位到当前月份
+    if (!opts.month) _ppState.month = new Date().getMonth() + 1;
+    _ppSyncMonthLocator();
+    ppRenderView();
+  }
 }
 function _ppSyncHeaderTitle() {
   var t = document.querySelector('#wpHeader .wp-header-title');
@@ -253,6 +259,72 @@ function ppSelectQuarter(q) {
   _ppSyncQuarterLocator();
   ppRenderView();
 }
+// ---------- 月度定位器 ----------
+function initPPMYearOptions() {
+  var sel = document.getElementById('ppMYear');
+  if (!sel) return;
+  var cur = new Date().getFullYear();
+  var html = '';
+  for (var y = cur; y <= cur + 1; y++) html += '<option value="' + y + '"' + (y === _ppState.year ? ' selected' : '') + '>' + y + '年</option>';
+  sel.innerHTML = html;
+}
+function _ppSyncMonthLocator() {
+  initPPMYearOptions();
+  var lb = document.getElementById('ppMYearLabel');
+  if (lb) lb.textContent = _ppState.year + '年';
+  var grid = document.getElementById('ppMonthGrid');
+  if (grid) {
+    var html = '';
+    for (var m = 1; m <= 12; m++) {
+      html += '<div class="pp-grid-cell' + (m === _ppState.month ? ' active' : '') + '" data-m="' + m + '" onclick="ppSelectMonth(' + m + ')">' + m + '</div>';
+    }
+    grid.innerHTML = html;
+  }
+}
+function ppSelectMonth(m) {
+  _ppState.month = m;
+  _ppSyncMonthLocator();
+  ppRenderView();
+}
+function togglePPMYearDropdown() {
+  var existing = document.getElementById('__ppMYearDD');
+  if (existing) { existing.remove(); return; }
+  var yEl = document.getElementById('ppMYear');
+  var trig = document.getElementById('ppMYearTrigger');
+  if (!yEl || !trig) return;
+  initPPMYearOptions();
+  var dd = document.createElement('div');
+  dd.id = '__ppMYearDD';
+  dd.className = 'wp-year-dropdown';
+  dd.style.display = 'block';
+  for (var i = 0; i < yEl.options.length; i++) {
+    (function (opt) {
+      var odiv = document.createElement('div');
+      odiv.className = 'wp-year-opt' + (opt.selected ? ' active' : '');
+      odiv.textContent = opt.text;
+      odiv.onclick = function () {
+        _ppState.year = parseInt(opt.value, 10);
+        _ppSyncMonthLocator();
+        dd.remove();
+        ppRenderView();
+      };
+      dd.appendChild(odiv);
+    })(yEl.options[i]);
+  }
+  document.body.appendChild(dd);
+  var cr = trig.getBoundingClientRect();
+  dd.style.left = cr.left + 'px';
+  dd.style.top = (cr.bottom + 4) + 'px';
+  dd.style.width = Math.max(cr.width, 120) + 'px';
+  setTimeout(function () {
+    document.addEventListener('click', function _c(e) {
+      if (!dd.contains(e.target) && e.target !== trig && !trig.contains(e.target)) {
+        dd.remove(); document.removeEventListener('click', _c);
+      }
+    });
+  }, 0);
+}
+
 function togglePPQYearDropdown() {
   var existing = document.getElementById('__ppQYearDD');
   if (existing) { existing.remove(); return; }

@@ -3627,7 +3627,7 @@ function togglePortalTips(){
         <div class="pp-mode-grid" id="ppModeList">
           <div class="pp-mode-cell" data-mode="year" onclick="setPeriodMode('year')">年度</div>
           <div class="pp-mode-cell" data-mode="quarter" onclick="setPeriodMode('quarter')">季度</div>
-          <div class="pp-mode-cell pp-mode-cell--disabled" data-mode="month" onclick="setPeriodMode('month')">月度</div>
+          <div class="pp-mode-cell" data-mode="month" onclick="setPeriodMode('month')">月度</div>
           <div class="pp-mode-cell active" data-mode="week" onclick="setPeriodMode('week')">每周</div>
         </div>
       </div>
@@ -3656,8 +3656,19 @@ function togglePortalTips(){
         <div class="wp-sidebar-divider"></div>
         <button class="kpi-new-btn" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上季未结项目</button>
       </div>
-      <!-- ★ Plan 62: 月度定位器（M3 启用） -->
-      <div class="pp-locator" id="ppLocatorMonth" style="display:none"></div>
+      <!-- ★ Plan 62: 月度定位器（月度模式显示） -->
+      <div class="pp-locator" id="ppLocatorMonth" style="display:none">
+        <div class="wp-sidebar-label">年度</div>
+        <select id="ppMYear" class="hidden-select"></select>
+        <div class="wp-month-trigger" id="ppMYearTrigger" onclick="togglePPMYearDropdown()">
+          <span id="ppMYearLabel">2026年</span>
+          <span style="font-size:10px;color:#D9D9D9">▼</span>
+        </div>
+        <div class="wp-sidebar-label">月度</div>
+        <div class="pp-month-grid" id="ppMonthGrid"></div>
+        <div class="wp-sidebar-divider"></div>
+        <button class="kpi-new-btn" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上月未结项目</button>
+      </div>
       <!-- 周定位器（既有元素原样包入，周模式显示） -->
       <div id="wpLocatorWeek">
       <div class="wp-sidebar-label" data-page-node-id="SUelYUXq1kxXKaHtaaiflq">年度</div>
