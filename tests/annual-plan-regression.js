@@ -154,7 +154,7 @@ function check(name, pass, details) {
 
     // —— 备忘录自动保存 ——
     await page.evaluate(() => {
-      const memo = document.getElementById('ppMemoPad');
+      const memo = document.getElementById('wpMemoPad');
       memo.value = '年度回归备忘录';
       ppMemoInput(memo);
     });
@@ -231,8 +231,8 @@ function check(name, pass, details) {
     await page.waitForTimeout(200);
     const submitState = await page.evaluate(() => ({
       submitted: !!_ppState.plan.submittedAt,
-      btnText: document.querySelector('#ppToolbar button[onclick="submitPPPlan()"]')?.textContent.trim(),
-      summaryBtn: document.querySelector('#ppToolbar button[onclick="submitPPSummary()"]')?.textContent.trim()
+      btnText: document.querySelector('#wpToolbar button[onclick="submitPPPlan()"]')?.textContent.trim(),
+      summaryBtn: document.querySelector('#wpToolbar button[onclick="submitPPSummary()"]')?.textContent.trim()
     }));
     check('提交计划后按钮变为已提交状态', submitState.submitted && submitState.btnText.indexOf('已提交计划') >= 0, submitState);
     await page.evaluate(() => {
@@ -243,7 +243,7 @@ function check(name, pass, details) {
     await page.waitForTimeout(200);
     const lockState = await page.evaluate(() => ({
       locked: _ppEditingLocked(_ppState.plan),
-      summaryBtn: document.querySelector('#ppToolbar button[onclick="submitPPSummary()"]')?.textContent.trim()
+      summaryBtn: document.querySelector('#wpToolbar button[onclick="submitPPSummary()"]')?.textContent.trim()
     }));
     check('提交小结后编辑锁定且按钮已提交', lockState.locked && lockState.summaryBtn.indexOf('已提交小结') >= 0, lockState);
     // 撤回恢复
@@ -256,7 +256,7 @@ function check(name, pass, details) {
     await page.waitForTimeout(200);
     const withdrawState = await page.evaluate(() => ({
       locked: _ppEditingLocked(_ppState.plan),
-      btnText: document.querySelector('#ppToolbar button[onclick="submitPPPlan()"]')?.textContent.trim()
+      btnText: document.querySelector('#wpToolbar button[onclick="submitPPPlan()"]')?.textContent.trim()
     }));
     check('撤回提交后解除锁定恢复编辑', !withdrawState.locked && withdrawState.btnText === '提交计划', withdrawState);
 
@@ -358,7 +358,7 @@ function check(name, pass, details) {
       viewing: _ppState.viewingSub,
       infoBar: document.querySelector('.wp-info-bar')?.textContent || '',
       planWork: document.querySelector('.pp-table')?.textContent.indexOf('下属年度任务一') >= 0,
-      bossEvalBtn: !!Array.from(document.querySelectorAll('#ppToolbar button')).find(b => b.textContent.trim() === '上级评价')
+      bossEvalBtn: !!Array.from(document.querySelectorAll('#wpToolbar button')).find(b => b.textContent.trim() === '上级评价')
     }));
     check('审阅下属：信息条、下属计划渲染、上级评价按钮', subView.viewing === '尤亚君' && subView.infoBar.indexOf('尤亚君') >= 0 && subView.planWork && subView.bossEvalBtn, subView);
 
@@ -397,8 +397,8 @@ function check(name, pass, details) {
     await page.waitForTimeout(300);
     const sharedView = await page.evaluate(() => ({
       viewing: _ppState.viewingShared,
-      readonlyText: document.getElementById('ppToolbar')?.textContent.indexOf('只读模式') >= 0,
-      memoReadonly: document.getElementById('ppMemoPad')?.readOnly,
+      readonlyText: document.getElementById('wpToolbar')?.textContent.indexOf('只读模式') >= 0,
+      memoReadonly: document.getElementById('wpMemoPad')?.readOnly,
       editableCells: document.querySelectorAll('.pp-table td.editable').length
     }));
     check('共享查看只读模式：标识/备忘录只读/无编辑单元格', sharedView.viewing === '尤亚君' && sharedView.readonlyText && sharedView.memoReadonly === true && sharedView.editableCells === 0, sharedView);

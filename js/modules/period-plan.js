@@ -277,6 +277,9 @@ function ppRenderView() {
   scroll.innerHTML = _ppBuildHTML(plan);
   content.appendChild(scroll);
   _ppRenderSubDD(); _ppRenderSharedDD();
+  // 备忘录按文字多少自适应高度（复用周计划同款逻辑）
+  var memoPad = document.getElementById('wpMemoPad');
+  if (memoPad && typeof _autoResizeWPTextarea === 'function') _autoResizeWPTextarea(memoPad);
   if (typeof _apRefreshPanel === 'function') { try { _apRefreshPanel(); } catch (e) {} }
 }
 
@@ -291,7 +294,7 @@ function _ppBuildHTML(plan) {
     html += '</div>';
   }
   // 工具栏（同文异指：文案四期统一，功能绑定当前周期）
-  html += '<div class="wp-toolbar pp-toolbar" id="ppToolbar" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:4px;border-bottom:1px solid var(--border)">';
+  html += '<div class="wp-toolbar wp-toolbar--workflow" id="wpToolbar" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:4px;border-bottom:1px solid var(--border)">';
   html += '<div class="wp-toolbar-group wp-toolbar-group--view">';
   html += '<div class="wp-custom-select" id="ppSubCustom" style="' + (getWPSubordinates().length ? '' : 'display:none') + '"><div class="wp-custom-trigger" id="ppSubTrigger" onclick="togglePPSubDropdown()"><span id="ppSubTriggerText">查看下属计划</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div><div class="wp-custom-dropdown" id="ppSubDropdown" style="display:none"></div></div>';
   html += '<div class="wp-custom-select" id="ppSharedCustom"><div class="wp-custom-trigger" id="ppSharedTrigger" onclick="togglePPSharedDropdown()"><span id="ppSharedTriggerText">查看共享计划</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div><div class="wp-custom-dropdown" id="ppSharedDropdown" style="display:none"></div></div>';
@@ -304,13 +307,17 @@ function _ppBuildHTML(plan) {
     html += '<span style="color:#3B7DB4;font-weight:600">📖 只读模式 — 您正在查看 ' + _h(_ppState.viewingShared) + ' 分享的' + PP_MODES[plan.mode] + '计划</span>';
   } else if (isSubView) {
     html += '<button class="wp-btn-primary" onclick="ppBossEvaluate()"><span>上级评价</span></button>';
+    html += '</div>';
+    html += '<div class="wp-toolbar-group wp-toolbar-group--tools">';
     html += '<button class="wp-btn-export" onclick="ppExportPlan()"><span>导出计划</span></button>';
   } else {
     var planSubmitted = !!plan.submittedAt;
     var summarySubmitted = !!plan.summarySubmittedAt;
-    html += '<button onclick="submitPPPlan()" class="wp-btn-primary" data-step="' + (planSubmitted ? '✓' : '1') + '"><span>' + (planSubmitted ? '✓ 已提交计划 ' + plan.submittedAt.slice(0, 10) : '提交计划') + '</span></button>';
-    html += '<button onclick="submitPPSummary()" class="wp-btn-summary" data-step="' + (summarySubmitted ? '✓' : '2') + '"><span>' + (summarySubmitted ? '✓ 已提交小结 ' + plan.summarySubmittedAt.slice(0, 10) : '提交小结') + '</span></button>';
+    html += '<button onclick="submitPPPlan()" class="wp-btn-primary wp-workflow-step" data-step="' + (planSubmitted ? '✓' : '1') + '"><span>' + (planSubmitted ? '✓ 已提交计划 ' + plan.submittedAt.slice(0, 10) : '提交计划') + '</span></button>';
+    html += '<button onclick="submitPPSummary()" class="wp-btn-summary wp-workflow-step" data-step="' + (summarySubmitted ? '✓' : '2') + '"><span>' + (summarySubmitted ? '✓ 已提交小结 ' + plan.summarySubmittedAt.slice(0, 10) : '提交小结') + '</span></button>';
     html += '<input type="file" id="ppImportFileInput" accept=".xlsx" style="display:none" onchange="handlePPImport(this)">';
+    html += '</div>';
+    html += '<div class="wp-toolbar-group wp-toolbar-group--tools">';
     html += '<button class="wp-btn-export wp-btn-import" onclick="ppImportPlan()" title="从本地Excel导入' + PP_MODES[plan.mode] + '计划"><span>导入计划</span></button>';
     html += '<button class="wp-btn-export" onclick="ppExportPlan()" title="导出' + PP_MODES[plan.mode] + '计划"><span>导出计划</span></button>';
     html += '<button class="wp-btn-delete" onclick="ppClearPlan()"><span>清空本计划</span></button>';
@@ -319,7 +326,7 @@ function _ppBuildHTML(plan) {
   html += '</div>';
   // 备忘录（输入即自动保存，四期共用样式）
   var memoEditable = !viewingName;
-  html += '<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录' + (memoEditable ? '<span>（输入即自动保存）</span>' : '') + '</div><textarea id="ppMemoPad" oninput="ppMemoInput(this)"' + (memoEditable ? '' : ' readonly') + ' placeholder="' + (memoEditable ? '随手记一笔：待办提醒、临时想法、要跟进的小事…' : '（本期暂无疑似便签）') + '">' + _h(plan.memo || '') + '</textarea></div>';
+  html += '<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录' + (memoEditable ? '<span>（输入即自动保存）</span>' : '') + '</div><textarea id="wpMemoPad" oninput="ppMemoInput(this)"' + (memoEditable ? '' : ' readonly') + ' placeholder="' + (memoEditable ? '随手记一笔：待办提醒、临时想法、要跟进的小事…' : '（本期暂无便签）') + '">' + _h(plan.memo || '') + '</textarea></div>';
   // 年度目标对齐面板（复用 annual-priorities 模块）
   if (typeof _renderAnnualPriorityPanel === 'function') html += _renderAnnualPriorityPanel(plan);
   // 计划表
@@ -492,6 +499,7 @@ async function ppCommitEditCell(el) {
 // ---------- 备忘录（600ms 防抖实时保存，与周计划同款） ----------
 var _ppMemoTimer = null;
 function ppMemoInput(el) {
+  if (typeof _autoResizeWPTextarea === 'function') _autoResizeWPTextarea(el);
   if (_ppMemoTimer) clearTimeout(_ppMemoTimer);
   _ppMemoTimer = setTimeout(function () {
     var plan = _ppState.plan; if (!plan) return;
