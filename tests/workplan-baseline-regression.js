@@ -61,7 +61,7 @@ function check(name, pass, details) {
         __nombo__: person('__nombo__', noMboPerms)
       };
       USERS.__nombo__.pwd = 'isolated-pwd';
-      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(USERS));
+      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(Object.assign({ _migrations: { periodPermsOpen: true } }, USERS)));
       localStorage.setItem('hwm_wp_visibility_尤亚君', JSON.stringify({ sharedTo: ['基线管理员'] }));
       allEmployees = [];
       window.__PRELOADED_EMPLOYEES__ = [];

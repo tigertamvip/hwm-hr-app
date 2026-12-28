@@ -38,7 +38,7 @@ function check(name, pass, details) {
       USERS = {
         __perm_admin__: { pwd: 'isolated-pwd', name: '权限测试管理员', role: 'admin', org_role: 'general_manager', center: '总经办', dept: '总经办', position: '测试管理员', permissions, reports: _defaultReports(), subordinates: { '尤亚君': 'direct', '赵小姣': 'direct' } }
       };
-      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(USERS));
+      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(Object.assign({ _migrations: { periodPermsOpen: true } }, USERS)));
     });
     await page.fill('#loginUser', '__perm_admin__');
     await page.fill('#pwdInput', 'isolated-pwd');
@@ -59,6 +59,26 @@ function check(name, pass, details) {
     });
     check('月度计划加入权限定义并保持建设中标记', permissionDefinitions.moduleListed && permissionDefinitions.label === '月度计划' && permissionDefinitions.live === false, permissionDefinitions);
     check('管理员与普通员工默认均开放月度计划（年季月周全部开放）', permissionDefinitions.adminDefault === true && permissionDefinitions.staffDefault, permissionDefinitions);
+    // ★ Plan 62 迁移：历史显式 false 被一次性升级为开放；迁移标记防二次覆盖（管理员后续单独关闭生效）
+    const migration = await page.evaluate(() => {
+      const demo = { demo_user: { name: '迁移演示', role: 'staff', permissions: { kpi: false, quarterly: false, monthly: false, mbo: true, talent: false }, reports: _defaultReports(), subordinates: {} } };
+      const flags = {};
+      const first = _migratePeriodPermsOpen(demo, flags);
+      const afterFirst = { kpi: demo.demo_user.permissions.kpi, quarterly: demo.demo_user.permissions.quarterly, monthly: demo.demo_user.permissions.monthly, mbo: demo.demo_user.permissions.mbo, talent: demo.demo_user.permissions.talent };
+      // 第二次：管理员显式关闭 quarterly，迁移不得再次覆盖
+      demo.demo_user.permissions.quarterly = false;
+      const second = _migratePeriodPermsOpen(demo, flags);
+      return {
+        firstCalled: first,
+        afterFirst,
+        secondCalled: second,
+        quarterlyAfterSecond: demo.demo_user.permissions.quarterly,
+        flag: flags.periodPermsOpen
+      };
+    });
+    check('四期权限迁移：显式false一次性翻转且标记防二次覆盖', migration.firstCalled === true &&
+      migration.afterFirst.kpi === true && migration.afterFirst.quarterly === true && migration.afterFirst.monthly === true && migration.afterFirst.mbo === true &&
+      migration.afterFirst.talent === false && migration.secondCalled === false && migration.quarterlyAfterSecond === false && migration.flag === true, migration);
     check('首页月度计划按钮接入真实权限判断并深链月度计划页（Plan 62 M4）', permissionDefinitions.buttonPerm === 'monthly' && permissionDefinitions.buttonOnclick === "enterModule('workplan',{mode:'month'})", permissionDefinitions);
 
     await page.evaluate(() => enterModule('system'));

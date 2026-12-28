@@ -4550,6 +4550,32 @@ forceCleanShadowUsers();
   }catch(e){console.warn('[V0.7.1en] 幽灵下属清理失败',e);}
 })();
 
+// ★ Plan 62 (2026-12-28 Tiger)：四期权限全员开放的一次性幂等迁移
+// 历史显式保存的 kpi/quarterly/monthly/mbo:false 统一升级为 true；
+// 带迁移标记，管理员后续单独关闭的显式设置不再被覆盖
+function _migratePeriodPermsOpen(users,parsedFlags){
+  try{
+    var flags=parsedFlags||{};
+    if(flags.periodPermsOpen)return false;
+    var changed=false;
+    for(var uid in users){
+      var u=users[uid];
+      if(!u||typeof u!=='object')continue;
+      if(!u.permissions)u.permissions={};
+      ['kpi','quarterly','monthly','mbo'].forEach(function(k){
+        if(u.permissions[k]!==true){u.permissions[k]=true;changed=true;}
+      });
+    }
+    // 幂等：同时标记传入的 flags 对象与持久化副本，二次调用被跳过
+    flags.periodPermsOpen=true;
+    var out={};
+    for(var k in users){if(users.hasOwnProperty(k))out[k]=users[k];}
+    out._migrations=flags;
+    try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(out));}catch(e){}
+    return changed;
+  }catch(e){return false;}
+}
+
 function loadUserSettings(){
   try{
     var saved=localStorage.getItem('HWM_USER_SETTINGS');
@@ -4558,7 +4584,8 @@ function loadUserSettings(){
       var localCount=Object.keys(parsed).length;
       var merged={};
       for(var k in parsed){
-        if(parsed.hasOwnProperty(k))merged[k]=parsed[k];
+        // ★ _migrations 为迁移标记键，仅用于 flag 判断，绝不进入运行态 USERS
+        if(parsed.hasOwnProperty(k)&&k!=='_migrations')merged[k]=parsed[k];
       }
       // ★ V0.6.1ey: 如果本地用户数 < 默认用户数的 2/3（即 < 8），自动补全缺失的默认用户
       var defKeys=Object.keys(_DEFAULT_USERS);
@@ -4574,6 +4601,7 @@ function loadUserSettings(){
           if(!found){merged[key]=JSON.parse(JSON.stringify(defUser));}
         }
       }
+
       // 确保当前登录用户的 subordinates 不为空
       var curUid=sessionStorage.getItem(AUTH_UID_KEY)||'';
       if(curUid&&merged[curUid]&&_DEFAULT_USERS[curUid]&&_DEFAULT_USERS[curUid].subordinates){
@@ -4589,6 +4617,8 @@ function loadUserSettings(){
         }
       }
       syncUsersFromCloud();
+      // ★ 四期权限全员开放迁移（幂等）
+      _migratePeriodPermsOpen(merged,parsed._migrations);
       return merged;
     }
   }catch(e){console.warn('HWM: loadUserSettings failed',e);}

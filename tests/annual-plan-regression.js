@@ -56,7 +56,7 @@ function check(name, pass, details) {
         __nombo__: person('__nombo__', Object.assign({}, perms, { mbo: false }))
       };
       USERS.__nombo__.pwd = 'isolated-pwd';
-      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(USERS));
+      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(Object.assign({ _migrations: { periodPermsOpen: true } }, USERS)));
       localStorage.setItem('hwm_annual_visibility_尤亚君', JSON.stringify({ sharedTo: ['年度管理员'] }));
       // 预置尤亚君的 2027 年度计划（含两条任务），供审阅/共享场景使用
       localStorage.setItem('hwm_plan_year_尤亚君', JSON.stringify({

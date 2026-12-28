@@ -58,7 +58,7 @@ function check(name, pass, details) {
         __nomonth__: person('__nomonth__', permsNoMonth)
       };
       USERS.__nomonth__.pwd = 'isolated-pwd';
-      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(USERS));
+      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(Object.assign({ _migrations: { periodPermsOpen: true } }, USERS)));
       localStorage.setItem('hwm_month_visibility_尤亚君', JSON.stringify({ sharedTo: ['月度管理员'] }));
       window.__seedMonth = function (name, year, m, tasks) {
         const plan = {

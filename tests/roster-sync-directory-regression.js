@@ -104,7 +104,7 @@ function hasPeriodsPermission(user) {
       syncUsersFromCloud = original;
       return {
         returnedCount: Object.keys(returned).length,
-        storedCount: Object.keys(JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}')).length
+        storedCount: Object.keys(JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}')).filter(key => key !== '_migrations').length
       };
     });
     check('合法227人本地目录不被人数阈值清空', threshold.returnedCount === 227 && threshold.storedCount === 227, threshold);
@@ -119,7 +119,7 @@ function hasPeriodsPermission(user) {
     await settle(() => Object.keys(USERS).length === 227);
     const cloudMerge = await page.evaluate(() => ({
       memoryCount: Object.keys(USERS).length,
-      storedCount: Object.keys(JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}')).length,
+      storedCount: Object.keys(JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}')).filter(key => key !== '_migrations').length,
       hasLast: !!USERS['测试用户226']
     }));
     check('本地11人与云端227人合并时补齐全部缺失账号', cloudMerge.memoryCount === 227 && cloudMerge.storedCount === 227 && cloudMerge.hasLast, cloudMerge);
@@ -134,7 +134,7 @@ function hasPeriodsPermission(user) {
     await settle(() => Object.keys(USERS).length === 227);
     const snapshotMerge = await page.evaluate(() => ({
       memoryCount: Object.keys(USERS).length,
-      storedCount: Object.keys(JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}')).length,
+      storedCount: Object.keys(JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}')).filter(key => key !== '_migrations').length,
       custom: USERS['测试用户000'] && USERS['测试用户000'].custom,
       hasLast: !!USERS['测试用户226']
     }));

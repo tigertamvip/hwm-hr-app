@@ -54,7 +54,7 @@ function check(name, pass, details) {
         __noquarter__: person('__noquarter__', permsNoQuarter)
       };
       USERS.__noquarter__.pwd = 'isolated-pwd';
-      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(USERS));
+      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(Object.assign({ _migrations: { periodPermsOpen: true } }, USERS)));
       allEmployees = [];
       window.__PRELOADED_EMPLOYEES__ = [];
     });

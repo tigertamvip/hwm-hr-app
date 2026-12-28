@@ -75,7 +75,7 @@ function check(name, pass, details) {
         __noquarter__: person('__noquarter__', permsNoQuarter)
       };
       USERS.__noquarter__.pwd = 'isolated-pwd';
-      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(USERS));
+      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(Object.assign({ _migrations: { periodPermsOpen: true } }, USERS)));
       localStorage.setItem('hwm_quarter_visibility_尤亚君', JSON.stringify({ sharedTo: ['季度管理员'] }));
       // 预置尤亚君当年一季度计划（审阅/共享场景）
       window.__seedQuarter = function (name, year, q, tasks) {
