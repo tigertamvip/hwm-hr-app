@@ -1007,20 +1007,44 @@ function ppSaveAndGoHome() {
 
 // ---------- 路由 ----------
 // enterModule('workplan', {mode:'year',year:2027}) 或 URL hash '#plan=year,2027'
-function ppApplyRoute(opts) {
+// 解析周期模式路由参数（opts 优先，其次 URL hash）
+function ppParseRoute(opts) {
   opts = opts || {};
-  if (!opts.mode) {
+  var route = {};
+  if (opts.mode) route.mode = opts.mode;
+  if (opts.year) route.year = parseInt(opts.year, 10);
+  if (opts.quarter) route.quarter = parseInt(opts.quarter, 10);
+  if (opts.month) route.month = parseInt(opts.month, 10);
+  if (!route.mode) {
     try {
       var m = /^#plan=(\w+)(?:,(\d+))?(?:,(\d+))?$/.exec(location.hash || '');
       if (m) {
-        opts.mode = m[1];
-        if (m[2]) opts.year = parseInt(m[2], 10);
-        if (m[3]) { if (opts.mode === 'quarter') opts.quarter = parseInt(m[3], 10); else opts.month = parseInt(m[3], 10); }
+        route.mode = m[1];
+        if (m[2]) route.year = parseInt(m[2], 10);
+        if (m[3]) { if (route.mode === 'quarter') route.quarter = parseInt(m[3], 10); else route.month = parseInt(m[3], 10); }
       }
     } catch (e) {}
   }
-  if (!opts.mode || opts.mode === 'week') return;
-  setPeriodMode(opts.mode, opts);
+  return route.mode ? route : null;
+}
+// ★ 周期模式深链直接入口：跳过 weekly 自动选中链，避免其晚到渲染覆盖周期视图（M4 截图走查发现）
+function ppEnterPeriodDirect(route) {
+  try {
+    if (typeof _wpViewingShared !== 'undefined') _wpViewingShared = null;
+    if (typeof _wpViewingSubordinate !== 'undefined') _wpViewingSubordinate = null;
+    if (typeof _wpViewingDeptMember !== 'undefined') _wpViewingDeptMember = null;
+  } catch (e) {}
+  setPeriodMode(route.mode, route);
+}
+function ppApplyRoute(opts) {
+  opts = opts || {};
+  var route = ppParseRoute(opts);
+  // ★ 无模式参数时复位为周模式（防止周期模式残留，如月度后再进仍是月度）
+  if (!route || route.mode === 'week') {
+    if (_ppState.mode !== 'week') setPeriodMode('week');
+    return;
+  }
+  setPeriodMode(route.mode, route);
 }
 
 // ---------- HTML 转义（复用 mbo.js 的 _h） ----------

@@ -59,7 +59,7 @@ function check(name, pass, details) {
     });
     check('月度计划加入权限定义并保持建设中标记', permissionDefinitions.moduleListed && permissionDefinitions.label === '月度计划' && permissionDefinitions.live === false, permissionDefinitions);
     check('管理员与普通员工默认均开放月度计划（年季月周全部开放）', permissionDefinitions.adminDefault === true && permissionDefinitions.staffDefault, permissionDefinitions);
-    check('首页月度计划按钮接入真实权限判断', permissionDefinitions.buttonPerm === 'monthly' && permissionDefinitions.buttonOnclick === "moduleBuilding('monthly')", permissionDefinitions);
+    check('首页月度计划按钮接入真实权限判断并深链月度计划页（Plan 62 M4）', permissionDefinitions.buttonPerm === 'monthly' && permissionDefinitions.buttonOnclick === "enterModule('workplan',{mode:'month'})", permissionDefinitions);
 
     await page.evaluate(() => enterModule('system'));
     await page.waitForSelector('#sysMaintenanceView', { state: 'visible' });

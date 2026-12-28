@@ -3227,7 +3227,7 @@ function togglePortalTips(){
 .guide-logout-btn:hover{background:var(--logout-button-bg-hover)}
 .guide-center{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9vh}
 .guide-title-bar{padding:12px 44px;border-radius:6px;background:rgba(8,20,44,.72);color:#fff;font-size:20px;font-weight:500;letter-spacing:2px;text-align:center}
-.guide-panel{margin-top:48px;width:min(860px,92vw);padding:30px 34px;border-radius:6px;background:rgba(8,20,44,.55);display:grid;grid-template-columns:repeat(4,1fr);gap:30px 32px}
+.guide-panel{margin-top:48px;width:min(860px,92vw);padding:30px 34px;border-radius:6px;background:rgba(8,20,44,.55);display:grid;grid-template-columns:repeat(3,1fr);gap:30px 32px}
 .guide-btn{height:77.44px;border:none;border-radius:4px;background:#3B7DB4;color:#fff;font-size:16px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:background .15s,transform .1s}
 .guide-btn:hover{background:#2E6A9A}
 .guide-btn:active{transform:scale(.97)}
@@ -3243,11 +3243,12 @@ function togglePortalTips(){
   <div class="guide-center">
     <div class="guide-title-bar">团队目标计划协同助手<div style="font-size:11px;font-weight:400;letter-spacing:1px;opacity:.75;margin-top:4px">Team Goal &amp; Plan Collaboration Assistant</div></div>
     <div class="guide-panel">
-      <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">年度目标</button>
-      <button class="guide-btn" data-perm="monthly" onclick="moduleBuilding('monthly')">月度计划</button>
+      <button class="guide-btn" data-perm="mbo" onclick="enterModule('workplan',{mode:'year'})">年度目标</button>
+      <button class="guide-btn" data-perm="quarterly" onclick="enterModule('workplan',{mode:'quarter'})">季度计划</button>
+      <button class="guide-btn" data-perm="monthly" onclick="enterModule('workplan',{mode:'month'})">月度计划</button>
       <button class="guide-btn" data-perm="mbo" onclick="enterModule('workplan')">每周任务</button>
       <button class="guide-btn" data-perm="talent" onclick="enterModule('pm')">项目管理</button>
-      <button class="guide-btn" onclick="moduleBuilding()">建言献策</button>
+      <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">建言献策</button>
       <button class="guide-btn" data-perm="hr" onclick="enterModule('hr')">员工档案</button>
       <button class="guide-btn" data-perm="dashboard" onclick="enterModule('dashboard')">数据中心</button>
       <button class="guide-btn" data-perm="system" onclick="enterModule('system')">系统维护</button>
@@ -6174,9 +6175,15 @@ function enterModule(mod, opts){
       }
       wv.style.display='flex';
       wv.style.flexDirection='column';
-      initWPModule();
-      // ★ Plan 62: 周期模式路由（如 enterModule('workplan',{mode:'year',year:2027}) 或 #plan=hash）
-      if(typeof ppApplyRoute==='function'){try{ppApplyRoute(opts||{});}catch(e){console.warn('[PP] route failed:',e);}}
+      // ★ Plan 62: 周期模式深链跳过 weekly 初始化链（防止自动选中渲染晚到覆盖周期视图）；
+      // 默认/周模式走 initWPModule，再经 ppApplyRoute 复位为周模式
+      var _ppRoute=(typeof ppParseRoute==='function')?ppParseRoute(opts||{}):null;
+      if(_ppRoute&&_ppRoute.mode&&_ppRoute.mode!=='week'&&typeof ppEnterPeriodDirect==='function'){
+        try{ppEnterPeriodDirect(_ppRoute);}catch(e){console.warn('[PP] direct enter failed:',e);}
+      }else{
+        initWPModule();
+        if(typeof ppApplyRoute==='function'){try{ppApplyRoute(opts||{});}catch(e){console.warn('[PP] route failed:',e);}}
+      }
     }catch(e){
       console.error('WorkPlan enterModule error:',e);
       _showAlert('MBO模块加载失败：'+e.message);
