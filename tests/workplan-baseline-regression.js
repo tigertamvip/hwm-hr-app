@@ -73,13 +73,18 @@ function check(name, pass, details) {
   }
 
   try {
-    // ========== 场景A：无 mbo 权限用户的门户锁定（先行，避免后续状态污染） ==========
+    // ========== 场景A：无 mbo 权限用户 workplan 模块进入守卫（先行，避免后续状态污染）
+    // ★ Tiger 2026-12-28 四期按钮合并为「目标管理」（data-perm=monthly），每周任务按钮不再存在；
+    // mbo 权限守卫改为模块级校验：无 mbo 权限 enterModule('workplan') 被拒、guideView 保持显示
     await loginAs('__nombo__', 'isolated-pwd');
-    const nomboLock = await page.evaluate(() => {
-      const btn = document.querySelector('#guideView .guide-btn[data-perm="mbo"]');
-      return { exists: !!btn, locked: btn && btn.classList.contains('guide-btn--locked') };
-    });
-    check('无mbo权限用户的门户每周任务按钮被锁', nomboLock.exists && nomboLock.locked === true, nomboLock);
+    await page.evaluate(() => enterModule('workplan'));
+    await page.waitForTimeout(400);
+    const nomboGuard = await page.evaluate(() => ({
+      guideVisible: document.getElementById('guideView').style.display !== 'none',
+      wpShown: document.getElementById('workPlanView').style.display !== 'none',
+      mboBtnExists: !!document.querySelector('#guideView .guide-btn[data-perm="mbo"]')
+    }));
+    check('无mbo权限用户进入workplan被拒且门户无mbo按钮', nomboGuard.guideVisible && !nomboGuard.wpShown && !nomboGuard.mboBtnExists, nomboGuard);
 
     // ========== 场景B：管理员主流程 ==========
     await loginAs('__baseline_admin__', 'isolated-pwd');
