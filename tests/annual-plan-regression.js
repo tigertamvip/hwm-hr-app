@@ -191,11 +191,16 @@ function check(name, pass, details) {
       input.value = '年度回归任务';
       ppCommitEditCell(input);
     });
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => {
+      const data = JSON.parse(localStorage.getItem('hwm_plan_year_年度管理员') || '{}');
+      const plan = data['Y2027'];
+      return plan && plan.tasks.length === 2 && plan.tasks[0].work === '年度回归任务' &&
+        document.querySelector('.pp-table') && document.querySelector('.pp-table').textContent.indexOf('年度回归任务') >= 0;
+    }, { timeout: 8000 }).catch(() => {});
     const editState = await page.evaluate(() => {
       const data = JSON.parse(localStorage.getItem('hwm_plan_year_年度管理员') || '{}');
       const plan = data['Y2027'];
-      return { count: plan ? plan.tasks.length : 0, work0: plan ? plan.tasks[0].work : '', rendered: document.querySelector('.pp-table')?.textContent.indexOf('年度回归任务') >= 0 };
+      return { count: plan ? plan.tasks.length : 0, work0: plan ? plan.tasks[0].work : '', rendered: !!(document.querySelector('.pp-table') && document.querySelector('.pp-table').textContent.indexOf('年度回归任务') >= 0) };
     });
     check('新增行与单元格编辑持久化到localStorage', editState.count === 2 && editState.work0 === '年度回归任务' && editState.rendered, editState);
 
@@ -235,7 +240,7 @@ function check(name, pass, details) {
       btnText: document.querySelector('#wpToolbar button[onclick="submitPPPlan()"]')?.textContent.trim(),
       summaryBtn: document.querySelector('#wpToolbar button[onclick="submitPPSummary()"]')?.textContent.trim()
     }));
-    check('提交计划后按钮变为已提交状态', submitState.submitted && submitState.btnText.indexOf('已提交计划') >= 0, submitState);
+    check('提交计划后按钮变为撤回状态', submitState.submitted && submitState.btnText === '撤回计划', submitState);
     await page.evaluate(() => {
       _ppState.plan.summarySubmittedAt = new Date().toISOString();
       savePPPlan(_ppState.plan);
@@ -246,7 +251,7 @@ function check(name, pass, details) {
       locked: _ppEditingLocked(_ppState.plan),
       summaryBtn: document.querySelector('#wpToolbar button[onclick="submitPPSummary()"]')?.textContent.trim()
     }));
-    check('提交小结后编辑锁定且按钮已提交', lockState.locked && lockState.summaryBtn.indexOf('已提交小结') >= 0, lockState);
+    check('提交小结后编辑锁定且按钮变为撤回', lockState.locked && lockState.summaryBtn === '撤回小结', lockState);
     // 撤回恢复
     await page.evaluate(() => {
       _ppState.plan.summarySubmittedAt = null;

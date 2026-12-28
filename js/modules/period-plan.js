@@ -312,10 +312,21 @@ function _ppBuildHTML(plan) {
     html += '<div class="wp-toolbar-group wp-toolbar-group--tools">';
     html += '<button class="wp-btn-export" onclick="ppExportPlan()"><span>导出计划</span></button>';
   } else {
+    // ★ 与周计划同款简约按钮（Tiger 2026-12-28）：撤回/锁定状态变体一致，无步骤徽章
     var planSubmitted = !!plan.submittedAt;
     var summarySubmitted = !!plan.summarySubmittedAt;
-    html += '<button onclick="submitPPPlan()" class="wp-btn-primary wp-workflow-step" data-step="' + (planSubmitted ? '✓' : '1') + '"><span>' + (planSubmitted ? '✓ 已提交计划 ' + plan.submittedAt.slice(0, 10) : '提交计划') + '</span></button>';
-    html += '<button onclick="submitPPSummary()" class="wp-btn-summary wp-workflow-step" data-step="' + (summarySubmitted ? '✓' : '2') + '"><span>' + (summarySubmitted ? '✓ 已提交小结 ' + plan.summarySubmittedAt.slice(0, 10) : '提交小结') + '</span></button>';
+    if (planSubmitted) {
+      if (plan.bossEvaluated) html += '<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒 计划已提交</span></button>';
+      else html += '<button onclick="submitPPPlan()" class="wp-btn-toggle-submitted"><span>撤回计划</span></button>';
+    } else {
+      html += '<button onclick="submitPPPlan()" class="wp-btn-primary"><span>提交计划</span></button>';
+    }
+    if (summarySubmitted) {
+      if (plan.bossEvaluated) html += '<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒 小结已提交</span></button>';
+      else html += '<button onclick="submitPPSummary()" class="wp-btn-toggle-submitted"><span>撤回小结</span></button>';
+    } else {
+      html += '<button onclick="submitPPSummary()" class="wp-btn-summary"><span>提交小结</span></button>';
+    }
     html += '<input type="file" id="ppImportFileInput" accept=".xlsx" style="display:none" onchange="handlePPImport(this)">';
     html += '</div>';
     html += '<div class="wp-toolbar-group wp-toolbar-group--tools">';
