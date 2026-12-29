@@ -960,13 +960,14 @@ function _sysRosterSyncScan(syncMode){
   // ★ 关键安全设计：只清理"花名册中标记为离职"的用户 + "花名册外"的用户，不碰其他 USERS
   // ★ V0.7.1io：花名册外用户清理——USERS 中有、但花名册已不存在的用户（历史遗留脏数据，如许文静/韩晓宇/郑海峰）
   // 保护：管理员与默认名单用户绝不清理（_isProtectedFromPurge）
+  // ★ V0.7.1is 修复：toOrphan 存 uid（USERS 键），判定 name/uid 双查——此前存 name，SYXF 用户 name 带后缀与键不一致导致 delete 失败
   for(var uid in USERS){
     if(!USERS.hasOwnProperty(uid))continue;
     var uu=USERS[uid];
     var nm=(uu&&uu.name)||uid;
-    if(allRosterNames[nm])continue;              // 花名册中仍存在 → 保留
+    if(allRosterNames[nm]||allRosterNames[uid])continue;  // 花名册中存在（按姓名或用户名）→ 保留
     if(_isProtectedFromPurge(nm,uu))continue;    // 管理员/默认用户 → 保护
-    toOrphan.push(nm);
+    toOrphan.push(uid);
   }
   // ★ Tiger 2026-12-29：按同步范围过滤——仅新增时不删不更新组织信息；仅离职时不增不更新
   if(syncMode==='add'){toRemove=[];toUpdate=[];toPurge=[];toOrphan=[];}
@@ -1045,7 +1046,7 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
   if(toOrphan.length>0){
     html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#D64352;font-size:16px">🗑</span><strong style="color:#D64352">花名册外用户清理 '+toOrphan.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（系统用户中存在、但花名册已无此人）</span></div>';
     html+='<div style="background:#fef2f2;border-radius:4px;padding:6px 10px;margin-bottom:10px;font-size:12px">';
-    for(var or2=0;or2<toOrphan.length;or2++){html+=esc(toOrphan[or2])+(or2<toOrphan.length-1?'、':'');}
+    for(var or2=0;or2<toOrphan.length;or2++){var onm=(USERS[toOrphan[or2]]&&USERS[toOrphan[or2]].name)||toOrphan[or2];html+=esc(onm)+(or2<toOrphan.length-1?'、':'');}
     html+='</div>';
   }
 
@@ -1116,10 +1117,13 @@ function sysDoRosterSync(){
     if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toPurge[pj]);
   }
   // ★ V0.7.1io: 花名册外用户清理（USERS 中有、花名册已无此人）
+  // ★ V0.7.1is 修复：按 uid 删除 USERS，按 name 级联清下属引用（removeSubordinateRefs 以姓名为键）
   var orphanned=0;
   for(var oj=0;oj<toOrphan.length;oj++){
-    if(USERS[toOrphan[oj]]){delete USERS[toOrphan[oj]];orphanned++;}
-    if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toOrphan[oj]);
+    var ouid=toOrphan[oj];
+    var oname=(USERS[ouid]&&USERS[ouid].name)||ouid;
+    if(USERS[ouid]){delete USERS[ouid];orphanned++;}
+    if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(oname);
   }
   if(added>0||updated>0||removed>0||purged>0||orphanned>0){
     saveUserSettings();if(typeof syncAllToCloud==='function')syncAllToCloud();sysRenderUserTable();
