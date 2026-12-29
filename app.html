@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ij" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.1ik" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2026-12-28-17-11 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -7145,7 +7145,8 @@ function parseDate(val){
 
 // 需要保留不被导入覆盖的字段；TOP5允许随新模板更新/清空，旧模板无TOP5列时仍保留。
 // ★ Tiger 2026-12-29：top5/健康信息/学历信息在花名册中有对应列，允许花名册导入更新（有值且不同才覆盖），故从保留清单排除
-var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return ['top5','lastCheckupDate','lastCheckupResult','checkupFailedItems','nextCheckupDate','graduationDate','highestSchool','highestMajor','highestGraduationDate'].indexOf(key)<0;});
+// ★ Tiger 2026-12-29：resignDate 一并放行（花名册「离职时间」有值且不同时以花名册为准，空值保留）
+var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return ['top5','lastCheckupDate','lastCheckupResult','checkupFailedItems','nextCheckupDate','graduationDate','highestSchool','highestMajor','highestGraduationDate','resignDate'].indexOf(key)<0;});
 PRESERVED_FIELDS.unshift('photo');
 var _importHasTop5=false;
 
@@ -7194,6 +7195,18 @@ var ALL_IMPORT_FIELDS=Object.keys(FIELD_MAP);
 // ★ Tiger 2026-12-29：补 resignDate/ssStartDate（此前遗漏导致离职时间以数字序列号入库，渲染层 s.match 崩溃）
 var DATE_FIELDS=['entryDate','regularDate','birthday','birthDate','resignDate','ssStartDate','lastCheckupDate','nextCheckupDate','graduationDate','highestGraduationDate'];
 
+// ★ Tiger 2026-12-29：花名册状态值归一到程序体系——
+// 「离职」→「已离职」（否则 isResigned/isActive 不识别，离职员工仍按在职显示）
+function _normalizeEmpStatus(v){
+  var s=String(v||'').trim();
+  if(!s)return '';
+  if(s==='离职'||s==='已离职'||/^quit$|^left$|^resigned$/i.test(s))return '已离职';
+  if(s==='转正'||s==='已转正'||s==='正式'||s==='在职')return '已转正';
+  if(s==='试用'||s==='试用期')return '试用期';
+  if(s==='劳务'||s==='劳务工')return '劳务';
+  return s;
+}
+
 function parseAllFields(row){
   var emp={};
   for(var f=0;f<ALL_IMPORT_FIELDS.length;f++){
@@ -7201,6 +7214,9 @@ function parseAllFields(row){
     var val=findField(row,FIELD_MAP[field]);
     if(DATE_FIELDS.indexOf(field)>=0){
       emp[field]=parseDate(val);
+    }else if(field==='status'){
+      // ★ Tiger 2026-12-29：状态值归一（花名册「离职」→「已离职」）
+      emp[field]=_normalizeEmpStatus(val);
     }else{
       // ★ Tiger 2026-12-29：统一字符串化（数字工号/年龄/工龄转字符串，杜绝下游 trim 崩溃）
       emp[field]=(val===undefined||val===null)?'':String(val);

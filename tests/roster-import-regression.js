@@ -327,6 +327,21 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
     check('导出列与花名册同构：49 列含健康信息尾列', Array.isArray(exportResult) && exportResult.every(x => x.cols === 49) && exportResult[0].healthTail.join('|') === '最近体检日期|最近体检结果|不合格项目|下年体检日期|是否需要自动通知', exportResult);
     check('导出分表口径：在职表含张三、离职表含王五', Array.isArray(exportResult) && exportResult[0].rowCount >= 2 && exportResult[1].rowCount >= 2, exportResult);
 
+    // ========== 用例 8：状态值归一（花名册「离职」→「已离职」，Tiger 2026-12-29） ==========
+    const statusResult = await page.evaluate(() => {
+      return {
+        resigned: _normalizeEmpStatus('离职'),
+        resignedFull: _normalizeEmpStatus('已离职'),
+        regular: _normalizeEmpStatus('转正'),
+        regularFull: _normalizeEmpStatus('已转正'),
+        trial: _normalizeEmpStatus('试用期'),
+        labor: _normalizeEmpStatus('劳务'),
+        empty: _normalizeEmpStatus(''),
+        other: _normalizeEmpStatus('其他状态')
+      };
+    });
+    check('状态归一：离职→已离职、转正→已转正、试用期/劳务保留、空值归空', statusResult.resigned === '已离职' && statusResult.resignedFull === '已离职' && statusResult.regular === '已转正' && statusResult.regularFull === '已转正' && statusResult.trial === '试用期' && statusResult.labor === '劳务' && statusResult.empty === '' && statusResult.other === '其他状态', statusResult);
+
     check('花名册导入回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });
   } finally {
