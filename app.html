@@ -7207,7 +7207,7 @@ async function mergeImport(newRecords){
     if(e.empId)byEmpId[e.empId]=e;
     if(e.name)byName[e.name]=e;
   }
-  var stats={added:0,updated:0,unchanged:0};
+  var stats={added:0,updated:0,unchanged:0,existedBefore:existing.length,addedNames:[]};
   var merged=existing.slice(); // start with existing, will add new ones
 
   for(var j=0;j<newRecords.length;j++){
@@ -7243,11 +7243,14 @@ async function mergeImport(newRecords){
     }else{
       // 新员工
       nr.photo=''; // 照片后续由 applyPhotos 匹配
+      // ★ Tiger 2026-12-29：花名册未提供状态列时默认「试用期」（HR 惯例），保证后续「系统维护用户同步」白名单(已转正/在职/正式/试用/试用期)可识别
+      if(!nr.status)nr.status='试用期';
       merged.push(nr);
       // 同时加入索引
       if(nr.empId)byEmpId[nr.empId]=nr;
       if(nr.name)byName[nr.name]=nr;
       stats.added++;
+      stats.addedNames.push(nr.name);
     }
   }
   // 更新 allEmployees
@@ -7297,6 +7300,42 @@ function _backupHRBeforeImport(){
   }catch(e){console.warn('HR import backup failed',e);return false;}
 }
 
+// ★ Tiger 2026-12-29：「全部覆盖」导入时，档案中在职但缺席花名册的员工标记「已离职」（不物理删除，保留历史）
+function _markAbsentEmployeesResigned(newRecords){
+  var keyByEmpId={},keyByName={};
+  for(var i=0;i<newRecords.length;i++){
+    var nr=newRecords[i];
+    if(nr.empId)keyByEmpId[String(nr.empId)]=true;
+    if(nr.name)keyByName[String(nr.name)]=true;
+  }
+  var removed=[];
+  for(var j=0;j<allEmployees.length;j++){
+    var emp=allEmployees[j];
+    if(!emp||!emp.name)continue;
+    if(typeof isActive==='function'&&!isActive(emp))continue; // 已离职不再重复标记
+    var inRoster=(emp.empId&&keyByEmpId[String(emp.empId)])||keyByName[String(emp.name)];
+    if(!inRoster){
+      emp.status='已离职';
+      removed.push(emp.name);
+    }
+  }
+  return removed;
+}
+
+// ★ Tiger 2026-12-29：花名册导入出现人员增减时，提醒是否同步调整「系统维护」中的用户
+// 同步：复用「从员工档案导入」两阶段预览（新加入自动创建、已离职自动删除）；不同步：可稍后手动同步
+function _promptRosterSyncAfterImport(addedNames,removedNames){
+  var addN=(addedNames||[]).length,rmN=(removedNames||[]).length;
+  if(addN===0&&rmN===0)return;
+  var msg='本次花名册导入检测到人员增减变化：';
+  if(addN>0)msg+='\n· 新加入 '+addN+' 人'+(addN<=5?'（'+addedNames.join('、')+'）':'（'+addedNames.slice(0,5).join('、')+' 等）');
+  if(rmN>0)msg+='\n· 减少 '+rmN+' 人'+(rmN<=5?'（'+removedNames.join('、')+'）':'（'+removedNames.slice(0,5).join('、')+' 等）');
+  msg+='\n\n是否同步调整「系统维护」中的用户？\n同步：新加入的员工自动创建用户、已离职的员工自动删除用户。\n不同步：系统维护中的用户不做任何调整，可稍后手动点击「从员工档案导入」。';
+  _showConfirm(msg,'同步系统维护用户').then(function(ok){
+    if(ok&&typeof sysRosterSync==='function')sysRosterSync();
+  });
+}
+
 function handleFile(e){
   const file=e.target.files[0];
   if(!file)return;
@@ -7342,34 +7381,26 @@ function handleFile(e){
       var importError=_validateHRImportRecords(newRecords);
       if(importError){_showAlert(importError,'导入校验未通过');return;}
       _backupHRBeforeImport();
-      if(allEmployees.length===0||_importMode==='overwrite'){
-        // 首次导入或完整覆盖：直接全量写入
-        allEmployees=applyPhotos(ensureHRFields(newRecords));
-        await saveAllToDB(allEmployees);
-        syncAllToSupabase(allEmployees);
-        renderAll();
-        showToast(_importMode==='overwrite'?'已完整覆盖 '+newRecords.length+' 条员工记录':'成功导入 '+newRecords.length+' 条员工记录');
-      }else if(_importMode==='diff'){
-        // 仅导差异：增量合并
-        var stats=await mergeImport(newRecords);
-        syncAllToSupabase(allEmployees);
-        var parts=[];
-        if(stats.added>0)parts.push('新增 '+stats.added+' 人');
-        if(stats.updated>0)parts.push('更新 '+stats.updated+' 人');
-        if(stats.unchanged>0)parts.push(stats.unchanged+' 人无变化');
-        showToast(parts.length>0?parts.join('，'):'无变化');
-        renderAll();
-      }else{
-        // 默认行为（兼容旧逻辑）：增量合并
-        var stats=await mergeImport(newRecords);
-        syncAllToSupabase(allEmployees);
-        var parts=[];
-        if(stats.added>0)parts.push('新增 '+stats.added+' 人');
-        if(stats.updated>0)parts.push('更新 '+stats.updated+' 人');
-        if(stats.unchanged>0)parts.push(stats.unchanged+' 人无变化');
-        showToast(parts.length>0?parts.join('，'):'无变化');
-        renderAll();
+      // ★ Tiger 2026-12-29：全部覆盖/差异导入统一走智能合并——
+      // 列名自动映射、多余列忽略；按「姓名+工号」匹配相同员工，程序中已有但花名册缺失的字段一律保留；
+      // 花名册字段有值且与程序不同时以花名册为准（mergeImport 内 newVal!=='' 才覆盖）。
+      var stats=await mergeImport(newRecords);
+      var removedNames=[];
+      // ★ 「全部覆盖」语义：花名册即最新全量名单——档案中在职但缺席花名册的员工标记「已离职」
+      if(_importMode==='overwrite'&&stats.existedBefore>0){
+        removedNames=_markAbsentEmployeesResigned(newRecords);
+        if(removedNames.length>0)await saveAllToDB(allEmployees);
       }
+      syncAllToSupabase(allEmployees);
+      var parts=[];
+      if(stats.added>0)parts.push('新增 '+stats.added+' 人');
+      if(stats.updated>0)parts.push('更新 '+stats.updated+' 人');
+      if(removedNames.length>0)parts.push('标记离职 '+removedNames.length+' 人');
+      if(stats.unchanged>0)parts.push(stats.unchanged+' 人无变化');
+      showToast(parts.length>0?parts.join('，'):'无变化');
+      renderAll();
+      // ★ Tiger 2026-12-29：人员增减变化 → 提醒是否同步调整「系统维护」用户
+      _promptRosterSyncAfterImport(stats.addedNames||[],removedNames);
     }catch(err){
       showToast('文件解析失败：'+err.message);
     }

@@ -1,0 +1,214 @@
+// ★ 花名册智能导入专项（Tiger 2026-12-29）
+// 覆盖：①列名智能映射只导入匹配列 ②花名册多余列自动忽略 ③相同员工(姓名+工号)程序字段保留，
+// 字段不同才以花名册为准（全量覆盖/差异导入一致）④「全部覆盖」缺席在职标记已离职
+// ⑤人员增减提醒同步系统维护用户（同步→复用两阶段导入；不同步→不调整）⑥离职删用户链路
+const fs = require('fs');
+const { chromium } = require('playwright-core');
+const baseUrl = process.env.HWM_TEST_URL || 'http://127.0.0.1:8768/app.html?rosterimport=1';
+const results = [];
+const pageErrors = [];
+const nonGet = [];
+function check(name, pass, details) { results.push({ name, pass: !!pass, details }); }
+
+(async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.route('**/*', route => {
+    const request = route.request();
+    const url = request.url();
+    if (request.method() !== 'GET' && request.method() !== 'HEAD') {
+      nonGet.push({ method: request.method(), url });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    }
+    if (/users-snapshot\.json/.test(url)) return route.fulfill({ status: 200, contentType: 'application/json', body: '{"users":{}}' });
+    if (/\/(api\/)?rest\/v1\//.test(url) || /supabase\.co/.test(url)) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    if (/^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//.test(url)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* isolated test stub */' });
+    return route.continue();
+  });
+
+  try {
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof enterModule === 'function' && typeof handleFile === 'function');
+    // —— 环境：探针 admin（档案编辑权+系统维护权），档案 3 人，USERS 含 2 个账号 ——
+    await page.evaluate(() => {
+      const perms = { mbo: true, hr: true, editHr: true, kpi: true, monthly: true, quarterly: true, talent: true, learning: false, payroll: false, ideas: false, policies: false, maintenance: true, decision: false, dashboard: false, rd: false };
+      USERS = {
+        __probe__: { pwd: 'p', name: '探针管理员', role: 'admin', org_role: 'general_manager', center: '总经办', dept: '总经办', position: '总经理', centerKeyword: '', permissions: perms, subordinates: {}, reports: _defaultReports() },
+        张三: { pwd: 'x', name: '张三', role: 'staff', org_role: 'staff', center: '研发中心', dept: '产品研发部', position: '工程师', centerKeyword: '', permissions: perms, subordinates: {}, reports: _defaultReports() },
+        王五: { pwd: 'x', name: '王五', role: 'staff', org_role: 'staff', center: '制造中心', dept: '生产部', position: '班组长', centerKeyword: '', permissions: perms, subordinates: {}, reports: _defaultReports() }
+      };
+      localStorage.setItem('HWM_USER_SETTINGS', JSON.stringify(USERS));
+      allEmployees = [
+        { name: '张三', empId: 'E001', dept: '产品研发部', position: '工程师', email: 'zhangsan@test.com', phone: '13800000001', status: '已转正', center: '研发中心' },
+        { name: '李四', empId: 'E002', dept: '产品研发部', position: '设计师', email: '', phone: '13800000002', status: '已转正', center: '研发中心' },
+        { name: '王五', empId: 'E003', dept: '生产部', position: '班组长', email: 'wangwu@test.com', phone: '13800000003', status: '已转正', center: '制造中心' }
+      ];
+      window.__PRELOADED_EMPLOYEES__ = [];
+    });
+    await page.fill('#loginUser', '__probe__');
+    await page.fill('#pwdInput', 'p');
+    await page.click('button[onclick="verifyLogin()"]');
+    await page.waitForSelector('#guideView', { state: 'visible' });
+    await page.evaluate(() => enterModule('hr'));
+    await page.waitForTimeout(1800);
+    // 强制种子档案（enterModule 可能从 employees-data.js 预载，覆盖为受控种子）
+    await page.evaluate(async () => {
+      allEmployees = [
+        { name: '张三', empId: 'E001', dept: '产品研发部', position: '工程师', email: 'zhangsan@test.com', phone: '13800000001', status: '已转正', center: '研发中心' },
+        { name: '李四', empId: 'E002', dept: '产品研发部', position: '设计师', email: '', phone: '13800000002', status: '已转正', center: '研发中心' },
+        { name: '王五', empId: 'E003', dept: '生产部', position: '班组长', email: 'wangwu@test.com', phone: '13800000003', status: '已转正', center: '制造中心' }
+      ];
+      if (typeof db !== 'undefined' && db) { try { db.close(); } catch (e) {} db = null; }
+      await saveAllToDB(allEmployees);
+    });
+
+    // ========== 用例 1：diff（差异导入）智能合并 ==========
+    const diffResult = await page.evaluate(async () => {
+      const aoa = [
+        ['姓名', '工号', '部门', '工作邮箱', '花名册独有列XYZ'],
+        ['张三', 'E001', '研发一部', '', '应被忽略A'],          // 改部门、邮箱列空 → 邮箱应保留
+        ['赵六', 'E009', '市场部', 'zhaoliu@test.com', '忽略B']  // 新员工
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([buf], 'roster-diff.xlsx');
+      let toast = '';
+      const origToast = window.showToast;
+      window.showToast = (m) => { toast = String(m); };
+      _importMode = 'diff';
+      handleFile({ target: { files: [file], value: '' } });
+      await new Promise(r => setTimeout(r, 3500));
+      window.showToast = origToast;
+      const z3 = allEmployees.find(e => e.empId === 'E001');
+      const z6 = allEmployees.find(e => e.empId === 'E009');
+      return {
+        toast,
+        z3: z3 ? { dept: z3.dept, email: z3.email, hasXYZ: '花名册独有列XYZ' in z3 } : null,
+        z6: z6 ? { name: z6.name, email: z6.email } : null,
+        total: allEmployees.length
+      };
+    });
+    check('差异导入：列名映射生效（部门更新）', diffResult.z3 && diffResult.z3.dept === '研发一部', diffResult);
+    check('差异导入：花名册多余列自动忽略', diffResult.z3 && diffResult.z3.hasXYZ === false, diffResult);
+    check('差异导入：花名册字段为空时保留程序原邮箱', diffResult.z3 && diffResult.z3.email === 'zhangsan@test.com', diffResult);
+    check('差异导入：新员工自动加入且字段映射', diffResult.z6 && diffResult.z6.name === '赵六' && diffResult.z6.email === 'zhaoliu@test.com' && diffResult.total === 4, diffResult);
+
+    // ========== 用例 2：overwrite（全部覆盖）保留 + 缺席标记离职 ==========
+    const overwriteResult = await page.evaluate(async () => {
+      const aoa = [
+        ['姓名', '工号', '部门', '职位'],
+        ['张三', 'E001', '研发二部', '高级工程师'],   // 再次改部门，仍无邮箱列 → 邮箱继续保留
+        ['赵六', 'E009', '市场部', '专员']
+        // 李四(E002)、王五(E003) 缺席 → 应标记「已离职」
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([buf], 'roster-full.xlsx');
+      let toast = '';
+      const origToast = window.showToast;
+      window.showToast = (m) => { toast = String(m); };
+      _importMode = 'overwrite';
+      handleFile({ target: { files: [file], value: '' } });
+      await new Promise(r => setTimeout(r, 3500));
+      window.showToast = origToast;
+      const z3 = allEmployees.find(e => e.empId === 'E001');
+      const l4 = allEmployees.find(e => e.empId === 'E002');
+      const w5 = allEmployees.find(e => e.empId === 'E003');
+      return {
+        toast,
+        z3: z3 ? { dept: z3.dept, position: z3.position, email: z3.email } : null,
+        l4: l4 ? { status: l4.status, email: l4.email } : null,
+        w5: w5 ? { status: w5.status } : null,
+        total: allEmployees.length,
+        stillExists: allEmployees.filter(e => ['E002', 'E003'].indexOf(e.empId) >= 0).length
+      };
+    });
+    check('全部覆盖：相同员工合并更新（部门/职位以花名册为准）', overwriteResult.z3 && overwriteResult.z3.dept === '研发二部' && overwriteResult.z3.position === '高级工程师', overwriteResult);
+    check('全部覆盖：花名册无邮箱列时保留程序原邮箱（不被清空）', overwriteResult.z3 && overwriteResult.z3.email === 'zhangsan@test.com', overwriteResult);
+    check('全部覆盖：缺席在职员工标记「已离职」且不物理删除', overwriteResult.l4 && overwriteResult.l4.status === '已离职' && overwriteResult.w5 && overwriteResult.w5.status === '已离职' && overwriteResult.stillExists === 2 && overwriteResult.total === 4, overwriteResult);
+
+    // ========== 用例 3：人员增减提醒（差异导入新增 → 弹同步询问） ==========
+    const promptResult = await page.evaluate(async () => {
+      const captured = [];
+      const origConfirm = window._showConfirm;
+      window._showConfirm = (msg, title) => { captured.push({ msg: String(msg), title: String(title) }); return Promise.resolve(false); }; // 选「不同步」
+      const aoa = [['姓名', '工号', '部门'], ['孙七', 'E010', '质量部']];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([buf], 'roster-add.xlsx');
+      _importMode = 'diff';
+      handleFile({ target: { files: [file], value: '' } });
+      await new Promise(r => setTimeout(r, 3500));
+      window._showConfirm = origConfirm;
+      return { captured, usersKeys: Object.keys(USERS).sort(), sunqi: !!allEmployees.find(e => e.empId === 'E010') };
+    });
+    check('新增员工触发「同步系统维护用户」提醒（含新加入名单）', promptResult.captured.length === 1 && promptResult.captured[0].title === '同步系统维护用户' && promptResult.captured[0].msg.indexOf('新加入 1 人') >= 0 && promptResult.captured[0].msg.indexOf('孙七') >= 0, promptResult);
+    check('选择「不同步」：系统维护用户不做任何调整', promptResult.usersKeys.indexOf('孙七') < 0 && promptResult.usersKeys.length === 3, promptResult);
+
+    // ========== 用例 4：选「同步」→ USERS 增减（新加入创建、已离职删除） ==========
+    const syncResult = await page.evaluate(async () => {
+      const origConfirm = window._showConfirm;
+      // 第一次（导入后的同步询问）返回 true；sysRosterSync 内部如有 confirm 也 true
+      window._showConfirm = () => Promise.resolve(true);
+      const aoa = [['姓名', '工号', '部门'], ['钱八', 'E011', '综合部']];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([buf], 'roster-sync.xlsx');
+      _importMode = 'diff';
+      handleFile({ target: { files: [file], value: '' } });
+      await new Promise(r => setTimeout(r, 2500));
+      // 两阶段预览弹层 → 点击「确认导入」执行
+      await new Promise(r => setTimeout(r, 500));
+      if (typeof sysDoRosterSync === 'function') sysDoRosterSync();
+      await new Promise(r => setTimeout(r, 1500));
+      window._showConfirm = origConfirm;
+      const settings = JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}');
+      return {
+        qianba: !!(USERS['钱八'] || settings['钱八']),
+        wangwuRemoved: !USERS['王五'] && !settings['王五'],
+        zhangsanKept: !!USERS['张三']
+      };
+    });
+    check('选择「同步」：新加入员工自动创建用户', syncResult.qianba, syncResult);
+    check('选择「同步」：已标记离职的王五自动删除用户（离职删账号链路打通）', syncResult.wangwuRemoved, syncResult);
+    check('选择「同步」：在职用户张三保留', syncResult.zhangsanKept, syncResult);
+
+    // ========== 用例 5：无增减时不打扰（不弹提醒） ==========
+    const quietResult = await page.evaluate(async () => {
+      const captured = [];
+      const origConfirm = window._showConfirm;
+      window._showConfirm = (msg, title) => { captured.push({ msg: String(msg), title: String(title) }); return Promise.resolve(false); };
+      const aoa = [['姓名', '工号', '部门'], ['张三', 'E001', '研发二部']];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([buf], 'roster-noop.xlsx');
+      _importMode = 'diff';
+      handleFile({ target: { files: [file], value: '' } });
+      await new Promise(r => setTimeout(r, 3000));
+      window._showConfirm = origConfirm;
+      return { captured };
+    });
+    check('无人员增减时不弹同步提醒', quietResult.captured.length === 0, quietResult);
+
+    check('花名册导入回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
+    check('所有非GET请求均被隔离', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });
+  } finally {
+    const report = { passed: results.filter(item => item.pass).length, failed: results.filter(item => !item.pass).length, results, pageErrors, interceptedNonGet: nonGet.length, productionWrites: 0 };
+    fs.writeFileSync('/tmp/hwm-roster-import-report.json', JSON.stringify(report, null, 2));
+    console.log(JSON.stringify(report, null, 2));
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
+    await browser.close();
+    if (report.failed) process.exitCode = 1;
+  }
+})().catch(error => { console.error(error); process.exit(1); });

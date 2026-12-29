@@ -740,9 +740,11 @@ function sysRosterSync(){
     var e=emps[i];if(!e||!e.name)continue;
     var status=(e.status||'').trim();
     // 状态过滤：已离职 → 记录到清理列表（如果 USERS 中有同名用户）
-    var isResigned=false;
-    for(var rs=0;rs<skipStatus.length;rs++){if(status===skipStatus[rs]||status.indexOf(skipStatus[rs])>=0){isResigned=true;break;}}
-    if(isResigned){
+    // ★ Tiger 2026-12-29 修正：优先 HR 统一口径 isResigned（resignDate 或 status='已离职'），否则「离职删用户」因 skipStatus 为空永不生效
+    var isResignedEmp=false;
+    if(typeof isResigned==='function'){isResignedEmp=isResigned(e);}
+    else{for(var rs=0;rs<skipStatus.length;rs++){if(status===skipStatus[rs]||status.indexOf(skipStatus[rs])>=0){isResignedEmp=true;break;}}}
+    if(isResignedEmp){
       if(USERS[e.name])toRemove.push(e.name);
       continue;
     }
