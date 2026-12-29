@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ig" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.1ih" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2026-12-28-17-11 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -7196,7 +7196,8 @@ function parseAllFields(row){
     if(DATE_FIELDS.indexOf(field)>=0){
       emp[field]=parseDate(val);
     }else{
-      emp[field]=val||'';
+      // ★ Tiger 2026-12-29：保留原始类型（数字工号/年龄/工龄），undefined/null 才归空
+      emp[field]=(val===undefined||val===null)?'':val;
     }
   }
   return emp;
@@ -7221,8 +7222,9 @@ async function mergeImport(newRecords){
   var byName={};
   for(var i=0;i<existing.length;i++){
     var e=existing[i];
-    if(e.empId)byEmpId[e.empId]=e;
-    if(e.name)byName[e.name]=e;
+    // ★ Tiger 2026-12-29：工号键统一字符串（数字工号与文本工号同键匹配）
+    if(e.empId)byEmpId[String(e.empId)]=e;
+    if(e.name)byName[String(e.name)]=e;
   }
   var stats={added:0,updated:0,unchanged:0,existedBefore:existing.length,addedNames:[]};
   var merged=existing.slice(); // start with existing, will add new ones
@@ -7232,10 +7234,10 @@ async function mergeImport(newRecords){
     if(!nr.name||nr.name==='未知')continue;
     // 查找匹配
     var existingEmp=null;
-    if(nr.empId&&byEmpId[nr.empId]){
-      existingEmp=byEmpId[nr.empId];
-    }else if(nr.name&&byName[nr.name]){
-      existingEmp=byName[nr.name];
+    if(nr.empId&&byEmpId[String(nr.empId)]){
+      existingEmp=byEmpId[String(nr.empId)];
+    }else if(nr.name&&byName[String(nr.name)]){
+      existingEmp=byName[String(nr.name)];
     }
     if(existingEmp){
       // 检测变化：只更新 Excel 中有值的字段
@@ -7291,7 +7293,8 @@ async function mergeImport(newRecords){
 function _validateHRImportRecords(records){
   var idSeen={},duplicates=[],invalid=[],tooMany=[];
   for(var i=0;i<records.length;i++){
-    var e=records[i],id=(e.empId||'').trim();
+    // ★ Tiger 2026-12-29 修正：工号单元格可能是数字类型（真实花名册），必须先 String 再 trim
+    var e=records[i],id=String(e.empId||'').trim();
     if(id&&idSeen[id]&&duplicates.indexOf(id)<0)duplicates.push(id);
     if(id)idSeen[id]=true;
     var raw=String(e.top5||'').trim();if(!raw)continue;
@@ -7301,10 +7304,11 @@ function _validateHRImportRecords(records){
     if(parsed.length!==parts.length)invalid.push(e.name||id);
   }
   var errors=[];
-  if(duplicates.length)errors.push('工号重复：'+duplicates.slice(0,3).join('、')+(duplicates.length>3?' 等':''));
   if(tooMany.length)errors.push('TOP5超过5项：'+tooMany.slice(0,3).join('、')+(tooMany.length>3?' 等':''));
   if(invalid.length)errors.push('TOP5含非Gallup34项名称：'+invalid.slice(0,3).join('、')+(invalid.length>3?' 等':''));
-  return errors.join('\n');
+  // ★ Tiger 2026-12-29：重复工号降级为警告（真实花名册存在重用/重复录入），不阻断导入，后出现的记录覆盖前者
+  if(duplicates.length)errors._dupWarning='检测到 '+duplicates.length+' 个重复工号（'+duplicates.slice(0,3).join('、')+(duplicates.length>3?' 等':'')+'），已按后出现的记录导入';
+  return errors;
 }
 // 导入前自动保留最近3份本地备份（不含照片，避免localStorage容量过大）。
 function _backupHRBeforeImport(){
@@ -7362,32 +7366,34 @@ function handleFile(e){
     try{
       const data=new Uint8Array(ev.target.result);
       const wb=XLSX.read(data,{type:'array'});
-      // ★ V0.6.1dz: 智能选择 sheet — 扫描所有 sheet，自动选数据最多的那张
-      var bestRows=[], bestCount=0, bestHIdx=-1, bestHdr=null, bestName='';
+      // ★ Tiger 2026-12-29：多分表全部导入——凡含「工号」列的 sheet 都解析合并
+      //（在职员工/离职员工分表一起进；「下月应体检员工」等无工号列的分表自动跳过）
+      var rows=[], importedSheets=[];
+      var _top5Seen=false;
       for(var si=0;si<wb.SheetNames.length;si++){
         var raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[si]],{header:1,defval:''});
         var hIdx=-1;
         for(var i=0;i<Math.min(raw.length,10);i++){
-          var rr=raw[i]||[];
+          var rr=raw[i]||[], hasId=false;
           for(var j=0;j<rr.length;j++){
             var cstr=String(rr[j]||'').trim().toLowerCase();
-            if(cstr.indexOf('姓名')>=0||cstr.indexOf('工号')>=0||cstr==='name'||cstr==='empid'){hIdx=i;break;}
+            if(cstr.indexOf('工号')>=0||cstr==='empid'||cstr==='employeeid'){hasId=true;break;}
           }
-          if(hIdx>=0)break;
+          if(hasId){hIdx=i;break;}
         }
-        if(hIdx<0)continue;
-        var hdr=raw[hIdx],dc=0;
-        for(var r=hIdx+1;r<raw.length;r++){for(var c=0;c<(raw[r]||[]).length;c++){if(raw[r][c]&&String(raw[r][c]).trim()){dc++;break;}}}
-        if(dc>bestCount){bestCount=dc;bestHIdx=hIdx;bestHdr=hdr;bestRows=raw;bestName=wb.SheetNames[si];}
+        if(hIdx<0)continue; // 无工号列 → 非员工分表，跳过
+        var hdr=raw[hIdx];
+        if(!_top5Seen)_top5Seen=hdr.some(function(h){return FIELD_MAP.top5.indexOf(String(h||'').trim())>=0;});
+        var dc=0;
+        for(var r=hIdx+1;r<raw.length;r++){
+          var obj={},rr=raw[r]||[],hasVal=false;
+          for(var c=0;c<hdr.length;c++){if(hdr[c]!=null&&String(hdr[c]).trim()!==''){obj[String(hdr[c]).trim()]=rr[c];if(rr[c]&&String(rr[c]).trim())hasVal=true;}}
+          if(hasVal){rows.push(obj);dc++;}
+        }
+        if(dc>0)importedSheets.push(wb.SheetNames[si]+' '+dc+' 行');
       }
-      if(!bestHdr){showToast('未找到包含"姓名"或"工号"列的工作表，请检查文件格式');return;}
-      _importHasTop5=bestHdr.some(function(h){return FIELD_MAP.top5.indexOf(String(h||'').trim())>=0;});
-      var rows=[];
-      for(var r=bestHIdx+1;r<bestRows.length;r++){
-        var obj={},rr=bestRows[r]||[];
-        for(var c=0;c<bestHdr.length;c++){if(bestHdr[c]!=null&&String(bestHdr[c]).trim()!=='')obj[String(bestHdr[c]).trim()]=rr[c];}
-        rows.push(obj);
-      }
+      if(rows.length===0){showToast('未找到包含"工号"列且含数据行的工作表，请检查文件格式');return;}
+      _importHasTop5=_top5Seen;
       if(rows.length===0){showToast('Excel 中没有数据行');return;}
       var newRecords=[];
       for(var r=0;r<rows.length;r++){
@@ -7395,8 +7401,11 @@ function handleFile(e){
         if(emp.name&&emp.name!=='未知')newRecords.push(emp);
       }
       if(newRecords.length===0){showToast('未识别到员工数据，请检查表头或字段名称');return;}
-      var importError=_validateHRImportRecords(newRecords);
+      var importErrors=_validateHRImportRecords(newRecords);
+      var importError=importErrors&&importErrors.join?importErrors.join('\n'):String(importErrors||'');
       if(importError){_showAlert(importError,'导入校验未通过');return;}
+      if(importErrors&&importErrors._dupWarning)showToast('⚠️ '+importErrors._dupWarning);
+      if(importedSheets.length>1)showToast('已识别 '+importedSheets.length+' 个分表：'+importedSheets.join('、'));
       _backupHRBeforeImport();
       // ★ Tiger 2026-12-29：全部覆盖/差异导入统一走智能合并——
       // 列名自动映射、多余列忽略；按「姓名+工号」匹配相同员工，程序中已有但花名册缺失的字段一律保留；
