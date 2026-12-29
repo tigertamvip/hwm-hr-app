@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1is" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-29-19-45 -->
+<meta name="version" content="V0.7.2a" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-29-20-20 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -3257,7 +3257,7 @@ function togglePortalTips(){
       <button class="guide-btn" data-perm="monthly" onclick="enterModule('workplan',{mode:'month'})">目标管理</button>
       <button class="guide-btn" data-perm="talent" onclick="enterModule('pm')">项目管理</button>
       <button class="guide-btn" data-perm="learning" onclick="enterModule('learning')">学习中心</button>
-      <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">建言献策</button>
+      <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">合理化建议</button>
       <button class="guide-btn" data-perm="hr" onclick="enterModule('hr')">员工信息</button>
       <button class="guide-btn" data-perm="system" onclick="enterModule('system')">系统维护</button>
     </div>
@@ -6355,7 +6355,8 @@ function moduleBuilding(mod){
 }
 
 </script>
-<script src="js/modules/kpi.js"></script>
+<script src="js/modules/community.js?v=72a"></script>
+<script src="js/modules/kpi.js?v=72a"></script>
 <script>
 function logout(){
   try {
@@ -9232,7 +9233,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/rdpm.js?v=11"></script>
 <script src="js/modules/system.js?v=71ia"></script>
 <script src="js/modules/dashboard.js?v=71fo"></script>
-<script src="js/modules/learning.js?v=71iq"></script>
+<script src="js/modules/learning.js?v=72a"></script>
 <script>
 // PWA Service Worker Registration — V0.1.52 永久根治缓存
 if('serviceWorker' in navigator){
