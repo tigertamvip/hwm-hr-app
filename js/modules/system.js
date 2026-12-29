@@ -602,14 +602,18 @@ function sysOpenSubPanel(){
   }
   document.getElementById('sysSubPanelTitle').textContent='设置下属 — '+u.name;
   _sysEditingSubs=JSON.parse(JSON.stringify(u.subordinates||{}));
-  // 填充部门下拉
-  var deptSel=document.getElementById('sysSubDeptFilter');
-  var depts=sysGetAllDepts();
-  deptSel.innerHTML='<option value="">全部部门</option>';
-  for(var i=0;i<depts.length;i++){
-    deptSel.innerHTML+='<option value="'+_h(depts[i])+'">'+_h(depts[i])+'</option>';
+  // ★ V0.7.1ip：填充中心下拉（数据源自员工信息），再级联填充部门下拉
+  var centerSel=document.getElementById('sysSubCenterFilter');
+  if(centerSel){
+    var centers=sysGetAllCenters();
+    centerSel.innerHTML='<option value="">全部中心</option>';
+    for(var ci=0;ci<centers.length;ci++){
+      centerSel.innerHTML+='<option value="'+_h(centers[ci])+'">'+_h(centers[ci])+'</option>';
+    }
+    centerSel.value='';
   }
-  deptSel.value='';
+  // 填充部门下拉（初始为全部中心的部门）
+  _sysSubRenderDeptOptions('');
   document.getElementById('sysSubSearch').value='';
   sysRenderSubList();
   document.getElementById('sysSubPanel').style.setProperty('display','flex','important');
@@ -620,38 +624,73 @@ function sysCloseSubPanel(){
   _sysEditingSubs={};
 }
 
-function sysGetAllDepts(){
+// ★ Tiger 2026-12-29 V0.7.1ip：中心/部门筛选数据源统一为员工信息(花名册)在职员工，移除 USERS 混入（避免冗余/过时部门），随花名册自动适配
+function _sysSubRosterActive(){
+  var emps=(typeof allEmployees!=='undefined'&&allEmployees&&allEmployees.length>0)?allEmployees:(window.__PRELOADED_EMPLOYEES__||[]);
+  var out=[];
+  for(var i=0;i<emps.length;i++){var e=emps[i];if(e&&e.name&&(typeof isActive!=='function'||isActive(e)))out.push(e);}
+  return out;
+}
+function sysGetAllCenters(){
+  var centers={};
+  var emps=_sysSubRosterActive();
+  for(var i=0;i<emps.length;i++){var c=String(emps[i].center||'').trim();if(c)centers[c]=1;}
+  return Object.keys(centers).sort();
+}
+function sysGetAllDepts(center){
   var depts={};
-  var emps=window.__PRELOADED_EMPLOYEES__;
-  if(emps){for(var i=0;i<emps.length;i++){if(emps[i].dept)depts[emps[i].dept]=1;}}
-  // 也加入 USERS 中的部门
-  for(var k in USERS){if(USERS.hasOwnProperty(k)&&USERS[k].dept)depts[USERS[k].dept]=1;}
+  var emps=_sysSubRosterActive();
+  for(var i=0;i<emps.length;i++){
+    var e=emps[i];
+    if(center&&String(e.center||'').trim()!==center)continue;
+    var d=String(e.dept||'').trim();
+    if(d)depts[d]=1;
+  }
   return Object.keys(depts).sort();
+}
+// 中心变化 → 重建部门下拉（仅保留该中心实际部门）→ 重渲染列表
+function sysSubCenterChange(){
+  var center=document.getElementById('sysSubCenterFilter').value;
+  _sysSubRenderDeptOptions(center);
+  sysRenderSubList();
+}
+function _sysSubRenderDeptOptions(center){
+  var deptSel=document.getElementById('sysSubDeptFilter');
+  if(!deptSel)return;
+  var depts=sysGetAllDepts(center);
+  var cur=deptSel.value;
+  deptSel.innerHTML='<option value="">全部部门</option>';
+  for(var i=0;i<depts.length;i++){deptSel.innerHTML+='<option value="'+_h(depts[i])+'">'+_h(depts[i])+'</option>';}
+  deptSel.value=(cur&&depts.indexOf(cur)>=0)?cur:'';
 }
 
 function sysGetFilteredEmps(){
+  var centerEl=document.getElementById('sysSubCenterFilter');
+  var center=centerEl?centerEl.value:'';
   var dept=document.getElementById('sysSubDeptFilter').value;
   var search=(document.getElementById('sysSubSearch').value||'').toLowerCase();
   var emps=(typeof allEmployees!=='undefined'&&allEmployees&&allEmployees.length>0)?allEmployees:(window.__PRELOADED_EMPLOYEES__||[]);
   var result=[];
   var seen={};
-  // 先加员工档案中的
+  // 先加员工信息中的
   for(var i=0;i<emps.length;i++){
     var e=emps[i];
     if(!e.name||!isActive(e))continue;
+    if(center&&String(e.center||'').trim()!==center)continue;
     if(dept&&e.dept!==dept)continue;
     if(search&&e.name.toLowerCase().indexOf(search)<0)continue;
     seen[e.name]=1;
-    result.push({name:e.name,dept:e.dept,position:e.position});
+    result.push({name:e.name,dept:e.dept,position:e.position,center:e.center});
   }
-  // 再加 USERS 中有但不在员工档案中的
+  // 再加 USERS 中有但不在员工信息中的（保留合法账号，但同样受中心/部门过滤）
   for(var k in USERS){
     if(!USERS.hasOwnProperty(k))continue;
     var u=USERS[k];
     if(!u.name||seen[u.name])continue;
+    if(center&&String(u.center||'').trim()!==center)continue;
     if(dept&&u.dept!==dept)continue;
     if(search&&u.name.toLowerCase().indexOf(search)<0)continue;
-    result.push({name:u.name,dept:u.dept,position:u.position});
+    result.push({name:u.name,dept:u.dept,position:u.position,center:u.center});
   }
   return result;
 }
