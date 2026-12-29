@@ -4750,6 +4750,45 @@ function _checkSummarySubmissionStatus(plan){
 }
 
 // ★ V0.1.35: 评分存储 (localStorage: wp_scores_{uid}_{year})
+// ★ Plan 62 积分角色周期（Tiger 2026-12-28）：中心级负责人(center_head)只算季度目标计划积分；
+// 部门级负责人(dept_manager)只算月度目标计划积分；其他角色（含模块主管/一般职员/专家顾问等）只算周工作计划积分。
+// 年度计划对所有角色均不计分。状态推导对所有周期照常执行，仅积分计算与年度聚合按角色门控。
+function _scorePeriodForUser(user){
+  user=user||currentUser||{};
+  var role='';
+  try{role=(typeof getUserOrgRole==='function')?getUserOrgRole(user):((user&&user.org_role)||'');}catch(e){role=(user&&user.org_role)||'';}
+  if(role==='center_head')return 'quarter';
+  if(role==='dept_manager')return 'month';
+  return 'week';
+}
+// 按姓名解析其积分周期（先 USERS，再退 currentUser）
+function _scorePeriodForName(name){
+  if(name&&typeof USERS!=='undefined'){
+    for(var uid in USERS){if(USERS[uid]&&USERS[uid].name===name)return _scorePeriodForUser(USERS[uid]);}
+  }
+  return _scorePeriodForUser(currentUser||{});
+}
+// 周视图查看对象（自己/下属/共享）的积分周期
+function _scorePeriodForViewedUser(){
+  var name='';
+  try{name=(typeof getViewedUserEmp==='function'&&getViewedUserEmp())?(getViewedUserEmp().name||''):'';}catch(e){name='';}
+  if(!name)name=(currentUser&&currentUser.name)||'';
+  return _scorePeriodForName(name);
+}
+// 年度聚合积分时按角色积分周期取计划源：中心级→季度、部门级→月度、其他→周
+function _getPlansForScorePeriod(year){
+  var period=_scorePeriodForViewedUser();
+  var plans=[];
+  if(period==='quarter'){
+    if(typeof getPPPlan==='function'){for(var q=1;q<=4;q++){var pq=getPPPlan('quarter',year,q,null);if(pq)plans.push(pq);}}
+  }else if(period==='month'){
+    if(typeof getPPPlan==='function'){for(var m=1;m<=12;m++){var pm=getPPPlan('month',year,null,m);if(pm)plans.push(pm);}}
+  }else{
+    if(typeof getWP==='function'){for(var mm=1;mm<=12;mm++){for(var w=1;w<=5;w++){var pw=getWP(year,mm,w);if(pw)plans.push(pw);}}}
+  }
+  return plans;
+}
+
 function _getAnnualScores(uid,year){
   if(!uid||!year)return null;
   try{
@@ -4793,6 +4832,8 @@ function _calcWeekScore(plan){
   var sumStatus=_checkSummarySubmissionStatus(plan);
   var revStatus=_checkSubmissionStatus(plan,'review');
   var weekScore=0;
+  // ★ 积分角色门控（Tiger 2026-12-28）：仅「周」积分角色计算周任务积分；状态推导不受门控影响
+  var _allowWeekScore=_scorePeriodForViewedUser()==='week';
 
   // ★ 分类统计（用于明细面板）
   var onTimeScore=0,overdueScore=0,notDoneScore=0,reviewScore=0;
@@ -4803,7 +4844,7 @@ function _calcWeekScore(plan){
   // ★ V0.7.1ep: 计划/小结按时提交的积分机制已取消（Tiger 2026-09-02 指令）——仅保留 submittedStatus/summaryStatus 状态记录，供统计面板计数
 
   // 评价奖励（仅上级按时完成时给下属加分）
-  if(revStatus==='on_time'){weekScore+=2;reviewScore=2;}
+  if(revStatus==='on_time'&&_allowWeekScore){weekScore+=2;reviewScore=2;}
 
   // ★ V0.4.91: 任务完成评分（新积分规则+5工作日宽限期+法定节假日排除）
   var taskScore=0;
@@ -4832,13 +4873,13 @@ function _calcWeekScore(plan){
       }else if(actualDate){
         // ★ 有实际完成日期
         if(actualDate<=tt.plannedDate){
-          tt.status='按时完成'; pts=sc.onTime; onTimeScore+=pts;
+          tt.status='按时完成'; pts=sc.onTime;
         }else{
           var wdOverdue=_countWorkdays(tt.plannedDate,actualDate);
           if(wdOverdue>5){
-            tt.status='未做'; delete tt._manualNotDone; pts=sc.notDone; notDoneScore+=pts;
+            tt.status='未做'; delete tt._manualNotDone; pts=sc.notDone;
           }else{
-            tt.status='逾期完成'; pts=sc.overdue; overdueScore+=pts;
+            tt.status='逾期完成'; pts=sc.overdue;
           }
         }
       }else{
@@ -4848,12 +4889,17 @@ function _calcWeekScore(plan){
         }else{
           var wdPassed=_countWorkdays(tt.plannedDate,today);
           if(wdPassed>5){
-            tt.status='未做'; delete tt._manualNotDone; pts=sc.notDone; notDoneScore+=pts;
+            tt.status='未做'; delete tt._manualNotDone; pts=sc.notDone;
           }else{
             tt.status='进行中'; pts=0;
           }
         }
       }
+      // ★ 积分角色门控：非「周」积分角色积分清零，但上方状态推导已完成
+      if(!_allowWeekScore)pts=0;
+      if(tt.status==='按时完成')onTimeScore+=pts;
+      else if(tt.status==='逾期完成')overdueScore+=pts;
+      else if(tt.status==='未做'&&!tt._manualNotDone)notDoneScore+=pts;
       taskScore+=pts;
       _taskScores.push(pts);
     }
@@ -4866,7 +4912,7 @@ function _calcWeekScore(plan){
   var ratingScore=0;
   var ratingMap={gold:2, silver:1, bronze:0, warn:-1, danger:-2};
   var effectiveRating=plan.weeklyRating||'';
-  if(effectiveRating && ratingMap[effectiveRating]!==undefined){
+  if(effectiveRating && ratingMap[effectiveRating]!==undefined && _allowWeekScore){
     ratingScore=ratingMap[effectiveRating];
   }
   weekScore+=ratingScore;
@@ -4965,12 +5011,13 @@ function _collectYearTasks(year){
 // ★ V0.7.1er: 同一任务（含上周转入链）年度只计一次分，以其最新一周的状态为准（Tiger 2026-09-02 确认：转入任务未按时完成不得重复扣分）
 function _calcYTDScoreByCategory(year){
   var today=_getTodayStr();
-  // 按周序遍历，后出现的同工作内容任务覆盖先出现的（转入副本在后面的周，天然"最新状态赢"）
+  // ★ 按角色积分周期取计划源（Tiger 2026-12-28）：中心级负责人聚合季度、部门级负责人聚合月度、其他角色聚合周。
+  // 按时间序遍历，后出现的同工作内容任务覆盖先出现的（转入副本在后面的期，天然"最新状态赢"）
   var latest={}; // work -> {goal, pts}
-  for(var m=1;m<=12;m++){
-    for(var w=1;w<=5;w++){
-      var plan=getWP(year,m,w);
-      if(!plan||!plan.tasks||plan.exempted)continue;
+  var periodPlans=_getPlansForScorePeriod(year);
+  for(var _ppi=0;_ppi<periodPlans.length;_ppi++){
+    var plan=periodPlans[_ppi];
+    if(!plan||!plan.tasks||plan.exempted)continue;
       for(var ti=0;ti<plan.tasks.length;ti++){
         var t=plan.tasks[ti];
         if(!t||!t.work||!t.work.trim())continue;
@@ -4993,7 +5040,6 @@ function _calcYTDScoreByCategory(year){
         if(!_yKey)continue;
         latest[_yKey]={goal:t.goal,pts:pts};
       }
-    }
   }
   var totals={'重要紧急':0,'重要不急':0,'日常紧急':0,'日常事项':0};
   for(var k in latest){
@@ -5087,57 +5133,8 @@ function _renderEisenhowerMatrix(year){
   return html;
 }
 
-// ★ V0.5.23: 年度计划完成率进度条卡片
-function _renderAnnualProgress(year){
-  var tasks=_collectYearTasks(year);
-  var quads={'重要紧急':[],'重要不急':[],'日常紧急':[],'日常事项':[]};
-  for(var i=0;i<tasks.length;i++){
-    var g=tasks[i].goal||'日常事项';
-    if(quads[g])quads[g].push(tasks[i]);
-    else quads['日常事项'].push(tasks[i]);
-  }
-  var allQuads=['重要紧急','重要不急','日常紧急','日常事项'];
-  var totalCount=0,totalDone=0;
-  // ★ V0.7.1et: 标题改"本年周行动完成概览"；进度条改细（3px/合计4px）
-  var html='<div class="wp-card wp-progress-card"><div class="wp-card-title" style="font-size:13px"><span style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 10v8"/><path d="M17 5v12"/></svg>本年周行动完成概览</span></div>';
-  html+='<div>';
-  for(var qi=0;qi<allQuads.length;qi++){
-    var q=allQuads[qi];
-    var total=quads[q].length;
-    var done=0;
-    for(var j=0;j<quads[q].length;j++){
-      var s=quads[q][j].status||'';
-      if(s==='按时完成'||s==='逾期完成'||s==='✓完成')done++;
-    }
-    totalCount+=total;totalDone+=done;
-    var pct=total>0?Math.round(done/total*100):0;
-    var dotColor=WP_GOAL_COLORS[q]||'#9ca3af';
-    var labelHtml='<span style="color:'+dotColor+';font-size:10px;line-height:1">●</span><span>'+q+'</span>';
-    html+='<div class="wp-progress-row"><span class="wp-progress-label" style="font-size:12px">'+labelHtml+'</span><div class="wp-progress-bar-wrap" style="height:3px"><div class="wp-progress-bar-fill" style="width:'+pct+'%"></div></div><span class="wp-progress-num" style="font-size:12px;width:84px">'+done+'/'+total+' ('+pct+'%)</span></div>';
-  }
-  // 合计行
-  var overallPct=totalCount>0?Math.round(totalDone/totalCount*100):0;
-  html+='<div style="margin-top:6px;padding-top:6px;border-top:1px solid #e5e7eb">';
-  html+='<div class="wp-progress-row"><span class="wp-progress-label" style="font-weight:600;color:#1E3A5F;font-size:13px">合计</span><div class="wp-progress-bar-wrap" style="height:4px"><div class="wp-progress-bar-fill" style="width:'+overallPct+'%;height:4px"></div></div><span class="wp-progress-num" style="font-weight:600;color:#1E3A5F;font-size:13px;width:90px">'+totalDone+'/'+totalCount+' ('+overallPct+'%)</span></div>';
-  html+='</div>';
-  html+='</div>';
-  html+='</div>';
-  return html;
-}
-
-var _wpOverviewTab='matrix';
-var _wpOverviewQuadrant='';
-
-function _overviewGroupTasks(tasks){
-  var quads={'重要紧急':[],'重要不急':[],'日常紧急':[],'日常事项':[]};
-  for(var i=0;i<tasks.length;i++){
-    var goal=tasks[i].goal||'日常事项';
-    if(!quads[goal])goal='日常事项';
-    quads[goal].push(tasks[i]);
-  }
-  return quads;
-}
-
+// ★ Tiger 2026-12-28：默认页签改为「积分明细」（任务分布已删除）
+var _wpOverviewTab='scores';
 function _collectCurrentWeekTasks(plan){
   var tasks=[];
   if(!plan||!plan.tasks)return tasks;
@@ -5151,53 +5148,13 @@ function _collectCurrentWeekTasks(plan){
   return tasks;
 }
 
-function _overviewStatusName(status){
-  var map={'✓完成':'按时完成','⚙推进中':'进行中','⏸暂停':'暂停中','❌未完成':'未做'};
-  return map[status]||status||'进行中';
-}
-
 function _overviewSubmissionText(status){
   return status==='on_time'?'按时':status==='late'?'延迟':status==='exempted'?'已豁免':'待提交';
 }
 
-function _renderOverviewMatrix(year,tasks){
-  var quads=_overviewGroupTasks(tasks);
-  var goals=['重要紧急','重要不急','日常紧急','日常事项'];
-  var html='<div class="wp-overview-quadrants">';
-  for(var i=0;i<goals.length;i++){
-    var goal=goals[i],active=_wpOverviewQuadrant===goal;
-    html+='<button type="button" class="wp-overview-quad wp-quad-'+i+(active?' active':'')+'" data-quad="'+goal+'" onclick="toggleWPOverviewQuadrant(\''+goal+'\')" aria-expanded="'+(active?'true':'false')+'"><span>'+goal+'</span><strong>'+quads[goal].length+'</strong></button>';
-  }
-  html+='</div>';
-  html+='<div id="wpOverviewQuadrantDetail" class="wp-overview-quad-detail">'+(_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,tasks):'')+'</div>';
-  html+='<details class="wp-overview-annual"><summary>年度完成概览（全年）</summary>'+_renderAnnualProgress(year)+'</details>';
-  return html;
-}
-
-function _renderWPQuadrantDetails(goal,currentTasks){
-  var tasks=_overviewGroupTasks(currentTasks)[goal]||[];
-  if(!tasks.length)return '';
-  var counts={};
-  for(var i=0;i<tasks.length;i++){
-    var status=_overviewStatusName(tasks[i].status);
-    counts[status]=(counts[status]||0)+1;
-  }
-  var html='<div class="wp-quad-detail-head"><strong>'+_h(goal)+' · '+tasks.length+'项</strong><span>点击任务可跳转对应周计划</span></div>';
-  html+='<div class="wp-quad-status-counts">';
-  for(var status in counts){
-    if(!counts.hasOwnProperty(status))continue;
-    html+='<span><i style="background:'+(WP_STATUS_COLORS[status]||'#9ca3af')+'"></i>'+_h(status)+' '+counts[status]+'</span>';
-  }
-  html+='</div><div class="wp-overview-task-list">';
-  for(var j=0;j<tasks.length;j++){
-    var task=tasks[j],st=_overviewStatusName(task.status);
-    html+='<button type="button" class="wp-overview-task" onclick="openWPOverviewTask('+task.year+','+task.month+','+task.week+')"><span>'+_h(task.work)+'</span><small>'+_h(st)+' · '+task.month+'月第'+task.week+'周</small></button>';
-  }
-  return html+'</div>';
-}
-
 function setWPOverviewTab(tab){
-  if(['matrix','scores','rules'].indexOf(tab)<0)return;
+  // ★ Tiger 2026-12-28：matrix（任务分布）已删除
+  if(['scores','rules'].indexOf(tab)<0)return;
   _wpOverviewTab=tab;
   var root=document.getElementById('wpTimeMgmtPanel');
   if(!root)return;
@@ -5209,27 +5166,6 @@ function setWPOverviewTab(tab){
   root.querySelectorAll('[data-overview-panel]').forEach(function(panel){
     panel.classList.toggle('active',panel.getAttribute('data-overview-panel')===tab);
   });
-}
-
-function toggleWPOverviewQuadrant(goal){
-  _wpOverviewQuadrant=_wpOverviewQuadrant===goal?'':goal;
-  var root=document.getElementById('wpTimeMgmtPanel');
-  if(!root)return;
-  root.querySelectorAll('.wp-overview-quad').forEach(function(btn){
-    var active=btn.getAttribute('data-quad')===_wpOverviewQuadrant;
-    btn.classList.toggle('active',active);
-    btn.setAttribute('aria-expanded',active?'true':'false');
-  });
-  var detail=document.getElementById('wpOverviewQuadrantDetail');
-  if(detail)detail.innerHTML=_wpOverviewQuadrant?_renderWPQuadrantDetails(_wpOverviewQuadrant,_collectCurrentWeekTasks(_wpCurrent.plan)):'';
-}
-
-function openWPOverviewTask(year,month,week){
-  var yearEl=document.getElementById('wpYear');
-  if(yearEl){yearEl.value=year;syncYearLabel();}
-  var monthEl=document.getElementById('wpMonth');
-  if(monthEl){monthEl.value=month;syncMonthLabel();}
-  selectWP(year,month,week);
 }
 
 // 周计划多行输入框按内容自动增高：输入、初始渲染和只读切换时均完整显示文字。
@@ -5281,13 +5217,13 @@ function _renderTimeManagementPanel(plan){
   html+='<div class="wp-overview-metric"><small>本周任务</small><strong>'+_overviewTasks.length+' 项</strong></div>';
   html+='</div>';
   html+='<div class="wp-overview-tabs" role="tablist">';
-  var tabs=[{key:'matrix',label:'任务分布'},{key:'scores',label:'积分明细'},{key:'rules',label:'规则说明'}];
+  // ★ Tiger 2026-12-28：删除「任务分布」页签与内容（信息冗余，页面过复杂）
+  var tabs=[{key:'scores',label:'积分明细'},{key:'rules',label:'规则说明'}];
   for(var ti=0;ti<tabs.length;ti++){
     var tab=tabs[ti],active=_wpOverviewTab===tab.key;
     html+='<button type="button" role="tab" data-overview-tab="'+tab.key+'" class="'+(active?'active':'')+'" aria-selected="'+(active?'true':'false')+'" onclick="setWPOverviewTab(\''+tab.key+'\')">'+tab.label+'</button>';
   }
   html+='</div>';
-  html+='<div class="wp-overview-panel'+(_wpOverviewTab==='matrix'?' active':'')+'" data-overview-panel="matrix">'+_renderOverviewMatrix(year,_overviewTasks)+'</div>';
 
   html+='<div class="wp-overview-panel'+(_wpOverviewTab==='scores'?' active':'')+'" data-overview-panel="scores">';
   var _ytdCatNames=['重要紧急','重要不急','日常紧急','日常事项'];

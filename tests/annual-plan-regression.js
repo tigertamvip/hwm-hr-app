@@ -459,7 +459,61 @@ function check(name, pass, details) {
       };
     });
     check('自动状态推导：逾期超5工作日→未做、未来→进行中、按时完成、逾期≤5工作日→逾期完成', autoStatus.statuses[0] === '未做' && autoStatus.statuses[1] === '进行中' && autoStatus.statuses[2] === '按时完成' && autoStatus.statuses[3] === '逾期完成' && autoStatus.rendered, autoStatus);
-    check('自动积分与周规则一致（-5/0/2/-1）', autoStatus.scores[0] === -5 && autoStatus.scores[2] === 0 && autoStatus.scores[3] === 2 && autoStatus.scores[4] === -1, autoStatus);
+    // ★ Tiger 2026-12-28 积分角色门控：年度计划对所有角色不计分；状态推导不受影响
+    check('年度计划积分门控：总经理（周积分角色）查看年度计划全部 0 分', autoStatus.scores.every(v => v === 0), autoStatus);
+
+    // ========== ★ 积分角色门控（Tiger 2026-12-28）：中心级→季度、部门级→月度、其他→周 ==========
+    const roleGate = await page.evaluate(() => {
+      const uid = '__annual_admin__';
+      const setRole = (role) => { USERS[uid].org_role = role; currentUser.org_role = role; };
+      const mkTask = () => ({ work: '门控任务', goal: '重要不急', plannedDate: '2026-12-10', actualDate: '2026-12-01', status: '进行中' });
+      const out = {};
+      // 映射函数本身
+      out.mapCenter = _scorePeriodForUser({ org_role: 'center_head' });
+      out.mapDept = _scorePeriodForUser({ org_role: 'dept_manager' });
+      out.mapModule = _scorePeriodForUser({ org_role: 'module_manager' });
+      out.mapStaff = _scorePeriodForUser({ org_role: 'staff' });
+      // 中心级负责人：季度计分（按时完成 +2），年度不计分
+      setRole('center_head');
+      const qPlan = { mode: 'quarter', tasks: [mkTask()] };
+      _ppCalcScore(qPlan);
+      out.centerQuarterScore = qPlan._taskScores[0];
+      out.centerQuarterStatus = qPlan.tasks[0].status;
+      const yPlan = { mode: 'year', tasks: [mkTask()] };
+      _ppCalcScore(yPlan);
+      out.centerYearScore = yPlan._taskScores[0];
+      // 部门级负责人：月度计分，季度不计分
+      setRole('dept_manager');
+      const mPlan = { mode: 'month', tasks: [mkTask()] };
+      _ppCalcScore(mPlan);
+      out.deptMonthScore = mPlan._taskScores[0];
+      const qPlan2 = { mode: 'quarter', tasks: [mkTask()] };
+      _ppCalcScore(qPlan2);
+      out.deptQuarterScore = qPlan2._taskScores[0];
+      out.deptQuarterStatus = qPlan2.tasks[0].status;
+      // 一般职员：月度/季度不计分，周计划计分
+      setRole('staff');
+      const mPlan2 = { mode: 'month', tasks: [mkTask()] };
+      _ppCalcScore(mPlan2);
+      out.staffMonthScore = mPlan2._taskScores[0];
+      const wPlan = { year: 2026, month: 12, week: 4, tasks: [mkTask()] };
+      _calcWeekScore(wPlan);
+      out.staffWeekScore = wPlan._taskScores[0];
+      // 中心级负责人：周计划不计分但状态照常推导
+      setRole('center_head');
+      const wPlan2 = { year: 2026, month: 12, week: 4, tasks: [mkTask()] };
+      _calcWeekScore(wPlan2);
+      out.centerWeekScore = wPlan2._taskScores[0];
+      out.centerWeekStatus = wPlan2.tasks[0].status;
+      // 还原总经理角色
+      setRole('general_manager');
+      return out;
+    });
+    check('积分角色映射：中心级→quarter、部门级→month、模块主管/一般职员→week', roleGate.mapCenter === 'quarter' && roleGate.mapDept === 'month' && roleGate.mapModule === 'week' && roleGate.mapStaff === 'week', roleGate);
+    check('中心级负责人：季度计分(+2)且状态推导，年度不计分(0)', roleGate.centerQuarterScore === 2 && roleGate.centerQuarterStatus === '按时完成' && roleGate.centerYearScore === 0, roleGate);
+    check('部门级负责人：月度计分(+2)，季度不计分(0)但状态推导', roleGate.deptMonthScore === 2 && roleGate.deptQuarterScore === 0 && roleGate.deptQuarterStatus === '按时完成', roleGate);
+    check('一般职员：月度不计分(0)，周计划计分(+2)', roleGate.staffMonthScore === 0 && roleGate.staffWeekScore === 2, roleGate);
+    check('中心级负责人：周计划不计分(0)但状态推导(按时完成)', roleGate.centerWeekScore === 0 && roleGate.centerWeekStatus === '按时完成', roleGate);
 
     // —— 审阅下属 ——
     await page.evaluate(() => selectPPSub('尤亚君'));

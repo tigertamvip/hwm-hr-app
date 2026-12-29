@@ -1230,6 +1230,10 @@ function _ppCalcScore(plan) {
   var today = _getTodayStr();
   var taskScore = 0;
   var scores = [];
+  // ★ 积分角色门控（Tiger 2026-12-28）：仅当查看对象的积分周期与本计划模式一致时才计分；
+  // 中心级负责人→仅季度、部门级负责人→仅月度、其他角色→仅周（年/季/月计划不计分）。
+  // 状态推导不受门控影响，始终执行。
+  var _allowScore = (typeof _scorePeriodForName === 'function' ? _scorePeriodForName(_ppViewName()) : 'week') === plan.mode;
   for (var ti = 0; ti < plan.tasks.length; ti++) {
     var tt = plan.tasks[ti];
     var pts = 0;
@@ -1262,6 +1266,7 @@ function _ppCalcScore(plan) {
         else { tt.status = '进行中'; pts = 0; }
       }
     }
+    if (!_allowScore) pts = 0;
     taskScore += pts;
     scores.push(pts);
   }
