@@ -719,7 +719,8 @@ function _ppBuildTable(plan) {
     r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.plannedDate" data-type="date"' + edClick + '>' + (tt.plannedDate ? _h(tt.plannedDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
     r += '<td class="col-remaining" style="text-align:center;font-size:12px">' + _calcRemainingDays(tt.plannedDate || '', tt.actualDate || '') + '</td>';
     r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.actualDate" data-type="date"' + edClick + '>' + (tt.actualDate ? _h(tt.actualDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
-    r += '<td class="col-score">' + _renderTaskScoreCell(plan, jj) + '</td>';
+    // ★ Tiger 2026-12-29 修正：_renderTaskScoreCell 返回完整 <td>，不能再包外层 td（嵌套 td 导致整行从积分列起错位）
+    r += _renderTaskScoreCell(plan, jj);
     r += '<td class="' + edCls + ' col-supporters" data-field="tasks.' + jj + '.supporters" data-type="supporters"' + edClick + '>' + _renderSupportersCell(plan, jj, tt.supporters) + '</td>';
     r += '<td class="col-collab-status">' + _ppRenderCollabStatusCell(plan, jj, tt.supporters) + '</td>';
     r += '<td class="' + edCls + ' col-remarks" data-field="tasks.' + jj + '.remarks" data-type="textarea"' + edClick + '>' + (tt.remarks ? _h(tt.remarks) : '<span style="color:var(--placeholder);font-style:normal">所需支持</span>') + '</td>';

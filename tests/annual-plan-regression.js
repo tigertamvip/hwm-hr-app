@@ -186,6 +186,12 @@ function check(name, pass, details) {
     check('年度快捷列表为当前年与当前年+1且当前年高亮', yearMode.quickYears.length === 2 && yearMode.quickYears.some(y => y.active) && yearMode.yearLabel && /年$/.test(yearMode.yearLabel), yearMode.quickYears);
     check('转入上年未结项目按钮存在', yearMode.carryBtn.indexOf('转入上年未结项目') >= 0, yearMode.carryBtn);
     check('年度计划表13列表头与周计划一致', yearMode.tableHeaders.length === 13 && yearMode.tableHeaders[1] === '状态' && yearMode.tableHeaders[2] === '任务项' && yearMode.tableHeaders[3] === '优先级' && yearMode.tableHeaders[4] === '启动日' && yearMode.tableHeaders[5] === '交付日' && yearMode.tableHeaders[6] === '剩余日' && yearMode.tableHeaders[7] === '实际完成日' && yearMode.tableHeaders[8] === '积分' && yearMode.tableHeaders[9] === '协同人' && yearMode.tableHeaders[10] === '协同状态' && yearMode.tableHeaders[11] === '所需支持' && yearMode.tableHeaders[12] === '上级阅评', yearMode.tableHeaders);
+    // ★ Tiger 2026-12-29 防回归：数据行单元格数必须与表头列数一致（嵌套 td 曾导致整行错位）
+    const rowCells = await page.evaluate(() => {
+      const rows = Array.from(document.querySelectorAll('#wpContent .pp-table tbody tr')).filter(tr => tr.querySelectorAll(':scope > td').length > 1 && !tr.classList.contains('pp-blank-row'));
+      return { headerCols: document.querySelectorAll('#wpContent .pp-table thead th').length, rows: rows.map(tr => tr.querySelectorAll(':scope > td').length) };
+    });
+    check('年度计划数据行单元格数=表头13列（无嵌套td错位）', rowCells.headerCols === 13 && rowCells.rows.length > 0 && rowCells.rows.every(n => n === 13), rowCells);
 
     // 快捷年份切换到 2027
     await page.evaluate(() => {

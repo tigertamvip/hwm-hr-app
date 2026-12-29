@@ -2248,7 +2248,8 @@ function renderWPYearGrid(year){
   // 构建网格
   var toggleIcon = _yearGridExpanded ? '▲' : '▼';
   var contentStyle = _yearGridExpanded ? 'transition:max-height 0.6s cubic-bezier(.25,.1,.25,1),opacity 0.6s cubic-bezier(.25,.1,.25,1);overflow:hidden' : 'transition:max-height 0.6s cubic-bezier(.25,.1,.25,1),opacity 0.6s cubic-bezier(.25,.1,.25,1);overflow:hidden;max-height:0;opacity:0';
-  var html='<div class="wp-year-grid-title" onclick="toggleYearGrid()">'+year+'年全年周度 <span id="wpYearGridToggle" style="font-size:13px;color:#D9D9D9;cursor:pointer">'+toggleIcon+'</span></div>';
+  // ★ Tiger 2026-12-29：标题改为「年度周选择」（保留年份信息在年度选择器中）
+  var html='<div class="wp-year-grid-title" onclick="toggleYearGrid()">年度周选择 <span id="wpYearGridToggle" style="font-size:13px;color:#D9D9D9;cursor:pointer">'+toggleIcon+'</span></div>';
   html+='<div id="wpYearGridContent" style="'+contentStyle+'">';
   html+='<div class="wp-year-grid-grid">';
   for(var i=1;i<=53;i++){

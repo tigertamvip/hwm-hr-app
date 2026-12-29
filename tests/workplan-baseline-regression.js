@@ -153,7 +153,7 @@ function check(name, pass, details) {
     })));
     check('周次列表恒渲染四项且计数格式为(n)', weekList.length === 4 && weekList.map(w => w.label).join(',') === '第一周,第二周,第三周,第四周' && weekList.every(w => /^\(\d+\)$/.test(w.count || '')), weekList);
 
-    // 全年周度网格：选择年月后恒显，标题含「年全年周度」，含53周数字单元格
+    // 全年周度网格：选择年月后恒显，标题为「年度周选择」，含53周数字单元格
     const yearGrid = await page.evaluate(() => {
       const g = document.getElementById('wpYearGrid');
       const title = g ? g.querySelector('.wp-year-grid-title')?.textContent.trim() : '';
@@ -164,7 +164,7 @@ function check(name, pass, details) {
         cellCount: content ? content.querySelectorAll('.wp-yg-cell').length : -1
       };
     });
-    check('全年周度网格恒显且含53周导航', yearGrid.display === 'block' && /年全年周度/.test(yearGrid.title || '') && yearGrid.cellCount === 53, yearGrid);
+    check('全年周度网格恒显且含53周导航（标题：年度周选择）', yearGrid.display === 'block' && /年度周选择/.test(yearGrid.title || '') && yearGrid.cellCount === 53, yearGrid);
 
     // 转入上周未结项按钮
     const carryBtn = await page.evaluate(() => {
