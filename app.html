@@ -6713,6 +6713,11 @@ const FIELD_MAP={
   education:['学历','education','Education'],
   birthday:['出生日期','生日','birthday','Birthday'],
   email:['工作邮箱','邮箱','email','Email'],
+  // 健康信息（Tiger 2026-12-29：花名册「最近体检日期/最近体检结果/不合格项目/下年体检日期」列自动同步）
+  lastCheckupDate:['最近体检日期','最近体检日','lastCheckupDate'],
+  lastCheckupResult:['最近体检结果','最近一次体检结果','lastCheckupResult'],
+  checkupFailedItems:['不合格项目','checkupFailedItems'],
+  nextCheckupDate:['下年体检日期','下次体检日期','nextCheckupDate'],
   // 扩展字段（增量导入需要）
   status:['个人状态','员工状态','状态','status','Status'],
   center:['中心','所属中心','center','Center'],
@@ -6914,7 +6919,12 @@ var HR_DEFAULTS={
   child2Gender:'',           // 子女2性别
   child2Birthday:'',         // 子女2生日
   child2Interests:'',        // 子女2兴趣爱好
-  familyOtherInfo:''         // 家庭其他信息
+  familyOtherInfo:'',        // 家庭其他信息
+  // 健康信息（Tiger 2026-12-29：随花名册导入自动更新）
+  lastCheckupDate:'',        // 最近体检日
+  lastCheckupResult:'',      // 最近一次体检结果（合格/不合格）
+  checkupFailedItems:'',     // 不合格项目
+  nextCheckupDate:''         // 下次体检日期
 };
 
 function ensureHRFields(emps){
@@ -7128,7 +7138,7 @@ function parseDate(val){
 }
 
 // 需要保留不被导入覆盖的字段；TOP5允许随新模板更新/清空，旧模板无TOP5列时仍保留。
-var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return key!=='top5';});
+var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return ['top5','lastCheckupDate','lastCheckupResult','checkupFailedItems','nextCheckupDate'].indexOf(key)<0;});
 PRESERVED_FIELDS.unshift('photo');
 var _importHasTop5=false;
 
@@ -7146,6 +7156,11 @@ var HR_FIELD_CONFIG=[
   {section:'薪酬信息',key:'lastYearPerformance',label:'上年绩效等级',type:'dropdown',opts:['+2（优异）','+1（良好）','0（合格）','-1（有差距）','-2（严重偏离目标）'],editors:'admin,data_admin,center_head'},
   {section:'薪酬信息',key:'prevYearPerformance',label:'前年绩效等级',type:'dropdown',opts:['+2（优异）','+1（良好）','0（合格）','-1（有差距）','-2（严重偏离目标）'],editors:'admin,data_admin,center_head'},
   {section:'薪酬信息',key:'awardsRecord',label:'获得荣誉',type:'text',editors:'admin,data_admin'},
+  // === 健康信息（Tiger 2026-12-29：花名册导入自动同步） ===
+  {section:'健康信息',key:'lastCheckupDate',label:'最近体检日',type:'date',editors:'admin,data_admin'},
+  {section:'健康信息',key:'lastCheckupResult',label:'最近一次体检结果',type:'dropdown',opts:['合格','不合格'],editors:'admin,data_admin'},
+  {section:'健康信息',key:'checkupFailedItems',label:'不合格项目',type:'text',editors:'admin,data_admin'},
+  {section:'健康信息',key:'nextCheckupDate',label:'下次体检日期',type:'date',editors:'admin,data_admin'},
   // === 家庭情况 ===
   {section:'家庭情况',key:'fatherBirthday',label:'父亲生日',type:'date',editors:'admin,data_admin'},
   {section:'家庭情况',key:'motherBirthday',label:'母亲生日',type:'date',editors:'admin,data_admin'},
@@ -7169,7 +7184,7 @@ function canEditField(cfg){
   return false;
 }
 var ALL_IMPORT_FIELDS=Object.keys(FIELD_MAP);
-var DATE_FIELDS=['entryDate','regularDate','birthday','birthDate'];
+var DATE_FIELDS=['entryDate','regularDate','birthday','birthDate','lastCheckupDate','nextCheckupDate'];
 
 function parseAllFields(row){
   var emp={};
@@ -8902,68 +8917,98 @@ function parseExportDate(v){
   return v;
 }
 
-function exportToExcel(){
-  closeExport();
-  showToast('正在生成 Excel，请稍候…');
-  var data=getExportData();
-  var nCols=EXPORT_COLS.length;
-  var colWidths=[6,8,8,14,16,22,10,12,10,14,18,16,12,20,6,8,14,14,6,8,8,12,30,8,10,10,20,18];
-  var wb=new ExcelJS.Workbook();
-  var ws=wb.addWorksheet('员工花名册');
-  // 标题行
-  ws.mergeCells(1,1,1,nCols);
-  var titleCell=ws.getCell('A1');
-  titleCell.value='1.员工花名册（在职员工）：';
-  titleCell.font={name:'Microsoft YaHei',size:14,bold:true,color:{argb:'FF1E3A5F'}};
-  titleCell.alignment={horizontal:'left',vertical:'middle'};
-  ws.getRow(1).height=32;
-  // 表头行
-  var hdrRow=ws.getRow(2);
+// ★ Tiger 2026-12-29：导出与「幸福工场花名册」完全同构——
+// 两个分表「在职员工（YYYYMM）/离职员工（YYYYMM）」，43 列列名与顺序一致；
+// 「下月应体检员工」分表按 Tiger 指令暂不生成。
+var ROSTER_EXPORT_COLS=[
+  {h:'序号',k:'seq'},{h:'工号',k:'empId'},{h:'姓名',k:'name'},{h:'状态',k:'rosterStatus'},{h:'中心',k:'center'},
+  {h:'部门',k:'dept'},{h:'岗位',k:'position'},{h:'入职时间',k:'entryDate'},{h:'转正时间',k:'regularDate'},{h:'公司工龄',k:'workYears'},
+  {h:'工作地点',k:'workplace'},{h:'社保公积金起缴时间',k:'ssStartDate'},{h:'离职时间',k:'resignDate'},{h:'离职类别',k:'resignType'},
+  {h:'性别',k:'gender'},{h:'民族',k:'ethnicity'},{h:'出生年月',k:'birthDate'},{h:'年龄',k:'age'},{h:'政治面貌',k:'politicalStatus'},
+  {h:'身份证号码',k:'idCard'},{h:'户籍性质',k:'householdType'},{h:'手机号码',k:'phone'},{h:'职称',k:'title'},{h:'工作邮箱',k:'email'},
+  {h:'生日',k:'birthMonth'},{h:'最高学历',k:'educationMax'},{h:'最高学历毕业学校',k:'highestSchool'},{h:'最高学历专业',k:'major'},
+  {h:'家庭住址',k:'homeAddress'},{h:'紧急联系人',k:'emergencyContact'},{h:'紧急联系人电话',k:'emergencyPhone'},
+  {h:'合同性质',k:'contractType'},{h:'首次合同签订日期',k:'contract1SignDate'},{h:'到期时间',k:'contract1EndDate'},
+  {h:'二次合同签订日期',k:'contract2SignDate'},{h:'二次合同到期时间',k:'contract2EndDate'},{h:'三次合同到期时间',k:'contract3EndDate'},
+  {h:'档案是否完善',k:'archiveComplete'},{h:'技能优势（TOP5）',k:'top5'},
+  {h:'最近体检日期',k:'lastCheckupDate'},{h:'最近体检结果',k:'lastCheckupResult'},{h:'不合格项目',k:'checkupFailedItems'},{h:'下年体检日期',k:'nextCheckupDate'},
+  {h:'是否需要自动通知',k:'needAutoNotify'}
+];
+var ROSTER_EXPORT_DATE_KEYS=['entryDate','regularDate','ssStartDate','resignDate','birthDate','lastCheckupDate','nextCheckupDate','contract1SignDate','contract1EndDate','contract2SignDate','contract2EndDate','contract3EndDate'];
+function _rosterExportYearMonth(){var d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2);}
+function _rosterExportStatus(e){
+  var st=String((e&&e.status)||'').trim();
+  if(st==='已转正')return '转正';
+  if(st==='已离职')return '离职';
+  return st;
+}
+function getRosterExportField(e,k){
+  if(k==='rosterStatus')return _rosterExportStatus(e);
+  if(k==='educationMax')return e.educationMax||e.education||'';
+  if(k==='highestSchool')return e.highestSchool||e.school||'';
+  if(k==='major')return e.major||e.highestMajor||'';
+  if(ROSTER_EXPORT_DATE_KEYS.indexOf(k)>=0)return parseExportDate(e[k]);
+  return getExportField(e,k);
+}
+function _buildRosterSheet(wb,sheetName,list){
+  var nCols=ROSTER_EXPORT_COLS.length;
+  var colWidths=[6,8,10,8,12,16,18,12,12,9,14,16,12,10,6,8,12,6,10,22,10,13,10,20,6,10,16,14,16,12,14,10,13,12,14,14,14,10,24,12,10,14,12,10];
+  var ws=wb.addWorksheet(sheetName);
+  var hdrRow=ws.getRow(1);
   hdrRow.height=28;
   for(var j=0;j<nCols;j++){
     var cell=hdrRow.getCell(j+1);
-    cell.value=EXPORT_COLS[j].h;
+    cell.value=ROSTER_EXPORT_COLS[j].h;
     cell.font={name:'Microsoft YaHei',size:10,bold:true,color:{argb:'FFFFFFFF'}};
     cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E3A5F'}};
     cell.alignment={horizontal:'center',vertical:'middle',wrapText:true};
     cell.border={top:{style:'thin',color:{argb:'FFD0D5DD'}},bottom:{style:'thin',color:{argb:'FFD0D5DD'}},left:{style:'thin',color:{argb:'FFD0D5DD'}},right:{style:'thin',color:{argb:'FFD0D5DD'}}};
   }
-  // 数据行
-  for(var i=0;i<data.length;i++){
-    var e=data[i];
-    var row=ws.getRow(i+3);
+  for(var i=0;i<list.length;i++){
+    var e=list[i];
+    var row=ws.getRow(i+2);
     var bg=i%2?'FFF6F8FB':'FFFFFFFF';
-    for(var j=0;j<nCols;j++){
-      var cell=row.getCell(j+1);
+    for(var c=0;c<nCols;c++){
+      var cell=row.getCell(c+1);
+      var key=ROSTER_EXPORT_COLS[c].k;
       var v;
-      if(EXPORT_COLS[j].k==='seq'){v=i+1;cell.alignment={horizontal:'center',vertical:'middle'};}
-      else{v=getExportField(e,EXPORT_COLS[j].k);cell.alignment={vertical:'middle'};}
+      if(key==='seq'){v=i+1;cell.alignment={horizontal:'center',vertical:'middle'};}
+      else{v=getRosterExportField(e,key);cell.alignment={vertical:'middle'};}
       if(v===undefined||v===null)v='';
-      // ★ V0.5.170: 日期字段设置 Excel 短日期格式
-      if(v && ['joinDate','regularDate','ssStartDate','resignDate','birthDate'].indexOf(EXPORT_COLS[j].k)>=0){
-        cell.numFmt='yyyy-mm-dd';
-      }
+      if(v&&ROSTER_EXPORT_DATE_KEYS.indexOf(key)>=0){cell.numFmt='yyyy-mm-dd';}
       cell.value=v;
       cell.font={name:'Microsoft YaHei',size:9,color:{argb:'FF1E3A5F'}};
       cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};
       cell.border={top:{style:'thin',color:{argb:'FFE0E4EA'}},bottom:{style:'thin',color:{argb:'FFE0E4EA'}},left:{style:'thin',color:{argb:'FFE0E4EA'}},right:{style:'thin',color:{argb:'FFE0E4EA'}}};
     }
   }
-  // 列宽
-  for(var j=0;j<nCols;j++){
-    ws.getColumn(j+1).width=colWidths[j]||10;
+  for(var w=0;w<nCols;w++){ws.getColumn(w+1).width=colWidths[w]||10;}
+  ws.views=[{state:'frozen',ySplit:1}];
+  ws.autoFilter={from:{row:1,column:1},to:{row:list.length+1,column:nCols}};
+  return ws;
+}
+function exportToExcel(){
+  closeExport();
+  showToast('正在生成 Excel，请稍候…');
+  var data=getExportData();
+  var active=[],resigned=[];
+  for(var i=0;i<data.length;i++){
+    var e=data[i];
+    if(typeof isResigned==='function'&&isResigned(e))resigned.push(e);
+    else active.push(e);
   }
-  // 锁定表头 + 筛选
-  ws.views=[{state:'frozen',ySplit:2}];
-  ws.autoFilter={from:{row:2,column:1},to:{row:data.length+2,column:nCols}};
+  var ym=_rosterExportYearMonth();
+  var wb=new ExcelJS.Workbook();
+  _buildRosterSheet(wb,'在职员工（'+ym+'）',active);
+  _buildRosterSheet(wb,'离职员工（'+ym+'）',resigned);
   // 下载
   wb.xlsx.writeBuffer().then(function(buf){
     var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     var a=document.createElement('a');
     a.href=URL.createObjectURL(blob);
-    a.download='HWM-员工名册.xlsx';
+    a.download='员工花名册（'+ym+'）.xlsx';
     a.click();
-    showToast('Excel 已导出到下载文件夹');
+    showToast('Excel 已导出到下载文件夹（在职 '+active.length+' 人 / 离职 '+resigned.length+' 人）');
   });
 }
 

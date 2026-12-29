@@ -201,6 +201,64 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
     });
     check('无人员增减时不弹同步提醒', quietResult.captured.length === 0, quietResult);
 
+    // ========== 用例 6：健康信息字段随花名册导入自动同步（Tiger 2026-12-29） ==========
+    const healthResult = await page.evaluate(async () => {
+      const aoa = [
+        ['姓名', '工号', '部门', '最近体检日期', '最近体检结果', '不合格项目', '下年体检日期'],
+        ['张三', 'E001', '产品研发部', '2026-06-15', '不合格', '血压偏高', '2027-06-15']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([buf], 'roster-health.xlsx');
+      _importMode = 'diff';
+      handleFile({ target: { files: [file], value: '' } });
+      await new Promise(r => setTimeout(r, 3000));
+      const z3 = allEmployees.find(e => e.empId === 'E001');
+      return {
+        z3: z3 ? { d: z3.lastCheckupDate, r: z3.lastCheckupResult, items: z3.checkupFailedItems, next: z3.nextCheckupDate, email: z3.email } : null,
+        modalKeys: HR_FIELD_CONFIG.filter(c => c.section === '健康信息').map(c => c.key),
+        inDefaults: ['lastCheckupDate', 'lastCheckupResult', 'checkupFailedItems', 'nextCheckupDate'].every(k => k in HR_DEFAULTS),
+        notPreserved: ['lastCheckupDate', 'lastCheckupResult', 'checkupFailedItems', 'nextCheckupDate'].every(k => PRESERVED_FIELDS.indexOf(k) < 0)
+      };
+    });
+    check('健康信息四字段随花名册导入自动同步（日期/结果/不合格项目/下次日期）', healthResult.z3 && healthResult.z3.d === '2026-06-15' && healthResult.z3.r === '不合格' && healthResult.z3.items === '血压偏高' && healthResult.z3.next === '2027-06-15', healthResult);
+    check('健康信息区块存在于员工编辑弹窗且进入字段默认值（旧数据兼容）、允许导入更新', healthResult.modalKeys.length === 4 && healthResult.inDefaults && healthResult.notPreserved, healthResult);
+    check('健康字段导入时保留程序已有邮箱（不被清空）', healthResult.z3 && healthResult.z3.email === 'zhangsan@test.com', healthResult);
+
+    // ========== 用例 7：导出与花名册同构（双分表 44 列，Tiger 2026-12-29） ==========
+    const exportResult = await page.evaluate(async () => {
+      // 最小 ExcelJS mock 记录结构
+      window.__lastWb = null;
+      window.ExcelJS = { Workbook: function () {
+        const wb = this;
+        wb.worksheets = [];
+        wb.addWorksheet = function (name) {
+          const ws = { name, rowCount: 0, _rows: {}, views: [], autoFilter: null,
+            getRow(n) { if (!ws._rows[n]) { ws._rows[n] = { height: 0, _cells: {}, getCell(c) { if (!this._cells[c]) this._cells[c] = { value: '', font: null, fill: null, alignment: null, border: null, numFmt: null }; return this._cells[c]; } }; ws.rowCount = Math.max(ws.rowCount, n); } return ws._rows[n]; },
+            getColumn() { return { width: 0 }; } };
+          wb.worksheets.push(ws);
+          return ws;
+        };
+        wb.xlsx = { writeBuffer: () => { window.__lastWb = wb; return Promise.resolve(new ArrayBuffer(0)); } };
+      } };
+      exportToExcel();
+      await new Promise(r => setTimeout(r, 600));
+      const wb = window.__lastWb;
+      if (!wb) return { error: 'no wb' };
+      const ym = _rosterExportYearMonth();
+      return wb.worksheets.map(ws => {
+        const hdr = [];
+        const r = ws._rows[1];
+        if (r) { for (let c = 1; c <= 60; c++) { if (r._cells[c]) hdr.push(String(r._cells[c].value || '')); } }
+        return { name: ws.name, expected: ws.name === '在职员工（' + ym + '）' || ws.name === '离职员工（' + ym + '）', cols: hdr.length, healthTail: hdr.slice(-5), rowCount: ws.rowCount };
+      });
+    });
+    check('导出双分表：在职员工/离职员工（YYYYMM）动态年月后缀', Array.isArray(exportResult) && exportResult.length === 2 && exportResult.every(x => x.expected), exportResult);
+    check('导出列与花名册同构：44 列含健康信息尾列', Array.isArray(exportResult) && exportResult.every(x => x.cols === 44) && exportResult[0].healthTail.join('|') === '最近体检日期|最近体检结果|不合格项目|下年体检日期|是否需要自动通知', exportResult);
+    check('导出分表口径：在职表含张三、离职表含王五', Array.isArray(exportResult) && exportResult[0].rowCount >= 2 && exportResult[1].rowCount >= 2, exportResult);
+
     check('花名册导入回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离', nonGet.every(item => item.method && item.url), { intercepted: nonGet.length });
   } finally {
