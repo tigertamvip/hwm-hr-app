@@ -420,17 +420,19 @@ function initWPModule(){
     // ★ V0.5.79b: 加载可见性 + 分享下拉
     try{loadWPVisibility();renderWPSharedView();}catch(e){console.warn('renderWPSharedView failed:',e);}
     try{onWPMonthChange();}catch(e){console.warn('onWPMonthChange failed:',e);}
-    // ★ Tiger 2026-12-29：每次进入周计划默认定位当前日历周（覆盖残留的往年/往月选择）
+    // ★ Tiger 2026-12-29 V0.7.1iq：每次进入周计划默认定位当前日历周（覆盖残留的往年/往月选择）
+    // 与 onWPMonthChange「当前月」分支同一口径：getCurrentISOWeek() → isoWeekToMonthWeek，确保映射到当前真实周（此前误用 ceil(date/7)+min(4,…) 截断导致错位）
     if(!_wpViewingSubordinate&&!_wpViewingDeptMember&&!_wpViewingShared){
       var _nowD=new Date();
       var _autoY=_nowD.getFullYear();
       var _autoM=_nowD.getMonth()+1;
-      var _autoW=Math.min(4,Math.ceil(_nowD.getDate()/7));
+      var _currInfo=getCurrentISOWeek();
+      var _mapped=isoWeekToMonthWeek(_currInfo.week);
       var _yNow=document.getElementById('wpYear');
       var _mNow=document.getElementById('wpMonth');
       if(_yNow){_yNow.value=_autoY;syncYearLabel();}
       if(_mNow){_mNow.value=_autoM;syncMonthLabel();}
-      setTimeout(function(){try{selectWP(_autoY,_autoM,_autoW);}catch(e){console.warn('auto-selectWP current week failed:',e);}},100);
+      setTimeout(function(){try{selectWP(_autoY,_mapped.month,_mapped.week);}catch(e){console.warn('auto-selectWP current week failed:',e);}},100);
     }
     // 如果之前已选中周计划，重新渲染表格
     if(_wpCurrent&&_wpCurrent.plan){

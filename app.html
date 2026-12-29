@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ip" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-29-18-50 -->
+<meta name="version" content="V0.7.1iq" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-29-19-05 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2141,12 +2141,11 @@ body{
 .wp-table td.editable.editing{background:#F8F9FA;box-shadow:inset 0 0 0 2px rgba(15,123,225,.25);padding:3px}
 .wp-table th,.wp-table td{overflow:hidden;text-overflow:ellipsis}
 .wp-table td.col-num{color:#5B6B7B;font-size:11px;min-width:56px}
-.wp-row-action{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;border-radius:4px;cursor:pointer;user-select:none;transition:background-color .15s,border-color .15s,color .15s,transform .15s}
+/* ★ Tiger 2026-12-29 V0.7.1iq：周目标序号列 +/- 按钮统一为与年/季/月一致的裸线性图标风格（去底色/边框，灰色 #9ca3af，hover 变蓝 #356F9F） */
+.wp-row-action{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;background:transparent;border-radius:2px;cursor:pointer;user-select:none;transition:color .15s,transform .15s;color:#9ca3af}
 .wp-row-action svg{width:14px;height:14px;display:block}
-.wp-row-action--add{background:#EAF3FB;border-color:#C7DDEC;color:#2F6FA8}
-.wp-row-action--add:hover{background:#DCEEFF;border-color:#9FC3E1;color:#1D4E79;transform:translateY(-1px)}
-.wp-row-action--remove{background:#F3F4F6;border-color:#E2E5E9;color:#6B7280}
-.wp-row-action--remove:hover{background:#FEF2F2;border-color:#FECACA;color:#DC2626;transform:translateY(-1px)}
+.wp-row-action--add,.wp-row-action--remove{background:transparent;border-color:transparent;color:#9ca3af}
+.wp-row-action--add:hover,.wp-row-action--remove:hover{color:#356F9F;transform:none}
 .wp-row-action:focus-visible{outline:2px solid #3B7DB4;outline-offset:1px}
 .wp-row-action+.wp-row-action{margin-top:2px}
 /* ★ V0.5.67: 拖拽排序 */
@@ -3257,9 +3256,9 @@ function togglePortalTips(){
     <div class="guide-panel">
       <button class="guide-btn" data-perm="monthly" onclick="enterModule('workplan',{mode:'month'})">目标管理</button>
       <button class="guide-btn" data-perm="talent" onclick="enterModule('pm')">项目管理</button>
+      <button class="guide-btn" data-perm="learning" onclick="enterModule('learning')">学习中心</button>
       <button class="guide-btn" data-perm="kpi" onclick="enterModule('kpi')">建言献策</button>
       <button class="guide-btn" data-perm="hr" onclick="enterModule('hr')">员工信息</button>
-      <button class="guide-btn" data-perm="dashboard" onclick="enterModule('dashboard')">数据中心</button>
       <button class="guide-btn" data-perm="system" onclick="enterModule('system')">系统维护</button>
     </div>
   </div>
@@ -3594,6 +3593,20 @@ function togglePortalTips(){
       <div style="text-align:center;padding:60px;color:var(--text-hint)" data-page-node-id="EelfIaozNMrEFeWK3bcJgK">加载中...</div>
     </div>
   </div>
+</div>
+
+<!-- ===== 学习中心模块 ===== -->
+<div id="learningView" style="display:none;flex-direction:column;height:100vh;background:var(--bg)">
+  <div class="pm-header" style="padding:14px 20px;background:linear-gradient(rgba(2,49,77,.55),rgba(4,92,148,.45)),url(bg-guide.jpg?v=71gv) center 25%/cover no-repeat;min-height:70px;flex-shrink:0;position:relative;z-index:2">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <h1 style="font-size:16px;font-weight:600;color:#fff;margin:0;letter-spacing:.3px">学习中心</h1>
+        <span style="font-size:13px;color:rgba(255,255,255,.7);letter-spacing:.3px">Learning Center</span>
+      </div>
+      <button class="btn btn-return-mbo" onclick="goHome()" style="margin:0">← 返回首页</button>
+    </div>
+  </div>
+  <div id="learningBody" style="flex:1;overflow-y:auto"></div>
 </div>
 
 <!-- ===== MBO模块 ===== -->
@@ -4085,15 +4098,21 @@ function togglePortalTips(){
       <div style="display:flex;gap:12px;margin-bottom:14px;align-items:center" data-page-node-id="Fjcmog5iqi8xs3twk72NxB">
         <div style="flex:1">
           <label style="font-size:11px;color:#797973;display:block;margin-bottom:4px">中心筛选</label>
-          <select id="sysSubCenterFilter" class="form-input" onchange="sysSubCenterChange()" style="width:100%">
-            <option value="">全部中心</option>
-          </select>
+          <div class="sys-select-shell">
+            <select id="sysSubCenterFilter" class="form-input" onchange="sysSubCenterChange()" style="width:100%">
+              <option value="">全部中心</option>
+            </select>
+            <span class="sys-select-arrow">▼</span>
+          </div>
         </div>
         <div style="flex:1" data-page-node-id="LAWivbBhxy66FQHubktBHL">
           <label style="font-size:11px;color:#797973;display:block;margin-bottom:4px" data-page-node-id="x8QDhSHDvz9mhAJDDVdyz4">部门筛选</label>
-          <select id="sysSubDeptFilter" class="form-input" onchange="sysRenderSubList()" style="width:100%" data-page-node-id="GS0wFusHgFwsZ1ODASlSS8">
-            <option value="" data-page-node-id="E1RuJp3hZ86PRF6dE7f8F0">全部部门</option>
-          </select>
+          <div class="sys-select-shell">
+            <select id="sysSubDeptFilter" class="form-input" onchange="sysRenderSubList()" style="width:100%" data-page-node-id="GS0wFusHgFwsZ1ODASlSS8">
+              <option value="" data-page-node-id="E1RuJp3hZ86PRF6dE7f8F0">全部部门</option>
+            </select>
+            <span class="sys-select-arrow">▼</span>
+          </div>
         </div>
         <div style="flex:1" data-page-node-id="zWUw7VYeOHe7LJMXXP7fTv">
           <label style="font-size:11px;color:#797973;display:block;margin-bottom:4px" data-page-node-id="bdUK7P2Pymfb8ga9QgBFyN">搜索姓名</label>
@@ -4185,7 +4204,7 @@ function formatDateBarLabel(d,user){
 }
 // ★ V0.7.1gx: 为导引页及全部功能模块注入同款日期行；员工档案/系统维护并入原有吸顶页眉
 function renderModuleDateBars(){
-  var viewIds=['guideView','appView','hrPoliciesView','kpiView','dashboardView','workPlanView','pmView','sysMaintenanceView'];
+  var viewIds=['guideView','appView','hrPoliciesView','kpiView','dashboardView','learningView','workPlanView','pmView','sysMaintenanceView'];
   var user=(typeof currentUser!=='undefined'&&currentUser)?currentUser:null;
   var label=formatDateBarLabel(new Date(),user);
   for(var i=0;i<viewIds.length;i++){
@@ -4363,11 +4382,11 @@ function _defaultPerms(role){
     return {hr:true,editHr:true,mbo:true,kpi:true,monthly:true,quarterly:true,talent:true,learning:true,payroll:true,ideas:true,policies:true,maintenance:true,decision:true,dashboard:true,rd:true,newsEditor:true};
   }
   if(role==='middle_manager'){
-    // ★ V0.6.1.hs: 中层经理级 - 默认开放 MBO/KPI/Talent；★ Plan 62 (2026-12-28 Tiger)：年/季/月/周默认全部开放
-    return {hr:true,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:true,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+    // ★ V0.6.1.hs: 中层经理级 - 默认开放 MBO/KPI/Talent；★ Plan 62 (2026-12-28 Tiger)：年/季/月/周默认全部开放；★ V0.7.1iq：学习中心作为一级入口默认开放
+    return {hr:true,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:true,learning:true,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
   }
-  // ★ Plan 62 (2026-12-28 Tiger)：年/季/月/周（kpi/quarterly/monthly/mbo）默认全部开放，其余模块默认关闭
-  return {hr:false,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
+  // ★ Plan 62 (2026-12-28 Tiger)：年/季/月/周（kpi/quarterly/monthly/mbo）默认全部开放；★ V0.7.1iq：学习中心作为一级入口默认开放，其余模块默认关闭
+  return {hr:false,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:false,learning:true,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false,newsEditor:false};
 }
 // 合并用户保存的权限与默认权限：新模块自动获得默认值，用户显式关闭的仍生效
 function _effectivePerms(u){
@@ -6305,6 +6324,19 @@ function enterModule(mod, opts){
     var dv=document.getElementById('dashboardView');
     if(dv)dv.style.display='flex';
     if(typeof dashboardInit==='function') dashboardInit();
+  }else if(mod==='learning'){
+    document.getElementById('portalView').style.display='none';
+    document.getElementById('appView').style.display='none';
+    document.getElementById('hrPoliciesView').style.display='none';
+    document.getElementById('kpiView').style.display='none';
+    document.getElementById('workPlanView').style.display='none';
+    document.getElementById('pmView').style.display='none';
+    document.getElementById('dashboardView').style.display='none';
+    var smv3=document.getElementById('sysMaintenanceView');
+    if(smv3)smv3.style.display='none';
+    var lv=document.getElementById('learningView');
+    if(lv)lv.style.display='flex';
+    if(typeof initLearning==='function')initLearning(document.getElementById('learningBody'));
   }
 }
 
@@ -9194,6 +9226,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/rdpm.js?v=11"></script>
 <script src="js/modules/system.js?v=71ia"></script>
 <script src="js/modules/dashboard.js?v=71fo"></script>
+<script src="js/modules/learning.js?v=71iq"></script>
 <script>
 // PWA Service Worker Registration — V0.1.52 永久根治缓存
 if('serviceWorker' in navigator){
