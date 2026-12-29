@@ -870,12 +870,15 @@ function _sysRosterSyncScan(syncMode){
   var toUpdate=[];
   var toRemove=[];
   var toPurge=[];   // ★ V0.7.1in：被勾选排除岗位且已在系统用户中的在职员工（待清理）
+  var toOrphan=[];  // ★ V0.7.1io：USERS 中有、但花名册已不存在的用户（历史遗留，待清理）
   var skipped=[];   // 制造中心生产工人及检验员及其他非在职状态
   var rosterNames={}; // 符合导入条件的在职员工
+  var allRosterNames={}; // ★ V0.7.1io：花名册全部名字（含在职/离职），用于反向校验
   var userCount=Object.keys(USERS).length;
 
   for(var i=0;i<emps.length;i++){
     var e=emps[i];if(!e||!e.name)continue;
+    allRosterNames[e.name]=true;
     var status=(e.status||'').trim();
     // 状态过滤：已离职 → 记录到清理列表（如果 USERS 中有同名用户）
     // ★ Tiger 2026-12-29 修正：优先 HR 统一口径 isResigned（resignDate 或 status='已离职'），否则「离职删用户」因 skipStatus 为空永不生效
@@ -915,13 +918,22 @@ function _sysRosterSyncScan(syncMode){
     }
   }
 
-  // ★ 关键安全设计：只清理"花名册中标记为离职"的用户，不碰其他任何 USERS
-  // 管理员手动添加的用户、不在花名册中的用户，统统保留
+  // ★ 关键安全设计：只清理"花名册中标记为离职"的用户 + "花名册外"的用户，不碰其他 USERS
+  // ★ V0.7.1io：花名册外用户清理——USERS 中有、但花名册已不存在的用户（历史遗留脏数据，如许文静/韩晓宇/郑海峰）
+  // 保护：管理员与默认名单用户绝不清理（_isProtectedFromPurge）
+  for(var uid in USERS){
+    if(!USERS.hasOwnProperty(uid))continue;
+    var uu=USERS[uid];
+    var nm=(uu&&uu.name)||uid;
+    if(allRosterNames[nm])continue;              // 花名册中仍存在 → 保留
+    if(_isProtectedFromPurge(nm,uu))continue;    // 管理员/默认用户 → 保护
+    toOrphan.push(nm);
+  }
   // ★ Tiger 2026-12-29：按同步范围过滤——仅新增时不删不更新组织信息；仅离职时不增不更新
-  if(syncMode==='add'){toRemove=[];toUpdate=[];toPurge=[];}
+  if(syncMode==='add'){toRemove=[];toUpdate=[];toPurge=[];toOrphan=[];}
   else if(syncMode==='remove'){toAdd=[];toUpdate=[];}
 
-  if(toAdd.length===0&&toUpdate.length===0&&toRemove.length===0&&toPurge.length===0){
+  if(toAdd.length===0&&toUpdate.length===0&&toRemove.length===0&&toPurge.length===0&&toOrphan.length===0){
     _showAlert('符合导入条件的在职员工均已在系统列表中，组织信息无需更新','从员工信息导入');
     return;
   }
@@ -930,18 +942,19 @@ function _sysRosterSyncScan(syncMode){
   if(toAdd.length>30){
     _showConfirm('⚠️ 本次将新增 '+toAdd.length+' 个用户（超过30人安全阈值）\n\n符合导入条件的在职员工 '+(Object.keys(rosterNames).length)+' 人，现有用户 '+userCount+' 人\n\n是否继续？','新增安全确认').then(function(ok){
       if(!ok)return;
-      showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate,toPurge);
+      showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate,toPurge,toOrphan);
     });
     return;
   }
 
-  showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate,toPurge);
+  showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate,toPurge,toOrphan);
 }
 
-function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate,toPurge){
+function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate,toPurge,toOrphan){
   toUpdate=toUpdate||[];
   toPurge=toPurge||[];
-  var unchanged=Math.max(0,userTotal-toRemove.length-toUpdate.length-toPurge.length);
+  toOrphan=toOrphan||[];
+  var unchanged=Math.max(0,userTotal-toRemove.length-toUpdate.length-toPurge.length-toOrphan.length);
   var html='<div class="_confirm-card" style="max-width:580px">';
   html+='<div class="_confirm-title" style="padding:18px 24px 12px">从员工信息导入</div>';
   html+='<div class="_confirm-body" style="padding:0 24px 12px;line-height:1.6">';
@@ -989,6 +1002,14 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
     html+='</div>';
   }
 
+  // ★ V0.7.1io：花名册外用户清理（USERS 中有、但花名册已不存在的用户）
+  if(toOrphan.length>0){
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#D64352;font-size:16px">🗑</span><strong style="color:#D64352">花名册外用户清理 '+toOrphan.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（系统用户中存在、但花名册已无此人）</span></div>';
+    html+='<div style="background:#fef2f2;border-radius:4px;padding:6px 10px;margin-bottom:10px;font-size:12px">';
+    for(var or2=0;or2<toOrphan.length;or2++){html+=esc(toOrphan[or2])+(or2<toOrphan.length-1?'、':'');}
+    html+='</div>';
+  }
+
   // 不变
   html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#6b7280;font-size:14px">✓</span><strong style="color:#6b7280">不变 '+unchanged+' 人</strong></div>';
 
@@ -1011,6 +1032,7 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
   overlay._toUpdate=toUpdate;
   overlay._toRemove=toRemove;
   overlay._toPurge=toPurge;
+  overlay._toOrphan=toOrphan;
   overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
   document.body.appendChild(overlay);
 }
@@ -1022,6 +1044,7 @@ function sysDoRosterSync(){
   var toUpdate=overlay._toUpdate||[];
   var toRemove=overlay._toRemove||[];
   var toPurge=overlay._toPurge||[];
+  var toOrphan=overlay._toOrphan||[];
   var added=0;
   for(var i=0;i<toAdd.length;i++){
     var ae=toAdd[i];
@@ -1053,13 +1076,20 @@ function sysDoRosterSync(){
     if(USERS[toPurge[pj]]){delete USERS[toPurge[pj]];purged++;}
     if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toPurge[pj]);
   }
-  if(added>0||updated>0||removed>0||purged>0){
+  // ★ V0.7.1io: 花名册外用户清理（USERS 中有、花名册已无此人）
+  var orphanned=0;
+  for(var oj=0;oj<toOrphan.length;oj++){
+    if(USERS[toOrphan[oj]]){delete USERS[toOrphan[oj]];orphanned++;}
+    if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toOrphan[oj]);
+  }
+  if(added>0||updated>0||removed>0||purged>0||orphanned>0){
     saveUserSettings();if(typeof syncAllToCloud==='function')syncAllToCloud();sysRenderUserTable();
     var msg='';
     if(added>0)msg+='✅ 新增 '+added+' 个用户';
     if(updated>0)msg+=(msg?'，':'')+'更新 '+updated+' 个用户组织信息';
     if(removed>0)msg+=(msg?'，':'')+'🗑 清理 '+removed+' 个离职用户';
     if(purged>0)msg+=(msg?'，':'')+'🗑 清理 '+purged+' 个排除岗位用户';
+    if(orphanned>0)msg+=(msg?'，':'')+'🗑 清理 '+orphanned+' 个花名册外用户';
     _showAlert(msg,'从员工信息导入完成');
   }
   overlay.remove();

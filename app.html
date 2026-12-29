@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1in" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-29-18-15 -->
+<meta name="version" content="V0.7.1io" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-29-18-35 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2999,17 +2999,18 @@ body{
 .sys-user-table tbody tr:hover{background:#f0f7ff}
 .sys-user-table tbody tr:last-child td{border-bottom:none}
 /* ★ V0.6.1.hs: 前7列固定（中心→下属），从"团队"开始可横向滚动 */
-.sys-user-table .sys-col-center,.sys-user-table .sys-col-dept,.sys-user-table .sys-col-name,.sys-user-table .sys-col-position,.sys-user-table .sys-col-uid,.sys-user-table .sys-col-action,.sys-user-table .sys-col-sub,.sys-user-table .sys-col-email{position:sticky;background:var(--card);z-index:1;border-right:1px solid var(--border)}
-.sys-user-table thead .sys-col-center,.sys-user-table thead .sys-col-dept,.sys-user-table thead .sys-col-name,.sys-user-table thead .sys-col-position,.sys-user-table thead .sys-col-uid,.sys-user-table thead .sys-col-action,.sys-user-table thead .sys-col-sub,.sys-user-table thead .sys-col-email{background:#3B7DB4;z-index:4}
+.sys-user-table .sys-col-center,.sys-user-table .sys-col-dept,.sys-user-table .sys-col-name,.sys-user-table .sys-col-position,.sys-user-table .sys-col-post,.sys-user-table .sys-col-uid,.sys-user-table .sys-col-action,.sys-user-table .sys-col-sub,.sys-user-table .sys-col-email{position:sticky;background:var(--card);z-index:1;border-right:1px solid var(--border)}
+.sys-user-table thead .sys-col-center,.sys-user-table thead .sys-col-dept,.sys-user-table thead .sys-col-name,.sys-user-table thead .sys-col-position,.sys-user-table thead .sys-col-post,.sys-user-table thead .sys-col-uid,.sys-user-table thead .sys-col-action,.sys-user-table thead .sys-col-sub,.sys-user-table thead .sys-col-email{background:#3B7DB4;z-index:4}
 .sys-user-table .sys-col-center{left:0px;min-width:90px}
 .sys-user-table .sys-col-dept{left:90px;min-width:100px}
 .sys-user-table .sys-col-name{left:190px;min-width:90px}
 .sys-user-table .sys-col-position{left:280px;min-width:130px}
-.sys-user-table .sys-col-uid{left:410px;min-width:80px}
-.sys-user-table .sys-col-action:first-of-type{left:490px;min-width:60px}
-.sys-user-table .sys-col-sub{left:560px;min-width:70px;box-shadow:2px 0 4px rgba(0,0,0,.08)}
+.sys-user-table .sys-col-post{left:410px;min-width:110px}
+.sys-user-table .sys-col-uid{left:520px;min-width:80px}
+.sys-user-table .sys-col-action:first-of-type{left:600px;min-width:60px}
+.sys-user-table .sys-col-sub{left:660px;min-width:70px;box-shadow:2px 0 4px rgba(0,0,0,.08)}
 .sys-user-table .sys-col-email{min-width:160px;text-align:left;padding-left:10px}
-.sys-user-table tbody tr:hover .sys-col-center,.sys-user-table tbody tr:hover .sys-col-dept,.sys-user-table tbody tr:hover .sys-col-name,.sys-user-table tbody tr:hover .sys-col-position,.sys-user-table tbody tr:hover .sys-col-uid,.sys-user-table tbody tr:hover .sys-col-action:first-of-type,.sys-user-table tbody tr:hover .sys-col-sub,.sys-user-table tbody tr:hover .sys-col-email{background:#f0f7ff}
+.sys-user-table tbody tr:hover .sys-col-center,.sys-user-table tbody tr:hover .sys-col-dept,.sys-user-table tbody tr:hover .sys-col-name,.sys-user-table tbody tr:hover .sys-col-position,.sys-user-table tbody tr:hover .sys-col-post,.sys-user-table tbody tr:hover .sys-col-uid,.sys-user-table tbody tr:hover .sys-col-action:first-of-type,.sys-user-table tbody tr:hover .sys-col-sub,.sys-user-table tbody tr:hover .sys-col-email{background:#f0f7ff}
 .sys-col-name{min-width:80px}
 .sys-col-position{min-width:120px}
 .sys-col-uid{min-width:70px;font-family:monospace;font-size:11px}
@@ -9462,7 +9463,7 @@ window.toggleSoonNav=toggleSoonNav;
   .hr-detail-section>.detail-form-grid{grid-template-columns:1fr!important}
   .sys-main-content{max-width:100%;padding:10px;overflow-x:hidden}
   .sys-table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;max-height:calc(100vh - 170px)}
-  .sys-user-table .sys-col-center,.sys-user-table .sys-col-dept,.sys-user-table .sys-col-name,.sys-user-table .sys-col-position,.sys-user-table .sys-col-uid,.sys-user-table .sys-col-action,.sys-user-table .sys-col-sub,.sys-user-table .sys-col-email{position:static!important;box-shadow:none}
+  .sys-user-table .sys-col-center,.sys-user-table .sys-col-dept,.sys-user-table .sys-col-name,.sys-user-table .sys-col-position,.sys-user-table .sys-col-post,.sys-user-table .sys-col-uid,.sys-user-table .sys-col-action,.sys-user-table .sys-col-sub,.sys-user-table .sys-col-email{position:static!important;box-shadow:none}
   .sys-toolbar{flex-wrap:wrap}
 }
 </style>
