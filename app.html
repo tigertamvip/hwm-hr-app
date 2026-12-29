@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1iq" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-29-19-05 -->
+<meta name="version" content="V0.7.1ir" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-29-19-20 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -5785,6 +5785,9 @@ function goHome(){
   if(smv)smv.style.display='none';
   var dv3=document.getElementById('dashboardView');
   if(dv3)dv3.style.display='none';
+  // ★ V0.7.1ir: 返回首页时同步关闭学习中心视图（防止残留）
+  var lv3=document.getElementById('learningView');
+  if(lv3)lv3.style.display='none';
   var pmv2=document.getElementById('pmView');
   if(pmv2)pmv2.style.display='none';
   document.getElementById('guideView').style.display='flex'; // ★ V0.7.1gq: 返回首页=返回导引页（原工作台首页已移除）
@@ -6168,6 +6171,9 @@ function enterModule(mod, opts){
   }
   // ★ V0.7.1gq: 离开导引页（授权通过进入模块前才隐藏，V0.7.1gv 移到权限检查后）
   var _gv0=document.getElementById('guideView');if(_gv0)_gv0.style.display='none';
+  // ★ V0.7.1ir: 进入新模块前统一关闭「学习中心/数据中心」顶层视图——否则其常驻遮挡其他模块（点过学习中心/数据中心后再点其他模块仍残留）
+  var _lvm=document.getElementById('learningView');if(_lvm&&mod!=='learning')_lvm.style.display='none';
+  var _dvm=document.getElementById('dashboardView');if(_dvm&&mod!=='dashboard')_dvm.style.display='none';
   // ★ 清理任何残留的系统维护弹窗（防止串模块）
   if(mod!=='system'){sysCloseModal();}
   if(mod==='hr'){
