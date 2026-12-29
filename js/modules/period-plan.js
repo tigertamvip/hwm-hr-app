@@ -200,7 +200,7 @@ function _ppSyncHeaderTitle() {
   var t = document.querySelector('#wpHeader .wp-header-title');
   if (!t) return;
   var svg = t.querySelector('svg');
-  var label = (_ppState.mode === 'week' ? '周目标 ' : _ppState.mode === 'year' ? '年度目标 ' : _ppState.mode === 'quarter' ? '季度目标 ' : '月度 ') + (PP_MODE_EN[_ppState.mode] || '');
+  var label = (_ppState.mode === 'week' ? '周目标 ' : _ppState.mode === 'year' ? '年度目标 ' : _ppState.mode === 'quarter' ? '季度目标 ' : '月度目标 ') + (PP_MODE_EN[_ppState.mode] || '');
   if (svg) { t.innerHTML = ''; t.appendChild(svg); t.insertAdjacentText('beforeend', label); }
   else t.textContent = label;
 }
@@ -502,7 +502,7 @@ function _ppBuildHTML(plan) {
   html += '</div>';
   // 备忘录（输入即自动保存，四期共用样式）
   var memoEditable = !viewingName;
-  html += '<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录' + (memoEditable ? '<span>（输入即自动保存）</span>' : '') + '</div><textarea id="wpMemoPad" oninput="ppMemoInput(this)"' + (memoEditable ? '' : ' readonly') + ' placeholder="' + (memoEditable ? '随手记一笔：待办提醒、临时想法、要跟进的小事…' : '（本期暂无便签）') + '">' + _h(plan.memo || '') + '</textarea></div>';
+  html += '<div class="wp-overview-memo wp-overview-memo--always wp-overview-memo--' + plan.mode + '"><div class="wp-overview-memo-title">备忘录' + (memoEditable ? '<span>（输入即自动保存）</span>' : '') + '</div><textarea id="wpMemoPad" data-mode="' + plan.mode + '" oninput="ppMemoInput(this)"' + (memoEditable ? '' : ' readonly') + ' placeholder="' + (memoEditable ? '随手记一笔：待办提醒、临时想法、要跟进的小事…' : '（本期暂无便签）') + '">' + _h(plan.memo || '') + '</textarea></div>';
   // 年度目标对齐面板（复用 annual-priorities 模块）
   if (typeof _renderAnnualPriorityPanel === 'function') html += _renderAnnualPriorityPanel(plan);
   // 计划表

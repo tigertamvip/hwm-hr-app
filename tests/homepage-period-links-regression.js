@@ -112,7 +112,7 @@ function check(name, pass, details) {
       weeklyOverview: !!document.querySelector('#wpContent .wp-overview-toggle'),
       weeklySummary: document.getElementById('wpContent')?.textContent.indexOf('周工作小结') >= 0
     }));
-    check('点击目标管理默认进入月度计划页', monthLink.mode === 'month' && monthLink.headerTitle === '月度 Monthly To-Do' && monthLink.locatorVisible, monthLink);
+    check('点击目标管理默认进入月度计划页', monthLink.mode === 'month' && monthLink.headerTitle === '月度目标 Monthly To-Do' && monthLink.locatorVisible, monthLink);
     check('月度深链内容为周期视图且未被周计划覆盖', monthLink.ppTable && !monthLink.weeklyOverview && !monthLink.weeklySummary, monthLink);
 
     // ========== ★ 周期模式守卫：周渲染路径在月度模式下被拒绝（Tiger「月度静置自动跳回每周」修复） ==========

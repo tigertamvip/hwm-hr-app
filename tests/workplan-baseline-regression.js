@@ -325,6 +325,16 @@ function check(name, pass, details) {
     check('页面重载后新增任务仍渲染在计划表中', afterReload.works.indexOf('基线回归新增任务') >= 0 && afterReload.rendered, afterReload);
 
     // —— 完整性 ——
+    // ========== ★ 周备忘录样式（Tiger 2026-12-29）：保持浅黄、可纵向拖拽调高 ==========
+    const weekMemo = await page.evaluate(() => {
+      const memo = document.querySelector('#wpContent .wp-overview-memo');
+      const pad = document.getElementById('wpMemoPad');
+      if (!memo || !pad) return { missing: true };
+      const cs = getComputedStyle(pad);
+      return { cls: memo.className, dataMode: pad.getAttribute('data-mode') || '', resize: cs.resize, bg: cs.backgroundColor };
+    });
+    check('周备忘录：保持浅黄底(#FFF8E7)、data-mode=week、resize=vertical、无周期色类', !weekMemo.missing && weekMemo.dataMode === 'week' && weekMemo.resize === 'vertical' && weekMemo.bg === 'rgb(255, 248, 231)' && weekMemo.cls.indexOf('wp-overview-memo--year') < 0 && weekMemo.cls.indexOf('wp-overview-memo--month') < 0, weekMemo);
+
     check('基线流程无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离拦截', interceptedNonGet.every(item => item.method && item.url), { intercepted: interceptedNonGet.length });
   } finally {

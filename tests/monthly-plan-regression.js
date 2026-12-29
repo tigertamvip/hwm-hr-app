@@ -128,10 +128,26 @@ function check(name, pass, details) {
       tableHeaders: Array.from(document.querySelectorAll('#wpContent .pp-table thead th')).length
     }));
     check('月度模式：定位器/标题/年标签/12宫格/转入按钮/13列表格', monthMode.mode === 'month' && monthMode.locatorVisible && monthMode.weekHidden &&
-      monthMode.headerTitle === '月度 Monthly To-Do' && monthMode.yearLabel === '2026年' &&
+      monthMode.headerTitle === '月度目标 Monthly To-Do' && monthMode.yearLabel === '2026年' &&
       monthMode.cells.length === 12 && monthMode.cells[0].text === '1' && monthMode.cells[11].text === '12' &&
       monthMode.carryBtn.indexOf('转入上月未结项目') >= 0 && monthMode.tableHeaders === 13, monthMode);
     check('宫格激活月份为当前月', monthMode.cells.find(c => c.active) && monthMode.cells.find(c => c.active).m === String(CUR_M), { curM: CUR_M, active: monthMode.cells.find(c => c.active) });
+
+    // ========== ★ 备忘录样式（Tiger 2026-12-29）：月度浅紫、可纵向拖拽调高、data-mode 持久化标识 ==========
+    const memoStyle = await page.evaluate(() => {
+      const memo = document.querySelector('#wpContent .wp-overview-memo');
+      const pad = document.getElementById('wpMemoPad');
+      if (!memo || !pad) return { missing: true };
+      const cs = getComputedStyle(pad);
+      return {
+        cls: memo.className,
+        dataMode: pad.getAttribute('data-mode') || '',
+        resize: cs.resize,
+        bg: cs.backgroundColor,
+        border: cs.borderTopColor
+      };
+    });
+    check('月度备忘录：容器含 month 类、data-mode=month、resize=vertical、浅紫底(#F1EFFA)', !memoStyle.missing && memoStyle.cls.indexOf('wp-overview-memo--month') >= 0 && memoStyle.dataMode === 'month' && memoStyle.resize === 'vertical' && memoStyle.bg === 'rgb(241, 239, 250)', memoStyle);
 
     // 选择8月
     await page.evaluate(() => {

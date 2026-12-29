@@ -5168,15 +5168,44 @@ function setWPOverviewTab(tab){
   });
 }
 
+// ★ 备忘录手动高度记忆（Tiger 2026-12-29：右下角拖动手柄，高度按周期类型持久化）
+function _memoHeightKey(el){return 'hwm_memo_h_'+((el&&el.dataset&&el.dataset.mode)||'week');}
+function _restoreMemoHeight(el){
+  try{
+    var v=localStorage.getItem(_memoHeightKey(el));
+    if(v&&parseFloat(v)>=64){el.style.height=v;el._userResized=true;el._lastAutoH=parseFloat(v);}
+  }catch(e){}
+}
+// 监听原生拖拽手柄：mouseup 时高度与自动高度不同即视为用户手动设置，持久化
+function _bindMemoManualResize(el){
+  if(!el||el._memoManualBound)return;
+  el._memoManualBound=true;
+  el.addEventListener('mouseup',function(){
+    var sh=parseFloat(el.style.height);
+    if(sh&&Math.abs(sh-(el._lastAutoH||0))>1){
+      el._userResized=true;
+      el._lastAutoH=sh;
+      try{localStorage.setItem(_memoHeightKey(el),Math.round(sh)+'px');}catch(e){}
+    }
+  });
+}
 // 周计划多行输入框按内容自动增高：输入、初始渲染和只读切换时均完整显示文字。
 function _autoResizeWPTextarea(el){
   if(!el||el.tagName!=='TEXTAREA')return;
+  // ★ 手动高度优先（Tiger 2026-12-29）：仅备忘录支持手动拖拽，用户设置过则不再自动增高
+  if(el.id==='wpMemoPad'){
+    if(!el._memoRestoreChecked){el._memoRestoreChecked=true;_restoreMemoHeight(el);}
+    _bindMemoManualResize(el);
+    if(el._userResized)return;
+  }
   var minHeight=el.id==='wpMemoPad'?64:(el.classList.contains('wp-summary-input')?96:80);
   el.style.height='0px';
   // border-box 下需计入上下边框，否则最后一行仍可能被遮住约 2px。
   var borderHeight=el.offsetHeight-el.clientHeight;
-  el.style.height=Math.max(minHeight,el.scrollHeight+borderHeight)+'px';
-  el.style.overflowY='hidden';
+  var autoH=Math.max(minHeight,el.scrollHeight+borderHeight);
+  el.style.height=autoH+'px';
+  el._lastAutoH=autoH;
+  el.style.overflowY=el._userResized?'auto':'hidden';
 }
 function _initWPAutoResizeTextareas(root){
   var scope=root||document;
@@ -5244,7 +5273,7 @@ function _renderTimeManagementPanel(plan){
   html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂停中”终止计算，积分=0；逾期未超 5 个工作日为逾期完成，超 5 个工作日自动判定未做。</p></div>';
   // 先关闭可折叠的概览明细，再放小备忘：无论明细展开或收起，小备忘始终可见。
   html+='</div>';
-  html+='<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录'+(_memoEditable?'<span>（输入即自动保存）</span>':'')+'</div><textarea id="wpMemoPad" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
+  html+='<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录'+(_memoEditable?'<span>（输入即自动保存）</span>':'')+'</div><textarea id="wpMemoPad" data-mode="week" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
   html+='</div></div></section>';
   return html;
 }
