@@ -109,6 +109,11 @@ function syncUserOrgFromEmployee(employee){
 function isRosterWorkerExcluded(employee){
   var center=String(employee&&employee.center||'').trim();
   var position=String(employee&&employee.position||'').trim();
+  // ★ Tiger 2026-12-29 V0.7.1im：优先按用户手动勾选的排除岗位（精确匹配，含「未填岗位」空值）
+  if(typeof _rosterExcludedPositions!=='undefined'&&_rosterExcludedPositions!==null){
+    return _rosterExcludedPositions.indexOf(position)>=0;
+  }
+  // 兜底：原常量规则（未经过岗位选择弹窗时）
   var workerPositions=(typeof ROSTER_WORKER_POSITIONS!=='undefined'&&ROSTER_WORKER_POSITIONS)?ROSTER_WORKER_POSITIONS:['检验员'];
   for(var w=0;w<workerPositions.length;w++)if(position.indexOf(workerPositions[w])>=0)return true;
   if(center!=='制造中心')return false;
@@ -721,14 +726,93 @@ function sysCloseModal(){
   _sysEditingUid=null;
 }
 
-// ★ V0.6.1ex: 从员工档案导入 — 两阶段预览确认，透明安全
-// 阶段1：扫描员工档案 → 过滤制造中心生产工人及检验员/非在职 → 对比差异 → 展示预览
+// ★ V0.6.1ex: 从员工信息导入 — 两阶段预览确认，透明安全
+// 阶段0：弹出「岗位排除选择」，由用户勾选无需使用本程序、不导入系统用户的岗位
+// 阶段1：扫描员工信息 → 过滤用户勾选排除岗位/非在职 → 对比差异 → 展示预览
 // 阶段2：用户确认后才执行新增/删除
 // ★ Tiger 2026-12-29：syncMode 同步范围——'both' 新增+离职+更新（默认）、'add' 仅新增、'remove' 仅离职
+// ★ Tiger 2026-12-29 V0.7.1im：排除岗位由用户每次手动勾选（非写死），列出花名册实际全部岗位（带在职人数）供选择
+// 默认勾选项（可被用户改选）：常见一线作业类岗位
+var ROSTER_EXCLUDE_DEFAULTS=['工人','检验员','质检员','生产组长','质检组长','检验组长','组长'];
+var ROSTER_EXCLUDE_LS_KEY='roster_exclude_positions_v1';
+// 运行时用户勾选的排除岗位集合（精确匹配 position）；null 表示尚未选择（走原常量逻辑）
+var _rosterExcludedPositions=null;
+function _rosterLoadExcludedPositions(){
+  try{var raw=localStorage.getItem(ROSTER_EXCLUDE_LS_KEY);if(!raw)return null;var arr=JSON.parse(raw);return Array.isArray(arr)?arr:null;}catch(_e){return null;}
+}
+function _rosterSaveExcludedPositions(arr){
+  try{localStorage.setItem(ROSTER_EXCLUDE_LS_KEY,JSON.stringify(arr||[]));}catch(_e){}
+}
 function sysRosterSync(syncMode){
   syncMode=syncMode||'both';
   var emps=(typeof allEmployees!=='undefined'&&allEmployees)?allEmployees:[];
   if(emps.length===0){_showAlert('暂无团队人才数据，请先到"人才团队"导入花名册','提示');return;}
+  // 弹「岗位排除选择」，确认后执行扫描
+  _promptRosterExcludePositions(emps,function(selected){
+    _rosterExcludedPositions=selected;
+    _rosterSaveExcludedPositions(selected);
+    _sysRosterSyncScan(syncMode);
+  });
+}
+// 收集花名册中全部在职员工的岗位分布（含各岗位在职人数），供用户勾选排除项
+function _promptRosterExcludePositions(emps,onConfirm){
+  var posCount={};
+  for(var i=0;i<emps.length;i++){
+    var e=emps[i];if(!e||!e.name)continue;
+    if(typeof isResigned==='function'?isResigned(e):((e.status||'')==='已离职'))continue;
+    var p=String(e.position||'').trim();
+    if(!p)p='（未填岗位）';
+    posCount[p]=(posCount[p]||0)+1;
+  }
+  var positions=Object.keys(posCount).sort(function(a,b){return posCount[b]-posCount[a];});
+  // 上次勾选或默认勾选
+  var prev=_rosterLoadExcludedPositions();
+  if(!prev){prev=ROSTER_EXCLUDE_DEFAULTS.filter(function(d){return positions.indexOf(d)>=0;});}
+  var checkedSet={};for(var c=0;c<prev.length;c++)checkedSet[prev[c]]=true;
+
+  var html='<div class="_confirm-card" style="max-width:600px">';
+  html+='<div class="_confirm-title" style="padding:18px 24px 12px">选择无需使用本程序的岗位</div>';
+  html+='<div class="_confirm-body" style="padding:0 24px 12px;line-height:1.6">';
+  html+='<div style="font-size:12px;color:#6b7280;margin-bottom:10px">请勾选<strong style="color:#B4453C">无需使用本程序、不导入系统维护用户名单</strong>的岗位（如花名册中的一线作业岗位）。已勾选 '+prev.length+' 项，可在下方改选。</div>';
+  html+='<div id="_rosterPosList" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;padding:8px 12px;max-height:280px;overflow-y:auto">';
+  for(var j=0;j<positions.length;j++){
+    var pos=positions[j],cnt=posCount[pos];
+    var ck=checkedSet[pos]?' checked':'';
+    html+='<label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;cursor:pointer;border-bottom:1px dashed #eef2f6">'+
+      '<input type="checkbox" class="_rosterPosCk" value="'+esc(pos)+'"'+ck+' style="width:15px;height:15px;accent-color:#1967d2;cursor:pointer">'+
+      '<span style="flex:1;color:#0F2C4B">'+esc(pos)+'</span>'+
+      '<span style="color:#9ca3af;font-size:12px">'+cnt+' 人</span></label>';
+  }
+  html+='</div>';
+  html+='<div style="display:flex;gap:12px;margin-top:10px;font-size:12px">';
+  html+='<button type="button" id="_rosterPosAll" style="background:none;border:none;color:#1967d2;cursor:pointer;padding:0">全选</button>';
+  html+='<button type="button" id="_rosterPosNone" style="background:none;border:none;color:#1967d2;cursor:pointer;padding:0">全不选</button>';
+  html+='</div>';
+  html+='</div>';
+  html+='<div class="_confirm-actions" style="padding:0 24px 18px">';
+  html+='<button class="_confirm-btn-cancel" id="_rosterPosCancel">取消</button>';
+  html+='<button class="_confirm-btn-ok" id="_rosterPosOk">确认并扫描</button>';
+  html+='</div></div>';
+
+  var overlay=document.createElement('div');
+  overlay.className='_confirm-overlay';
+  overlay.innerHTML=html;
+  overlay.addEventListener('click',function(ev){if(ev.target===overlay)overlay.remove();});
+  document.body.appendChild(overlay);
+  overlay.querySelector('#_rosterPosAll').onclick=function(){var cks=overlay.querySelectorAll('._rosterPosCk');for(var k=0;k<cks.length;k++)cks[k].checked=true;};
+  overlay.querySelector('#_rosterPosNone').onclick=function(){var cks=overlay.querySelectorAll('._rosterPosCk');for(var k=0;k<cks.length;k++)cks[k].checked=false;};
+  overlay.querySelector('#_rosterPosCancel').onclick=function(){overlay.remove();};
+  overlay.querySelector('#_rosterPosOk').onclick=function(){
+    var cks=overlay.querySelectorAll('._rosterPosCk');
+    var selected=[];
+    for(var k=0;k<cks.length;k++){if(cks[k].checked){var v=cks[k].value;selected.push(v==='（未填岗位）'?'':v);}}
+    overlay.remove();
+    if(typeof onConfirm==='function')onConfirm(selected);
+  };
+}
+function _sysRosterSyncScan(syncMode){
+  syncMode=syncMode||'both';
+  var emps=(typeof allEmployees!=='undefined'&&allEmployees)?allEmployees:[];
   var skipStatus=(typeof SKIP_STATUS!=='undefined'&&SKIP_STATUS)?SKIP_STATUS:[];
   var activeStatus=(typeof ACTIVE_STATUS!=='undefined'&&ACTIVE_STATUS)?ACTIVE_STATUS:[];
   var toAdd=[];
@@ -781,7 +865,7 @@ function sysRosterSync(syncMode){
   else if(syncMode==='remove'){toAdd=[];toUpdate=[];}
 
   if(toAdd.length===0&&toUpdate.length===0&&toRemove.length===0){
-    _showAlert('符合导入条件的在职员工均已在系统列表中，组织信息无需更新','从员工档案导入');
+    _showAlert('符合导入条件的在职员工均已在系统列表中，组织信息无需更新','从员工信息导入');
     return;
   }
 
@@ -801,9 +885,9 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
   toUpdate=toUpdate||[];
   var unchanged=Math.max(0,userTotal-toRemove.length-toUpdate.length);
   var html='<div class="_confirm-card" style="max-width:580px">';
-  html+='<div class="_confirm-title" style="padding:18px 24px 12px">从员工档案导入</div>';
+  html+='<div class="_confirm-title" style="padding:18px 24px 12px">从员工信息导入</div>';
   html+='<div class="_confirm-body" style="padding:0 24px 12px;line-height:1.6">';
-  html+='<div style="font-size:12px;color:#6b7280;margin-bottom:12px">员工档案 '+empTotal+' 人 → 现有 '+userTotal+' 个系统用户</div>';
+  html+='<div style="font-size:12px;color:#6b7280;margin-bottom:12px">员工信息 '+empTotal+' 人 → 现有 '+userTotal+' 个系统用户</div>';
 
   // 新增
   if(toAdd.length>0){
@@ -844,7 +928,7 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
 
   // 已过滤
   if(skipped.length>0){
-    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;margin-top:8px"><span style="color:#9ca3af;font-size:14px">⏭</span><strong style="color:#9ca3af">已过滤 '+skipped.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（制造中心生产工人及检验员/非在职状态）</span></div>';
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;margin-top:8px"><span style="color:#9ca3af;font-size:14px">⏭</span><strong style="color:#9ca3af">已过滤 '+skipped.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（已勾选排除岗位/非在职状态）</span></div>';
   }
 
   html+='</div>';
@@ -901,7 +985,7 @@ function sysDoRosterSync(){
     if(added>0)msg+='✅ 新增 '+added+' 个用户';
     if(updated>0)msg+=(msg?'，':'')+'更新 '+updated+' 个用户组织信息';
     if(removed>0)msg+=(msg?'，':'')+'🗑 清理 '+removed+' 个离职用户';
-    _showAlert(msg,'从员工档案导入完成');
+    _showAlert(msg,'从员工信息导入完成');
   }
   overlay.remove();
 }
