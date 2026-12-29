@@ -724,7 +724,9 @@ function sysCloseModal(){
 // ★ V0.6.1ex: 从员工档案导入 — 两阶段预览确认，透明安全
 // 阶段1：扫描员工档案 → 过滤制造中心生产工人及检验员/非在职 → 对比差异 → 展示预览
 // 阶段2：用户确认后才执行新增/删除
-function sysRosterSync(){
+// ★ Tiger 2026-12-29：syncMode 同步范围——'both' 新增+离职+更新（默认）、'add' 仅新增、'remove' 仅离职
+function sysRosterSync(syncMode){
+  syncMode=syncMode||'both';
   var emps=(typeof allEmployees!=='undefined'&&allEmployees)?allEmployees:[];
   if(emps.length===0){_showAlert('暂无团队人才数据，请先到"人才团队"导入花名册','提示');return;}
   var skipStatus=(typeof SKIP_STATUS!=='undefined'&&SKIP_STATUS)?SKIP_STATUS:[];
@@ -774,6 +776,9 @@ function sysRosterSync(){
 
   // ★ 关键安全设计：只清理"花名册中标记为离职"的用户，不碰其他任何 USERS
   // 管理员手动添加的用户、不在花名册中的用户，统统保留
+  // ★ Tiger 2026-12-29：按同步范围过滤——仅新增时不删不更新组织信息；仅离职时不增不更新
+  if(syncMode==='add'){toRemove=[];toUpdate=[];}
+  else if(syncMode==='remove'){toAdd=[];toUpdate=[];}
 
   if(toAdd.length===0&&toUpdate.length===0&&toRemove.length===0){
     _showAlert('符合导入条件的在职员工均已在系统列表中，组织信息无需更新','从员工档案导入');

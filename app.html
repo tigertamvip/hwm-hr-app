@@ -7343,18 +7343,47 @@ function _markAbsentEmployeesResigned(newRecords){
   return removed;
 }
 
-// ★ Tiger 2026-12-29：花名册导入出现人员增减时，提醒是否同步调整「系统维护」中的用户
-// 同步：复用「从员工档案导入」两阶段预览（新加入自动创建、已离职自动删除）；不同步：可稍后手动同步
+// ★ Tiger 2026-12-29：花名册导入出现人员增减时，三选弹窗提醒同步「系统维护」用户——
+// 仅自动同步新增员工 / 仅自动同步离职员工 / 同时同步新增和离职员工；暂不同步则不做调整
 function _promptRosterSyncAfterImport(addedNames,removedNames){
-  var addN=(addedNames||[]).length,rmN=(removedNames||[]).length;
+  addedNames=addedNames||[];removedNames=removedNames||[];
+  var addN=addedNames.length,rmN=removedNames.length;
   if(addN===0&&rmN===0)return;
-  var msg='本次花名册导入检测到人员增减变化：';
-  if(addN>0)msg+='\n· 新加入 '+addN+' 人'+(addN<=5?'（'+addedNames.join('、')+'）':'（'+addedNames.slice(0,5).join('、')+' 等）');
-  if(rmN>0)msg+='\n· 减少 '+rmN+' 人'+(rmN<=5?'（'+removedNames.join('、')+'）':'（'+removedNames.slice(0,5).join('、')+' 等）');
-  msg+='\n\n是否同步调整「系统维护」中的用户？\n同步：新加入的员工自动创建用户、已离职的员工自动删除用户。\n不同步：系统维护中的用户不做任何调整，可稍后手动点击「从员工档案导入」。';
-  _showConfirm(msg,'同步系统维护用户').then(function(ok){
-    if(ok&&typeof sysRosterSync==='function')sysRosterSync();
+  // ★ 防重：同一时刻只保留一个同步提醒弹窗
+  var oldOv=document.getElementById('_hrSyncOverlay');
+  if(oldOv)oldOv.remove();
+  var overlay=document.createElement('div');
+  overlay.id='_hrSyncOverlay';
+  overlay.className='_confirm-overlay';
+  var html='<div class="_confirm-card" style="max-width:520px">';
+  html+='<div class="_confirm-title" style="padding:18px 24px 12px">同步「系统维护」用户</div>';
+  html+='<div class="_confirm-body" style="padding:0 24px 12px;line-height:1.7;font-size:13px;color:#40566B">';
+  html+='<div style="margin-bottom:10px">员工档案出现了人员变化：';
+  if(addN>0)html+='<div style="margin-top:6px">· <strong style="color:#1E7A46">新加入 '+addN+' 人</strong>：'+_escSyncNames(addedNames)+'</div>';
+  if(rmN>0)html+='<div style="margin-top:6px">· <strong style="color:#B4453C">减少 '+rmN+' 人</strong>：'+_escSyncNames(removedNames)+'</div>';
+  html+='</div>';
+  html+='<div style="font-size:12px;color:#7B93A4">请选择「系统维护」用户名单的同步方式；选择「暂不同步」则不做任何调整，可稍后手动「从员工档案导入」。</div>';
+  html+='</div>';
+  html+='<div class="_confirm-actions" style="padding:6px 24px 18px;display:flex;flex-direction:column;gap:8px">';
+  if(addN>0)html+='<button class="_confirm-btn-ok" style="text-align:left" data-mode="add">仅自动同步新增员工（+'+addN+'）</button>';
+  if(rmN>0)html+='<button class="_confirm-btn-ok" style="text-align:left;background:#B4453C" data-mode="remove">仅自动同步离职员工（-'+rmN+'）</button>';
+  html+='<button class="_confirm-btn-ok" style="text-align:left;background:#17324D" data-mode="both">同时同步新增和离职员工</button>';
+  html+='<button class="_confirm-btn-cancel" data-mode="none">暂不同步</button>';
+  html+='</div></div>';
+  overlay.innerHTML=html;
+  overlay.addEventListener('click',function(e){
+    var btn=e.target.closest('button[data-mode]');
+    if(e.target===overlay){overlay.remove();return;}
+    if(!btn)return;
+    var mode=btn.getAttribute('data-mode');
+    overlay.remove();
+    if(mode!=='none'&&typeof sysRosterSync==='function')sysRosterSync(mode);
   });
+  document.body.appendChild(overlay);
+}
+function _escSyncNames(names){
+  var show=names.length<=6?names:names.slice(0,6).concat(['等']);
+  return show.map(function(n){return String(n).replace(/&/g,'&amp;').replace(/</g,'&lt;');}).join('、');
 }
 
 function handleFile(e){

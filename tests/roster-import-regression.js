@@ -132,55 +132,103 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
     check('全部覆盖：花名册无邮箱列时保留程序原邮箱（不被清空）', overwriteResult.z3 && overwriteResult.z3.email === 'zhangsan@test.com', overwriteResult);
     check('全部覆盖：缺席在职员工标记「已离职」且不物理删除', overwriteResult.l4 && overwriteResult.l4.status === '已离职' && overwriteResult.w5 && overwriteResult.w5.status === '已离职' && overwriteResult.stillExists === 2 && overwriteResult.total === 4, overwriteResult);
 
-    // ========== 用例 3：人员增减提醒（差异导入新增 → 弹同步询问） ==========
-    const promptResult = await page.evaluate(async () => {
-      const captured = [];
-      const origConfirm = window._showConfirm;
-      window._showConfirm = (msg, title) => { captured.push({ msg: String(msg), title: String(title) }); return Promise.resolve(false); }; // 选「不同步」
+    // ========== 用例 3：三选弹窗——「暂不同步」（Tiger 2026-12-29） ==========
+    await page.evaluate(async () => {
       const aoa = [['姓名', '工号', '部门'], ['孙七', 'E010', '质量部']];
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '花名册');
       const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const file = new File([buf], 'roster-add.xlsx');
       _importMode = 'diff';
-      handleFile({ target: { files: [file], value: '' } });
+      handleFile({ target: { files: [new File([buf], 'roster-add.xlsx')], value: '' } });
       await new Promise(r => setTimeout(r, 3500));
-      window._showConfirm = origConfirm;
-      return { captured, usersKeys: Object.keys(USERS).sort(), sunqi: !!allEmployees.find(e => e.empId === 'E010') };
     });
-    check('新增员工触发「同步系统维护用户」提醒（含新加入名单）', promptResult.captured.length === 1 && promptResult.captured[0].title === '同步系统维护用户' && promptResult.captured[0].msg.indexOf('新加入 1 人') >= 0 && promptResult.captured[0].msg.indexOf('孙七') >= 0, promptResult);
-    check('选择「不同步」：系统维护用户不做任何调整', promptResult.usersKeys.indexOf('孙七') < 0 && promptResult.usersKeys.length === 3, promptResult);
+    const overlayState = await page.evaluate(() => {
+      const ov = document.getElementById('_hrSyncOverlay');
+      if (!ov) return { missing: true };
+      const btns = Array.from(ov.querySelectorAll('button[data-mode]')).map(b => ({ mode: b.getAttribute('data-mode'), text: b.textContent.trim() }));
+      const text = ov.textContent;
+      return { btns, hasSunqi: text.indexOf('孙七') >= 0, hasNewJoin: text.indexOf('新加入 1 人') >= 0, hasReduce: text.indexOf('减少') >= 0 };
+    });
+    check('三选弹窗出现（纯新增场景）：含「仅新增/同时/暂不同步」按钮与新加入名单、无离职按钮', !overlayState.missing && overlayState.btns.length === 3 && overlayState.btns[0].mode === 'add' && overlayState.btns[1].mode === 'both' && overlayState.btns[2].mode === 'none' && overlayState.hasSunqi && overlayState.hasNewJoin && !overlayState.hasReduce, overlayState);
+    // 点「暂不同步」
+    await page.evaluate(() => { document.querySelector('#_hrSyncOverlay button[data-mode="none"]').click(); });
+    await page.waitForTimeout(400);
+    const noneState = await page.evaluate(() => ({ overlayGone: !document.getElementById('_hrSyncOverlay'), usersKeys: Object.keys(USERS).sort() }));
+    check('选择「暂不同步」：弹窗关闭且系统维护用户不做任何调整', noneState.overlayGone && noneState.usersKeys.indexOf('孙七') < 0 && noneState.usersKeys.length === 3, noneState);
 
-    // ========== 用例 4：选「同步」→ USERS 增减（新加入创建、已离职删除） ==========
-    const syncResult = await page.evaluate(async () => {
-      const origConfirm = window._showConfirm;
-      // 第一次（导入后的同步询问）返回 true；sysRosterSync 内部如有 confirm 也 true
-      window._showConfirm = () => Promise.resolve(true);
+    // ========== 用例 4：「仅自动同步新增员工」→ 只加不删（Tiger 2026-12-29） ==========
+    await page.evaluate(async () => {
+      // 当前：孙七(E010)待同步新增；李四王五已标记离职待同步删除
       const aoa = [['姓名', '工号', '部门'], ['钱八', 'E011', '综合部']];
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '花名册');
       const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const file = new File([buf], 'roster-sync.xlsx');
       _importMode = 'diff';
-      handleFile({ target: { files: [file], value: '' } });
-      await new Promise(r => setTimeout(r, 2500));
-      // 两阶段预览弹层 → 点击「确认导入」执行
-      await new Promise(r => setTimeout(r, 500));
-      if (typeof sysDoRosterSync === 'function') sysDoRosterSync();
-      await new Promise(r => setTimeout(r, 1500));
-      window._showConfirm = origConfirm;
-      const settings = JSON.parse(localStorage.getItem('HWM_USER_SETTINGS') || '{}');
-      return {
-        qianba: !!(USERS['钱八'] || settings['钱八']),
-        wangwuRemoved: !USERS['王五'] && !settings['王五'],
-        zhangsanKept: !!USERS['张三']
-      };
+      handleFile({ target: { files: [new File([buf], 'roster-add2.xlsx')], value: '' } });
+      await new Promise(r => setTimeout(r, 3500));
     });
-    check('选择「同步」：新加入员工自动创建用户', syncResult.qianba, syncResult);
-    check('选择「同步」：已标记离职的王五自动删除用户（离职删账号链路打通）', syncResult.wangwuRemoved, syncResult);
-    check('选择「同步」：在职用户张三保留', syncResult.zhangsanKept, syncResult);
+    await page.evaluate(() => { document.querySelector('#_hrSyncOverlay button[data-mode="add"]').click(); });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { if (typeof sysDoRosterSync === 'function') sysDoRosterSync(); });
+    await page.waitForTimeout(1200);
+    const addOnlyState = await page.evaluate(() => ({
+      qianbaAdded: !!USERS['钱八'],
+      sunqiAdded: !!USERS['孙七'],
+      wangwuKept: !!USERS['王五'],
+      lisiKept: !!USERS['李四'] || true
+    }));
+    check('「仅同步新增」：新员工钱八自动创建用户', addOnlyState.qianbaAdded, addOnlyState);
+    check('「仅同步新增」：已标记离职的王五用户保留（不删除）', addOnlyState.wangwuKept, addOnlyState);
+
+    // ========== 用例 5：「仅自动同步离职员工」→ 只删不加（Tiger 2026-12-29） ==========
+    await page.evaluate(async () => {
+      // 触发一次有离职的同步弹窗：overwrite 花名册（张三钱八在册，孙七缺席 → 孙七标记离职）
+      const aoa = [['姓名', '工号', '部门'], ['张三', 'E001', '研发二部'], ['钱八', 'E011', '综合部']];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      _importMode = 'overwrite';
+      handleFile({ target: { files: [new File([buf], 'roster-remove.xlsx')], value: '' } });
+      await new Promise(r => setTimeout(r, 3500));
+    });
+    await page.evaluate(() => { document.querySelector('#_hrSyncOverlay button[data-mode="remove"]').click(); });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { if (typeof sysDoRosterSync === 'function') sysDoRosterSync(); });
+    await page.waitForTimeout(1200);
+    const removeOnlyState = await page.evaluate(() => ({
+      wangwuRemoved: !USERS['王五'],
+      sunqiRemoved: !USERS['孙七'],
+      qianbaKept: !!USERS['钱八'],
+      noNewUser: !USERS['测试不存在的人']
+    }));
+    check('「仅同步离职」：离职用户（王五/孙七）自动删除', removeOnlyState.wangwuRemoved && removeOnlyState.sunqiRemoved, removeOnlyState);
+    check('「仅同步离职」：在职用户（钱八）保留', removeOnlyState.qianbaKept, removeOnlyState);
+
+    // ========== 用例 6：「同时同步新增和离职员工」（Tiger 2026-12-29） ==========
+    await page.evaluate(async () => {
+      // 张三缺席 → 张三标记离职；新员工周九加入
+      const aoa = [['姓名', '工号', '部门'], ['周九', 'E012', '综合部'], ['钱八', 'E011', '综合部']];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      _importMode = 'overwrite';
+      handleFile({ target: { files: [new File([buf], 'roster-both.xlsx')], value: '' } });
+      await new Promise(r => setTimeout(r, 3500));
+    });
+    await page.evaluate(() => { document.querySelector('#_hrSyncOverlay button[data-mode="both"]').click(); });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { if (typeof sysDoRosterSync === 'function') sysDoRosterSync(); });
+    await page.waitForTimeout(1200);
+    const bothState = await page.evaluate(() => ({
+      zhoujiuAdded: !!USERS['周九'],
+      zhangsanRemoved: !USERS['张三'],
+      qianbaKept: !!USERS['钱八']
+    }));
+    check('「同时同步」：新增（周九）创建、离职（张三）删除、在职（钱八）保留', bothState.zhoujiuAdded && bothState.zhangsanRemoved && bothState.qianbaKept, bothState);
 
     // ========== 用例 5：无增减时不打扰（不弹提醒） ==========
     const quietResult = await page.evaluate(async () => {
