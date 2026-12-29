@@ -123,6 +123,17 @@ function isRosterWorkerExcluded(employee){
   for(var i=0;i<keywords.length;i++)if(position.indexOf(keywords[i])>=0)return true;
   return false;
 }
+// ★ Tiger 2026-12-29 V0.7.1in：排除岗位清理保护——管理员与默认名单用户绝不因岗位排除被删
+function _isProtectedFromPurge(name,user){
+  if(!user)return false;
+  if(user.role==='admin')return true;
+  if(typeof _DEFAULT_USERS!=='undefined'&&_DEFAULT_USERS){
+    for(var k in _DEFAULT_USERS){if(_DEFAULT_USERS.hasOwnProperty(k)&&(_DEFAULT_USERS[k].name===name||k===name))return true;}
+  }
+  return false;
+}
+// ★ Tiger 2026-12-29 V0.7.1in：目标管理整合——年度/季度/月度/周四个权限位视为一个整体「目标管理」
+var HWM_TARGET_MODS=['kpi','quarterly','monthly','mbo'];
 function getOrgRoleLabel(value){
   for(var i=0;i<ORG_ROLE_OPTIONS.length;i++)if(ORG_ROLE_OPTIONS[i].value===value)return ORG_ROLE_OPTIONS[i].label;
   return '一般职员';
@@ -186,7 +197,7 @@ function sysRenderUserTable(){
   if(filterCountEl)filterCountEl.textContent=uids.length;
   // ★ 空数据兜底显示
   if(uids.length===0){
-    tbody.innerHTML='<tr><td colspan="22" style="padding:40px 20px;color:var(--text-hint);font-size:13px;text-align:center">没有匹配的用户</td></tr>';
+    tbody.innerHTML='<tr><td colspan="15" style="padding:40px 20px;color:var(--text-hint);font-size:13px;text-align:center">没有匹配的用户</td></tr>';
     return;
   }
   var html='';
@@ -202,6 +213,9 @@ function sysRenderUserTable(){
     html+='<td class="sys-col-dept" style="font-size:12px;color:var(--text-secondary);text-align:left;white-space:nowrap">'+_h(rosterDept||'-')+'</td>';
     html+='<td class="sys-col-name sys-td-left"><strong>'+_h(u.name)+'</strong></td>';
     html+='<td class="sys-col-position sys-td-left" style="font-size:12px;color:var(--text-secondary)"><div>'+_h(u.position)+'</div><span class="sys-org-role-chip">'+getOrgRoleLabel(getUserOrgRole(u))+'</span></td>';
+    // ★ Tiger 2026-12-29 V0.7.1in：岗位列——与员工信息(花名册)的岗位一致；花名册无此人时回退系统内 position
+    var rosterPos=(typeof getRosterLookup==='function')?(getRosterLookup()[u.name]||{}).position:'';
+    html+='<td class="sys-col-post sys-td-left" style="font-size:12px;color:var(--text-secondary)">'+_h(rosterPos||u.position||'-')+'</td>';
     html+='<td class="sys-col-uid" style="font-family:monospace;font-size:12px">'+_h(uid)+'</td>';
     html+='<td class="sys-col-action" style="width:70px"><button class="sys-action-btn" onclick="sysOpenEditUser(\''+uid+'\')">编辑</button></td>';
     // 下属列
@@ -217,7 +231,16 @@ function sysRenderUserTable(){
     // ★ Email 开启列
     html+='<td class="sys-col-email" style="text-align:left;padding-left:10px">'+_renderEmailCell(uid,u)+'</td>';
     for(var j=0;j<HWM_MODULES.length;j++){
-      var mod=HWM_MODULES[j],on=!!perms[mod];
+      var mod=HWM_MODULES[j];
+      // ★ V0.7.1in：目标管理整合——年度/季度/月度/周聚合为一列「目标管理」，仅在首个目标位渲染一次
+      if(HWM_TARGET_MODS.indexOf(mod)>=0){
+        if(mod==='kpi'){
+          var allOn=HWM_TARGET_MODS.every(function(k){return perms[k]===true;});
+          html+='<td><span class="sys-perm-toggle '+(allOn?'sys-perm-yes':'sys-perm-no')+'" onclick="sysToggleTargetPerm(\''+uid+'\')" title="目标管理（年度/季度/月度/周）：'+(allOn?'已授权':'未授权')+'">'+(allOn?'✓':'—')+'</span></td>';
+        }
+        continue;
+      }
+      var on=!!perms[mod];
       var cellCls=(typeof HWM_LIVE_MODULES!=='undefined'&&!HWM_LIVE_MODULES[mod])?'sys-perm-offline':'';
       html+='<td class="'+cellCls+'"><span class="sys-perm-toggle '+(on?'sys-perm-yes':'sys-perm-no')+'" onclick="sysTogglePerm(\''+uid+'\',\''+mod+'\')" title="'+(cellCls?'该模块尚未上线':(on?'已授权':'未授权'))+'">'+(on?'✓':'—')+'</span></td>';
     }
@@ -235,7 +258,7 @@ function _recalcSysFixedColumns(){
   if(!table)return;
   var ths=table.querySelectorAll('thead th');
   if(ths.length<7)return;
-  var fixedClasses=['sys-col-center','sys-col-dept','sys-col-name','sys-col-position','sys-col-uid','sys-col-action','sys-col-sub','sys-col-email'];
+  var fixedClasses=['sys-col-center','sys-col-dept','sys-col-name','sys-col-position','sys-col-post','sys-col-uid','sys-col-action','sys-col-sub','sys-col-email'];
   var cumulative=0;
   for(var i=0;i<fixedClasses.length;i++){
     var cls=fixedClasses[i];
@@ -261,6 +284,17 @@ function sysTogglePerm(uid,mod){
   if(currentUser&&currentUser._uid===uid&&mod==='maintenance'&&!u.permissions[mod]){
     _showAlert('⚠️ 您已关闭自己的系统维护权限，保存后将无法再进入此模块。');
   }
+  sysRenderUserTable();
+}
+// ★ V0.7.1in：目标管理整合开关——统一切换年度/季度/月度/周四个权限位
+function sysToggleTargetPerm(uid){
+  var u=USERS[uid];
+  if(!u||!u.permissions)return;
+  var allOn=HWM_TARGET_MODS.every(function(k){return u.permissions[k]===true;});
+  var next=!allOn;
+  HWM_TARGET_MODS.forEach(function(k){u.permissions[k]=next;});
+  saveUserSettings();
+  if(typeof syncAllToCloud==='function')syncAllToCloud();
   sysRenderUserTable();
 }
 
@@ -463,7 +497,19 @@ function sysBuildPermGrid(perms){
   if(!grid)return;
   var html='';
   for(var i=0;i<HWM_MODULES.length;i++){
-    var mod=HWM_MODULES[i],on=perms[mod]===true; // ★ V0.6.1fm: 显式 true 才算开启（修复未定义字段也变 ✓ 的 BUG）
+    var mod=HWM_MODULES[i];
+    // ★ V0.7.1in：目标管理整合——年度/季度/月度/周聚合为一项「目标管理」
+    if(HWM_TARGET_MODS.indexOf(mod)>=0){
+      if(mod==='kpi'){
+        var allOn=HWM_TARGET_MODS.every(function(k){return perms[k]===true;});
+        html+='<div class="sys-perm-item '+(allOn?'on':'off')+'" onclick="sysFlipPermItem(this,\'__target__\')" data-mod="__target__">';
+        html+='<span class="sys-perm-icon">'+(allOn?'✓':'✕')+'</span>';
+        html+='<span class="sys-perm-label">目标管理</span>';
+        html+='</div>';
+      }
+      continue;
+    }
+    var on=perms[mod]===true; // ★ V0.6.1fm: 显式 true 才算开启（修复未定义字段也变 ✓ 的 BUG）
     html+='<div class="sys-perm-item '+(on?'on':'off')+'" onclick="sysFlipPermItem(this,\''+mod+'\')" data-mod="'+mod+'">';
     html+='<span class="sys-perm-icon">'+(on?'✓':'✕')+'</span>';
     html+='<span class="sys-perm-label">'+HWM_MODULE_LABELS[mod]+'</span>';
@@ -499,7 +545,12 @@ function sysSaveUser(){
   }
   var items=document.querySelectorAll('#sysPermGrid .sys-perm-item');
   var perms={};
-  for(var i=0;i<items.length;i++){perms[items[i].dataset.mod]=items[i].classList.contains('on');}
+  for(var i=0;i<items.length;i++){
+    var dm=items[i].dataset.mod,on=items[i].classList.contains('on');
+    // ★ V0.7.1in：目标管理聚合项展开为年度/季度/月度/周四个权限位
+    if(dm==='__target__'){for(var t=0;t<HWM_TARGET_MODS.length;t++)perms[HWM_TARGET_MODS[t]]=on;}
+    else perms[dm]=on;
+  }
   USERS[uid]={pwd:pwd,name:name,role:oldU.role||'staff',org_role:orgRole,center:center,dept:dept,position:position,centerKeyword:oldU.centerKeyword||'',permissions:perms,reports:oldU.reports||_defaultReports(),subordinates:oldU.subordinates||_sysEditingSubs||{}};
   saveUserSettings();
   sysCloseModal();
@@ -818,6 +869,7 @@ function _sysRosterSyncScan(syncMode){
   var toAdd=[];
   var toUpdate=[];
   var toRemove=[];
+  var toPurge=[];   // ★ V0.7.1in：被勾选排除岗位且已在系统用户中的在职员工（待清理）
   var skipped=[];   // 制造中心生产工人及检验员及其他非在职状态
   var rosterNames={}; // 符合导入条件的在职员工
   var userCount=Object.keys(USERS).length;
@@ -841,7 +893,12 @@ function _sysRosterSyncScan(syncMode){
       if(!isActive){skipped.push(e);continue;}
     }
     // 仅制造中心生产工人及检验员不导入，其他在职岗位全部保留
-    if(isRosterWorkerExcluded(e)){skipped.push(e);continue;}
+    // ★ Tiger 2026-12-29 V0.7.1in：被勾选排除岗位的在职员工，若已在系统用户中，一并清理删除
+    if(isRosterWorkerExcluded(e)){
+      skipped.push(e);
+      if(USERS[e.name]&&!_isProtectedFromPurge(e.name,USERS[e.name]))toPurge.push(e.name);
+      continue;
+    }
     // 符合导入条件的在职员工：记录名字
     rosterNames[e.name]=true;
     var existing=USERS[e.name];
@@ -861,10 +918,10 @@ function _sysRosterSyncScan(syncMode){
   // ★ 关键安全设计：只清理"花名册中标记为离职"的用户，不碰其他任何 USERS
   // 管理员手动添加的用户、不在花名册中的用户，统统保留
   // ★ Tiger 2026-12-29：按同步范围过滤——仅新增时不删不更新组织信息；仅离职时不增不更新
-  if(syncMode==='add'){toRemove=[];toUpdate=[];}
+  if(syncMode==='add'){toRemove=[];toUpdate=[];toPurge=[];}
   else if(syncMode==='remove'){toAdd=[];toUpdate=[];}
 
-  if(toAdd.length===0&&toUpdate.length===0&&toRemove.length===0){
+  if(toAdd.length===0&&toUpdate.length===0&&toRemove.length===0&&toPurge.length===0){
     _showAlert('符合导入条件的在职员工均已在系统列表中，组织信息无需更新','从员工信息导入');
     return;
   }
@@ -873,17 +930,18 @@ function _sysRosterSyncScan(syncMode){
   if(toAdd.length>30){
     _showConfirm('⚠️ 本次将新增 '+toAdd.length+' 个用户（超过30人安全阈值）\n\n符合导入条件的在职员工 '+(Object.keys(rosterNames).length)+' 人，现有用户 '+userCount+' 人\n\n是否继续？','新增安全确认').then(function(ok){
       if(!ok)return;
-      showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate);
+      showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate,toPurge);
     });
     return;
   }
 
-  showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate);
+  showRosterSyncDialog(toAdd,toRemove,skipped,emps.length,userCount,toUpdate,toPurge);
 }
 
-function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate){
+function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate,toPurge){
   toUpdate=toUpdate||[];
-  var unchanged=Math.max(0,userTotal-toRemove.length-toUpdate.length);
+  toPurge=toPurge||[];
+  var unchanged=Math.max(0,userTotal-toRemove.length-toUpdate.length-toPurge.length);
   var html='<div class="_confirm-card" style="max-width:580px">';
   html+='<div class="_confirm-title" style="padding:18px 24px 12px">从员工信息导入</div>';
   html+='<div class="_confirm-body" style="padding:0 24px 12px;line-height:1.6">';
@@ -923,6 +981,14 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
     html+='</div>';
   }
 
+  // ★ V0.7.1in：排除岗位清理（被勾选排除岗位、但已在系统用户中的在职员工）
+  if(toPurge.length>0){
+    html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#D64352;font-size:16px">🗑</span><strong style="color:#D64352">排除岗位清理 '+toPurge.length+' 人</strong><span style="color:#9ca3af;font-size:11px">（已勾选无需使用本程序的岗位）</span></div>';
+    html+='<div style="background:#fef2f2;border-radius:4px;padding:6px 10px;margin-bottom:10px;font-size:12px">';
+    for(var pr=0;pr<toPurge.length;pr++){html+=esc(toPurge[pr])+(pr<toPurge.length-1?'、':'');}
+    html+='</div>';
+  }
+
   // 不变
   html+='<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span style="color:#6b7280;font-size:14px">✓</span><strong style="color:#6b7280">不变 '+unchanged+' 人</strong></div>';
 
@@ -944,6 +1010,7 @@ function showRosterSyncDialog(toAdd,toRemove,skipped,empTotal,userTotal,toUpdate
   overlay._toAdd=toAdd;
   overlay._toUpdate=toUpdate;
   overlay._toRemove=toRemove;
+  overlay._toPurge=toPurge;
   overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
   document.body.appendChild(overlay);
 }
@@ -954,6 +1021,7 @@ function sysDoRosterSync(){
   var toAdd=overlay._toAdd||[];
   var toUpdate=overlay._toUpdate||[];
   var toRemove=overlay._toRemove||[];
+  var toPurge=overlay._toPurge||[];
   var added=0;
   for(var i=0;i<toAdd.length;i++){
     var ae=toAdd[i];
@@ -979,12 +1047,19 @@ function sysDoRosterSync(){
     // ★ V0.7.1en: 级联清除所有上级下属列表中对该离职用户的引用（通用机制）
     if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toRemove[j]);
   }
-  if(added>0||updated>0||removed>0){
+  // ★ V0.7.1in: 排除岗位清理（同离职清理的级联引用清除）
+  var purged=0;
+  for(var pj=0;pj<toPurge.length;pj++){
+    if(USERS[toPurge[pj]]){delete USERS[toPurge[pj]];purged++;}
+    if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toPurge[pj]);
+  }
+  if(added>0||updated>0||removed>0||purged>0){
     saveUserSettings();if(typeof syncAllToCloud==='function')syncAllToCloud();sysRenderUserTable();
     var msg='';
     if(added>0)msg+='✅ 新增 '+added+' 个用户';
     if(updated>0)msg+=(msg?'，':'')+'更新 '+updated+' 个用户组织信息';
     if(removed>0)msg+=(msg?'，':'')+'🗑 清理 '+removed+' 个离职用户';
+    if(purged>0)msg+=(msg?'，':'')+'🗑 清理 '+purged+' 个排除岗位用户';
     _showAlert(msg,'从员工信息导入完成');
   }
   overlay.remove();
