@@ -3706,7 +3706,8 @@ function renderWPTable(plan){
       }else if(plan.frozen){
         html+='<button disabled class="wp-btn-toggle-locked" title="小结已提交并锁定，如需修改请联系上级解除锁定"><span>🔒 小结已提交</span></button>';
       }else{
-        html+='<button onclick="submitWPWeekSummary()" class="wp-btn-summary" title="上级已解除锁定，可修改后重新提交"><span>提交小结</span></button>';
+        // ★ Tiger 2026-12-29 修正：上级解除锁定后小结时间戳仍在，应提供「撤回小结」入口（否则撤回计划被「先撤小结」卡死）
+        html+='<button onclick="undoWPWeekSummary()" class="wp-btn-toggle-submitted" title="上级已解除锁定，可撤回小结后修改"><span>撤回小结</span></button>';
       }
     }else{
       html+='<button onclick="submitWPWeekSummary()" class="wp-btn-summary"><span>提交小结</span></button>';

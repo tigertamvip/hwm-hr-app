@@ -390,8 +390,16 @@ function check(name, pass, details) {
         out.afterBossUnlock = {
           allFree: !isFieldFrozen(mkCell('tasks.0.work')) && !isFieldFrozen(mkCell('tasks.0.actualDate')) && !isFieldFrozen(mkCell('tasks.0.status')),
           summaryKept: !!plan.summarySubmittedAt,
-          resubmitBtn: document.querySelector('#wpContent').textContent.indexOf('提交小结') >= 0
+          withdrawSummaryBtn: document.querySelector('#wpContent').textContent.indexOf('撤回小结') >= 0
         };
+        // ⑤ 上级解除后员工自助撤回小结 → 时间戳清除、按钮回到「提交小结」、可撤回计划
+        await undoWPWeekSummary();
+        out.afterSelfWithdraw = {
+          summaryCleared: !plan.summarySubmittedAt,
+          submitSummaryBtn: document.querySelector('#wpContent').textContent.indexOf('提交小结') >= 0
+        };
+        await undoWPSubmit();
+        out.planWithdrawn = !plan.firstSubmittedAt && !plan.frozen;
         // 清理还原
         plan.tasks = []; plan.weekSummary = ''; plan.summarySubmittedAt = null; plan.firstSubmittedAt = null; plan.frozen = false; plan.frozenBy = null;
         saveWP(y, m, w, plan);
@@ -407,7 +415,8 @@ function check(name, pass, details) {
     check('提交计划后新增行被拒绝', lockFlow.addBlocked, {});
     check('撤回计划后恢复可编辑', lockFlow.afterUndo.statusFree && lockFlow.afterUndo.workFree, lockFlow.afterUndo);
     check('提交小结：actualDate锁定且员工不可自助撤回（提示联系上级）', lockFlow.afterSummary.actualLocked && lockFlow.afterSummary.workLocked && lockFlow.withdrawSummaryBlocked, lockFlow);
-    check('上级解除锁定：全字段恢复可编辑、小结时间戳保留、可重新提交小结', lockFlow.afterBossUnlock.allFree && lockFlow.afterBossUnlock.summaryKept && lockFlow.afterBossUnlock.resubmitBtn, lockFlow.afterBossUnlock);
+    check('上级解除锁定：全字段恢复可编辑、小结时间戳保留、按钮显示「撤回小结」', lockFlow.afterBossUnlock.allFree && lockFlow.afterBossUnlock.summaryKept && lockFlow.afterBossUnlock.withdrawSummaryBtn, lockFlow.afterBossUnlock);
+    check('上级解除后员工自助撤回小结→可撤回计划（流程闭环）', lockFlow.afterSelfWithdraw.summaryCleared && lockFlow.afterSelfWithdraw.submitSummaryBtn && lockFlow.planWithdrawn, lockFlow);
 
     check('基线流程无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离拦截', interceptedNonGet.every(item => item.method && item.url), { intercepted: interceptedNonGet.length });
