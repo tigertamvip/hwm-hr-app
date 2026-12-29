@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ih" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.1ii" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2026-12-28-17-11 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -6377,7 +6377,8 @@ function buildFilterMeta(){
     for(var i=0;i<allEmployees.length;i++){
       var v=allEmployees[i][dim.key];
       if(!v)continue;
-      v=v.trim();
+      // ★ Tiger 2026-12-29：数字类型字段防御（导入数据可能为数字）
+      v=String(v).trim();
       var cleaned=cleanFilterVal(v);
       if(!cleaned)continue;
       // normalize
@@ -7197,8 +7198,8 @@ function parseAllFields(row){
     if(DATE_FIELDS.indexOf(field)>=0){
       emp[field]=parseDate(val);
     }else{
-      // ★ Tiger 2026-12-29：保留原始类型（数字工号/年龄/工龄），undefined/null 才归空
-      emp[field]=(val===undefined||val===null)?'':val;
+      // ★ Tiger 2026-12-29：统一字符串化（数字工号/年龄/工龄转字符串，杜绝下游 trim 崩溃）
+      emp[field]=(val===undefined||val===null)?'':String(val);
     }
   }
   return emp;
