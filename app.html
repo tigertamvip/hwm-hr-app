@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ii" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.1ij" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2026-12-28-17-11 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -6445,6 +6445,9 @@ function _drillDownStat(statType){
 // ★ V0.1.122: 全局日期解析（原 parseD 是 updateStats 局部函数）
 function _parseDate(s){
   if(!s)return null;
+  // ★ Tiger 2026-12-29：数字序列号（Excel 日期单元格）兼容——此前 ih 版导入将离职时间以数字入库
+  if(typeof s==='number'){var nd=new Date((s-25569)*86400*1000);return isNaN(nd.getTime())?null:nd;}
+  s=String(s);
   var m=s.match(/(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
   if(m)return new Date(parseInt(m[1]),parseInt(m[2])-1,parseInt(m[3]));
   return null;
@@ -7188,7 +7191,8 @@ function canEditField(cfg){
   return false;
 }
 var ALL_IMPORT_FIELDS=Object.keys(FIELD_MAP);
-var DATE_FIELDS=['entryDate','regularDate','birthday','birthDate','lastCheckupDate','nextCheckupDate','graduationDate','highestGraduationDate'];
+// ★ Tiger 2026-12-29：补 resignDate/ssStartDate（此前遗漏导致离职时间以数字序列号入库，渲染层 s.match 崩溃）
+var DATE_FIELDS=['entryDate','regularDate','birthday','birthDate','resignDate','ssStartDate','lastCheckupDate','nextCheckupDate','graduationDate','highestGraduationDate'];
 
 function parseAllFields(row){
   var emp={};
@@ -7925,6 +7929,9 @@ function updateStats(){
   }
   function parseD(s){
     if(!s)return null;
+    // ★ Tiger 2026-12-29：数字序列号兼容
+    if(typeof s==='number'){var nd=new Date((s-25569)*86400*1000);return isNaN(nd.getTime())?null:nd;}
+    s=String(s);
     var m=s.match(/(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
     if(m)return new Date(parseInt(m[1]),parseInt(m[2])-1,parseInt(m[3]));
     return null;
@@ -8423,6 +8430,9 @@ function showDetail(empId){
   // 自动计算年龄
   function calcAge(birthStr){
     if(!birthStr)return'';
+    // ★ Tiger 2026-12-29：数字序列号兼容（先转 YYYY-MM-DD 字符串）
+    if(typeof birthStr==='number'){var _d=new Date((birthStr-25569)*86400*1000);birthStr=isNaN(_d.getTime())?'':_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0');}
+    birthStr=String(birthStr);
     var m=birthStr.match(/(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
     if(!m)return'';
     var by=parseInt(m[1]),bm=parseInt(m[2]),bd=parseInt(m[3]);
@@ -8434,6 +8444,9 @@ function showDetail(empId){
   // 自动计算工龄
   function calcWorkYears(dateStr){
     if(!dateStr)return'';
+    // ★ Tiger 2026-12-29：数字序列号兼容
+    if(typeof dateStr==='number'){var _d2=new Date((dateStr-25569)*86400*1000);dateStr=isNaN(_d2.getTime())?'':_d2.getFullYear()+'-'+String(_d2.getMonth()+1).padStart(2,'0')+'-'+String(_d2.getDate()).padStart(2,'0');}
+    dateStr=String(dateStr);
     var d=dateStr.match(/(\d{4})[年\-\/](\d{1,2})[月\-\/](\d{1,2})/);
     if(!d)return'';
     var dy=parseInt(d[1]),dm=parseInt(d[2]),dd=parseInt(d[3]);
