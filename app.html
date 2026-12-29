@@ -6710,7 +6710,7 @@ const FIELD_MAP={
   gender:['性别','gender','Gender','SEX','sex'],
   entryDate:['入职日期','入职时间','entryDate','Entry Date','hireDate','入职'],
   idCard:['身份证','身份证号','idCard','ID Card'],
-  education:['学历','education','Education'],
+  education:['学历','第一学历','education','Education'],
   birthday:['出生日期','生日','birthday','Birthday'],
   email:['工作邮箱','邮箱','email','Email'],
   // 健康信息（Tiger 2026-12-29：花名册「最近体检日期/最近体检结果/不合格项目/下年体检日期」列自动同步）
@@ -6733,8 +6733,8 @@ const FIELD_MAP={
   ethnicity:['民族','ethnicity','Ethnicity'],
   politicalStatus:['政治面貌','politicalStatus'],
   title:['职称','title','Title'],
-  school:['毕业学校','学校','school','School'],
-  major:['专业','major','Major'],
+  school:['毕业学校','第一学历毕业学校','school','School'],
+  major:['专业','第一学历专业','major','Major'],
   workYears:['公司工龄','工龄','司龄','workYears','workYear'],
   ssStartDate:['社保公积金起缴时间','社保起缴时间','ssStartDate'],
   seq:['序号','seq'],
@@ -6750,9 +6750,10 @@ const FIELD_MAP={
   educationMax:['最高学历','educationMax'],
   educationPartTime:['最高学历（非全日制）','educationPartTime'],
   diplomaVerified:['毕业证查实','diplomaVerified'],
-  graduationDate:['毕业时间','graduationDate'],
+  graduationDate:['毕业时间','第一学历毕业时间','graduationDate'],
   highestSchool:['最高学历毕业学校','highestSchool'],
   highestMajor:['最高学历专业','highestMajor'],
+  highestGraduationDate:['最高学历毕业时间','highestGraduationDate'],
   highestGraduationDate:['最高学历毕业时间','highestGraduationDate'],
   salaryGrade:['薪资等级','salaryGrade'],
   yearEndBonus:['年终奖金','yearEndBonus'],
@@ -7138,7 +7139,8 @@ function parseDate(val){
 }
 
 // 需要保留不被导入覆盖的字段；TOP5允许随新模板更新/清空，旧模板无TOP5列时仍保留。
-var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return ['top5','lastCheckupDate','lastCheckupResult','checkupFailedItems','nextCheckupDate'].indexOf(key)<0;});
+// ★ Tiger 2026-12-29：top5/健康信息/学历信息在花名册中有对应列，允许花名册导入更新（有值且不同才覆盖），故从保留清单排除
+var PRESERVED_FIELDS=Object.keys(HR_DEFAULTS).filter(function(key){return ['top5','lastCheckupDate','lastCheckupResult','checkupFailedItems','nextCheckupDate','graduationDate','highestSchool','highestMajor','highestGraduationDate'].indexOf(key)<0;});
 PRESERVED_FIELDS.unshift('photo');
 var _importHasTop5=false;
 
@@ -7184,7 +7186,7 @@ function canEditField(cfg){
   return false;
 }
 var ALL_IMPORT_FIELDS=Object.keys(FIELD_MAP);
-var DATE_FIELDS=['entryDate','regularDate','birthday','birthDate','lastCheckupDate','nextCheckupDate'];
+var DATE_FIELDS=['entryDate','regularDate','birthday','birthDate','lastCheckupDate','nextCheckupDate','graduationDate','highestGraduationDate'];
 
 function parseAllFields(row){
   var emp={};
@@ -8926,7 +8928,8 @@ var ROSTER_EXPORT_COLS=[
   {h:'工作地点',k:'workplace'},{h:'社保公积金起缴时间',k:'ssStartDate'},{h:'离职时间',k:'resignDate'},{h:'离职类别',k:'resignType'},
   {h:'性别',k:'gender'},{h:'民族',k:'ethnicity'},{h:'出生年月',k:'birthDate'},{h:'年龄',k:'age'},{h:'政治面貌',k:'politicalStatus'},
   {h:'身份证号码',k:'idCard'},{h:'户籍性质',k:'householdType'},{h:'手机号码',k:'phone'},{h:'职称',k:'title'},{h:'工作邮箱',k:'email'},
-  {h:'生日',k:'birthMonth'},{h:'最高学历',k:'educationMax'},{h:'最高学历毕业学校',k:'highestSchool'},{h:'最高学历专业',k:'major'},
+  {h:'生日',k:'birthMonth'},{h:'第一学历',k:'education'},{h:'第一学历毕业学校',k:'school'},{h:'第一学历专业',k:'major'},{h:'第一学历毕业时间',k:'graduationDate'},
+  {h:'最高学历',k:'educationMax'},{h:'最高学历毕业学校',k:'highestSchool'},{h:'最高学历专业',k:'highestMajor'},{h:'最高学历毕业时间',k:'highestGraduationDate'},
   {h:'家庭住址',k:'homeAddress'},{h:'紧急联系人',k:'emergencyContact'},{h:'紧急联系人电话',k:'emergencyPhone'},
   {h:'合同性质',k:'contractType'},{h:'首次合同签订日期',k:'contract1SignDate'},{h:'到期时间',k:'contract1EndDate'},
   {h:'二次合同签订日期',k:'contract2SignDate'},{h:'二次合同到期时间',k:'contract2EndDate'},{h:'三次合同到期时间',k:'contract3EndDate'},
@@ -8934,7 +8937,7 @@ var ROSTER_EXPORT_COLS=[
   {h:'最近体检日期',k:'lastCheckupDate'},{h:'最近体检结果',k:'lastCheckupResult'},{h:'不合格项目',k:'checkupFailedItems'},{h:'下年体检日期',k:'nextCheckupDate'},
   {h:'是否需要自动通知',k:'needAutoNotify'}
 ];
-var ROSTER_EXPORT_DATE_KEYS=['entryDate','regularDate','ssStartDate','resignDate','birthDate','lastCheckupDate','nextCheckupDate','contract1SignDate','contract1EndDate','contract2SignDate','contract2EndDate','contract3EndDate'];
+var ROSTER_EXPORT_DATE_KEYS=['entryDate','regularDate','ssStartDate','resignDate','birthDate','lastCheckupDate','nextCheckupDate','graduationDate','highestGraduationDate','contract1SignDate','contract1EndDate','contract2SignDate','contract2EndDate','contract3EndDate'];
 function _rosterExportYearMonth(){var d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2);}
 function _rosterExportStatus(e){
   var st=String((e&&e.status)||'').trim();
@@ -8944,9 +8947,10 @@ function _rosterExportStatus(e){
 }
 function getRosterExportField(e,k){
   if(k==='rosterStatus')return _rosterExportStatus(e);
+  // ★ Tiger 2026-12-29：第一学历组与最高学历组分离；最高组为空时回退第一组（兼容仅有单学历信息的旧数据）
   if(k==='educationMax')return e.educationMax||e.education||'';
   if(k==='highestSchool')return e.highestSchool||e.school||'';
-  if(k==='major')return e.major||e.highestMajor||'';
+  if(k==='highestMajor')return e.highestMajor||e.major||'';
   if(ROSTER_EXPORT_DATE_KEYS.indexOf(k)>=0)return parseExportDate(e[k]);
   return getExportField(e,k);
 }

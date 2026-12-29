@@ -227,6 +227,26 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
     check('健康信息区块存在于员工编辑弹窗且进入字段默认值（旧数据兼容）、允许导入更新', healthResult.modalKeys.length === 4 && healthResult.inDefaults && healthResult.notPreserved, healthResult);
     check('健康字段导入时保留程序已有邮箱（不被清空）', healthResult.z3 && healthResult.z3.email === 'zhangsan@test.com', healthResult);
 
+    // ========== 用例 6b：第一学历/最高学历组随花名册导入更新（Tiger 2026-12-29 花名册新增列） ==========
+    const eduResult = await page.evaluate(async () => {
+      const aoa = [
+        ['姓名', '工号', '第一学历', '第一学历毕业学校', '第一学历专业', '第一学历毕业时间', '最高学历', '最高学历毕业学校', '最高学历专业', '最高学历毕业时间'],
+        ['张三', 'E001', '大专', '蚌埠医学院', '护理', '2015-07-01', '本科', '安徽医科大学', '临床医学', '2019-07-01']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '花名册');
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([buf], 'roster-edu.xlsx');
+      _importMode = 'diff';
+      handleFile({ target: { files: [file], value: '' } });
+      await new Promise(r => setTimeout(r, 3000));
+      const z3 = allEmployees.find(e => e.empId === 'E001');
+      return z3 ? { education: z3.education, school: z3.school, major: z3.major, graduationDate: z3.graduationDate, educationMax: z3.educationMax, highestSchool: z3.highestSchool, highestMajor: z3.highestMajor, highestGraduationDate: z3.highestGraduationDate } : null;
+    });
+    check('第一学历组四列随花名册导入更新', eduResult && eduResult.education === '大专' && eduResult.school === '蚌埠医学院' && eduResult.major === '护理' && eduResult.graduationDate === '2015-07-01', eduResult);
+    check('最高学历组四列（含毕业时间）随花名册导入更新', eduResult && eduResult.educationMax === '本科' && eduResult.highestSchool === '安徽医科大学' && eduResult.highestMajor === '临床医学' && eduResult.highestGraduationDate === '2019-07-01', eduResult);
+
     // ========== 用例 7：导出与花名册同构（双分表 44 列，Tiger 2026-12-29） ==========
     const exportResult = await page.evaluate(async () => {
       // 最小 ExcelJS mock 记录结构
@@ -256,7 +276,7 @@ function check(name, pass, details) { results.push({ name, pass: !!pass, details
       });
     });
     check('导出双分表：在职员工/离职员工（YYYYMM）动态年月后缀', Array.isArray(exportResult) && exportResult.length === 2 && exportResult.every(x => x.expected), exportResult);
-    check('导出列与花名册同构：44 列含健康信息尾列', Array.isArray(exportResult) && exportResult.every(x => x.cols === 44) && exportResult[0].healthTail.join('|') === '最近体检日期|最近体检结果|不合格项目|下年体检日期|是否需要自动通知', exportResult);
+    check('导出列与花名册同构：49 列含健康信息尾列', Array.isArray(exportResult) && exportResult.every(x => x.cols === 49) && exportResult[0].healthTail.join('|') === '最近体检日期|最近体检结果|不合格项目|下年体检日期|是否需要自动通知', exportResult);
     check('导出分表口径：在职表含张三、离职表含王五', Array.isArray(exportResult) && exportResult[0].rowCount >= 2 && exportResult[1].rowCount >= 2, exportResult);
 
     check('花名册导入回归无未捕获脚本异常', pageErrors.length === 0, pageErrors);
