@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.1ik" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.1il" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2026-12-28-17-11 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -7998,8 +7998,9 @@ var DEMOGRAPHICS_CONFIG = {
   // 部门业务分组定义（按顺序渲染）
   deptGroups: [
     {name:'研发中心', depts:['研发部','苏州研发中心','研发中心','工程技术部']},
-    {name:'制造中心（职能）', depts:['摩祖生产部','生产管理部'], filter:function(e){return (e.dept==='摩祖生产部'||e.dept==='生产管理部')&&e.position!=='员工';}},
-    {name:'制造中心（工人）', depts:['摩祖生产部','生产管理部'], filter:function(e){return (e.dept==='摩祖生产部'||e.dept==='生产管理部')&&e.position==='员工';}},
+    // ★ Tiger 2026-12-29：制造中心（工人）=两生产部门中岗位「工人」；制造中心（职能）=两部门中非「工人」岗位
+    {name:'制造中心（职能）', depts:['摩祖生产部','生产管理部'], filter:function(e){return (e.dept==='摩祖生产部'||e.dept==='生产管理部')&&String(e.position||'').trim()!=='工人';}},
+    {name:'制造中心（工人）', depts:['摩祖生产部','生产管理部'], filter:function(e){return (e.dept==='摩祖生产部'||e.dept==='生产管理部')&&String(e.position||'').trim()==='工人';}},
     {name:'质量中心（职能）', depts:['质量管理部','摩祖质量管理部','摩祖质量部'], filter:function(e){return (e.dept==='质量管理部'||e.dept==='摩祖质量管理部'||e.dept==='摩祖质量部')&&!(e.position==='检验员'||e.position==='质检组长');}},
     {name:'质量中心（检验）', depts:['质量管理部','摩祖质量管理部','摩祖质量部'], filter:function(e){return (e.dept==='质量管理部'||e.dept==='摩祖质量管理部'||e.dept==='摩祖质量部')&&(e.position==='检验员'||e.position==='质检组长');}},
     {name:'营销中心', depts:['国内销售','海外销售','商务部','医学市场部','销售行政部']},
@@ -8146,9 +8147,9 @@ function renderDemographics(){
 
   // --- 4. 一线生产工人 + 一线检验员 ---
   var workerDepts = DEMOGRAPHICS_CONFIG.workerDepts;
+  // ★ Tiger 2026-12-29：生产工人以「岗位=工人」为统计依据（不再限部门/「员工」岗位名）
   var workerCount = active.filter(function(e){
-    if(workerDepts.indexOf(e.dept) === -1) return false;
-    return e.position === '员工';
+    return String(e.position||'').trim() === '工人';
   }).length;
   var workerPct = (workerCount / total * 100).toFixed(1);
   document.getElementById('demoWorkerNum').textContent = workerCount;
