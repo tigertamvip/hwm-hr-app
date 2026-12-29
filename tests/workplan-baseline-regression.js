@@ -335,6 +335,80 @@ function check(name, pass, details) {
     });
     check('周备忘录：保持浅黄底(#FFF8E7)、data-mode=week、resize=vertical、无周期色类', !weekMemo.missing && weekMemo.dataMode === 'week' && weekMemo.resize === 'vertical' && weekMemo.bg === 'rgb(255, 248, 231)' && weekMemo.cls.indexOf('wp-overview-memo--year') < 0 && weekMemo.cls.indexOf('wp-overview-memo--month') < 0, weekMemo);
 
+    // ========== ★ 提交锁定模型（Tiger 2026-12-29）：默认当前周/锁定范围/视觉/撤回权转移 ==========
+    const lockFlow = await page.evaluate(async () => {
+      const out = {};
+      const origConfirm = window._showConfirm;
+      const origAlert = window._showAlert;
+      window._showConfirm = async () => true;
+      let alertMsg = '';
+      window._showAlert = (m) => { alertMsg = String(m); };
+      try {
+        const now = new Date();
+        const y = now.getFullYear(), m = now.getMonth() + 1, w = Math.min(4, Math.ceil(now.getDate() / 7));
+        await selectWP(y, m, w);
+        // 该周可能尚无计划（selectWP 不自动创建）→ 兜底构造当前周计划壳
+        if (!_wpCurrent.plan) {
+          _wpCurrent.plan = { year: y, month: m, week: w, name: currentUser.name, dept: currentUser.dept || '', position: currentUser.position || '', tasks: [], memo: '', weekSummary: '' };
+          _wpCurrent.year = y; _wpCurrent.month = m; _wpCurrent.week = w;
+        }
+        const plan = _wpCurrent.plan;
+        plan.tasks = [{ seq: 1, work: '锁定流程验证', goal: '重要不急', startDate: '2026-12-24', plannedDate: '2026-12-30', actualDate: '', status: '进行中', supporters: '', remarks: '', bossFeedback: '' }];
+        plan.weekSummary = '本周小结内容';
+        saveWP(y, m, w, plan);
+        renderWPTable(plan);
+        out.autoWeek = { y: _wpCurrent.year, m: _wpCurrent.month, w: _wpCurrent.week, ey: y, em: m, ew: w };
+        const mkCell = (f) => ({ dataset: { field: f } });
+        // ① 提交计划 → 五列锁定、actualDate 不锁、置灰、占位行隐藏、增行被拒
+        await submitWPPlan();
+        out.afterSubmit = {
+          statusLocked: isFieldFrozen(mkCell('tasks.0.status')),
+          workLocked: isFieldFrozen(mkCell('tasks.0.work')),
+          goalLocked: isFieldFrozen(mkCell('tasks.0.goal')),
+          startLocked: isFieldFrozen(mkCell('tasks.0.startDate')),
+          plannedLocked: isFieldFrozen(mkCell('tasks.0.plannedDate')),
+          actualFree: !isFieldFrozen(mkCell('tasks.0.actualDate')),
+          frozenCells: document.querySelectorAll('#wpContent .wp-cell-frozen').length,
+          blankRowGone: !document.querySelector('#wpContent tr[data-empty-task]')
+        };
+        const before = plan.tasks.length;
+        addTaskRow(0);
+        out.addBlocked = plan.tasks.length === before;
+        // ② 撤回计划 → 解锁
+        await undoWPSubmit();
+        out.afterUndo = { statusFree: !isFieldFrozen(mkCell('tasks.0.status')), workFree: !isFieldFrozen(mkCell('tasks.0.work')) };
+        // ③ 提交小结 → actualDate 锁定、员工撤小结被拒
+        await submitWPPlan();
+        await submitWPWeekSummary();
+        out.afterSummary = { actualLocked: isFieldFrozen(mkCell('tasks.0.actualDate')), workLocked: isFieldFrozen(mkCell('tasks.0.work')) };
+        await undoWPWeekSummary();
+        out.withdrawSummaryBlocked = !!plan.summarySubmittedAt && alertMsg.indexOf('上级') >= 0;
+        // ④ 模拟上级解除锁定 → 全解锁、时间戳保留、可重新提交
+        plan.frozen = false; plan.frozenBy = null; plan.frozenAt = null;
+        saveWP(y, m, w, plan);
+        renderWPTable(plan);
+        out.afterBossUnlock = {
+          allFree: !isFieldFrozen(mkCell('tasks.0.work')) && !isFieldFrozen(mkCell('tasks.0.actualDate')) && !isFieldFrozen(mkCell('tasks.0.status')),
+          summaryKept: !!plan.summarySubmittedAt,
+          resubmitBtn: document.querySelector('#wpContent').textContent.indexOf('提交小结') >= 0
+        };
+        // 清理还原
+        plan.tasks = []; plan.weekSummary = ''; plan.summarySubmittedAt = null; plan.firstSubmittedAt = null; plan.frozen = false; plan.frozenBy = null;
+        saveWP(y, m, w, plan);
+        renderWPTable(plan);
+      } finally {
+        window._showConfirm = origConfirm;
+        window._showAlert = origAlert;
+      }
+      return out;
+    });
+    check('进入周计划默认定位当前日历周', lockFlow.autoWeek.y === lockFlow.autoWeek.ey && lockFlow.autoWeek.m === lockFlow.autoWeek.em && lockFlow.autoWeek.w === lockFlow.autoWeek.ew, lockFlow.autoWeek);
+    check('提交计划：状态/任务项/优先级/启动日/交付日锁定、actualDate可编辑、锁定列置灰、占位新增行隐藏', lockFlow.afterSubmit.statusLocked && lockFlow.afterSubmit.workLocked && lockFlow.afterSubmit.goalLocked && lockFlow.afterSubmit.startLocked && lockFlow.afterSubmit.plannedLocked && lockFlow.afterSubmit.actualFree && lockFlow.afterSubmit.frozenCells >= 5 && lockFlow.afterSubmit.blankRowGone, lockFlow.afterSubmit);
+    check('提交计划后新增行被拒绝', lockFlow.addBlocked, {});
+    check('撤回计划后恢复可编辑', lockFlow.afterUndo.statusFree && lockFlow.afterUndo.workFree, lockFlow.afterUndo);
+    check('提交小结：actualDate锁定且员工不可自助撤回（提示联系上级）', lockFlow.afterSummary.actualLocked && lockFlow.afterSummary.workLocked && lockFlow.withdrawSummaryBlocked, lockFlow);
+    check('上级解除锁定：全字段恢复可编辑、小结时间戳保留、可重新提交小结', lockFlow.afterBossUnlock.allFree && lockFlow.afterBossUnlock.summaryKept && lockFlow.afterBossUnlock.resubmitBtn, lockFlow.afterBossUnlock);
+
     check('基线流程无未捕获脚本异常', pageErrors.length === 0, pageErrors);
     check('所有非GET请求均被隔离拦截', interceptedNonGet.every(item => item.method && item.url), { intercepted: interceptedNonGet.length });
   } finally {

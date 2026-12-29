@@ -420,17 +420,17 @@ function initWPModule(){
     // ★ V0.5.79b: 加载可见性 + 分享下拉
     try{loadWPVisibility();renderWPSharedView();}catch(e){console.warn('renderWPSharedView failed:',e);}
     try{onWPMonthChange();}catch(e){console.warn('onWPMonthChange failed:',e);}
-    // ★ V0.4.77: 员工本人进入MBO时自动导航到当前周（避免空白状态）
-    if(_wpCurrent&&!_wpCurrent.plan&&!_wpViewingSubordinate&&!_wpViewingDeptMember){
+    // ★ Tiger 2026-12-29：每次进入周计划默认定位当前日历周（覆盖残留的往年/往月选择）
+    if(!_wpViewingSubordinate&&!_wpViewingDeptMember&&!_wpViewingShared){
       var _nowD=new Date();
       var _autoY=_nowD.getFullYear();
       var _autoM=_nowD.getMonth()+1;
       var _autoW=Math.min(4,Math.ceil(_nowD.getDate()/7));
-      var _selY=yEl?parseInt(yEl.value):_autoY;
-      var _selM=mEl?parseInt(mEl.value):_autoM;
-      if(_selY===_autoY&&_selM===_autoM){
-        setTimeout(function(){try{selectWP(_autoY,_autoM,_autoW);}catch(e){console.warn('auto-selectWP current week failed:',e);}},100);
-      }
+      var _yNow=document.getElementById('wpYear');
+      var _mNow=document.getElementById('wpMonth');
+      if(_yNow){_yNow.value=_autoY;syncYearLabel();}
+      if(_mNow){_mNow.value=_autoM;syncMonthLabel();}
+      setTimeout(function(){try{selectWP(_autoY,_autoM,_autoW);}catch(e){console.warn('auto-selectWP current week failed:',e);}},100);
     }
     // 如果之前已选中周计划，重新渲染表格
     if(_wpCurrent&&_wpCurrent.plan){
@@ -3392,6 +3392,8 @@ function _bindWPDragEvents(){
 // ★ V0.1.59: 在指定行后新增一行
 function addTaskRow(afterIdx){
   var p=_wpCurrent.plan;if(!p)return;
+  // ★ Tiger 2026-12-29：计划已提交锁定（本人视图）时禁止新增行
+  if(p.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember){showToast('⚠️ 计划已提交锁定，如需调整请先撤回提交或联系上级解除锁定');return;}
   var tasks=p.tasks;
   // ★ V0.1.89: 上限从8改为15，与 _renderTaskOpCell 中的显示逻辑一致
   if(tasks.length>=15){showToast('⚠️ 最多15项工作任务');return;}
@@ -3405,6 +3407,8 @@ function addTaskRow(afterIdx){
 
 async function deleteTaskRow(idx){
   var p=_wpCurrent.plan;if(!p)return;
+  // ★ Tiger 2026-12-29：计划已提交锁定（本人视图）时禁止删除行
+  if(p.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember){showToast('⚠️ 计划已提交锁定，如需调整请先撤回提交或联系上级解除锁定');return;}
   var tasks=p.tasks;
   if(tasks.length<=1){showToast('⚠️ 至少保留一行工作计划');return;}
   // ★ V0.3.109: 防御性校验 — idx 越界保护
@@ -3429,6 +3433,8 @@ async function deleteTaskRow(idx){
 // 用于 total=1 时，无法删除整行时清空内容重新填写
 async function clearTaskRow(idx){
   var p=_wpCurrent.plan;if(!p||!p.tasks)return;
+  // ★ Tiger 2026-12-29：计划已提交锁定（本人视图）时禁止清空行
+  if(p.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember){showToast('⚠️ 计划已提交锁定，如需调整请先撤回提交或联系上级解除锁定');return;}
   var tasks=p.tasks;
   if(idx<0||idx>=tasks.length)return;
   var t=tasks[idx];
@@ -3681,8 +3687,9 @@ function renderWPTable(plan){
     if(plan.firstSubmittedAt){
       if(plan.bossEvaluated){
         html+='<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒 计划已提交</span></button>';
-      }else if(plan.summarySubmittedAt){
-        html+='<button disabled class="wp-btn-toggle-locked" title="请先撤回周小结"><span>🔒 计划已提交</span></button>';
+      }else if(plan.summarySubmittedAt&&plan.frozen){
+        // ★ Tiger 2026-12-29：小结已提交且仍锁定 → 员工不可撤回计划，需上级解除锁定
+        html+='<button disabled class="wp-btn-toggle-locked" title="周小结已提交，计划已锁定。如需修改请联系上级解除锁定"><span>🔒 计划已提交</span></button>';
       }else if(isLockedByBoss){
         html+='<button disabled class="wp-btn-toggle-locked" title="上级已锁定周计划，请联系上级解除锁定"><span>🔒 计划已提交</span></button>';
       }else{
@@ -3692,10 +3699,13 @@ function renderWPTable(plan){
       html+='<button onclick="submitWPPlan()" class="wp-btn-primary"><span>提交计划</span></button>';
     }
     if(plan.summarySubmittedAt){
+      // ★ Tiger 2026-12-29：小结提交后员工不可自助撤回，需上级「解除锁定」后方可编辑/重新提交
       if(plan.bossEvaluated){
-        html+='<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒 小结已提交</span></button>';
+        html+='<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法修改"><span>🔒 小结已提交</span></button>';
+      }else if(plan.frozen){
+        html+='<button disabled class="wp-btn-toggle-locked" title="小结已提交并锁定，如需修改请联系上级解除锁定"><span>🔒 小结已提交</span></button>';
       }else{
-        html+='<button onclick="undoWPWeekSummary()" class="wp-btn-toggle-submitted"><span>撤回小结</span></button>';
+        html+='<button onclick="submitWPWeekSummary()" class="wp-btn-summary" title="上级已解除锁定，可修改后重新提交"><span>提交小结</span></button>';
       }
     }else{
       html+='<button onclick="submitWPWeekSummary()" class="wp-btn-summary"><span>提交小结</span></button>';
@@ -3774,24 +3784,27 @@ function renderWPTable(plan){
       var cf=tt.carriedFrom;
       var cfTag=cf?'<div style="font-size:9px;color:#6b7280;background:#F1F4F9;padding:1px 6px;border-radius:2px;display:inline-block;margin-top:2px">来源 '+cf.year+'年'+cf.month+'月第'+cf.week+'周</div>':'';
       // ★ V0.1.88: 转入任务可编辑
+      // ★ Tiger 2026-12-29：转入区块同样呈现提交锁定视觉（置灰+禁点）
+      var _cFrozenCls=(plan.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember?' wp-cell-frozen':'');
+      var _cSummaryFrozenCls=(plan.summarySubmittedAt&&plan.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember?' wp-cell-frozen':'');
       var edCls=(plan.bossEvaluated?'':' editable');
       var edClick=(plan.bossEvaluated?'':' onclick="startEditCell(this)"');
       html+='<tr style="background:#FFFDF5" data-task-idx="'+jj+'">';
       // ★ V0.1.59: 上周转入的不可删除，只显示序号
       html+='<td class="col-num" style="text-align:center;color:#8B6914">'+seq+'</td>';
-      html+='<td class="'+edCls+' col-status" data-field="tasks.'+jj+'.status" data-type="select" data-opts="'+WP_STATUS_OPTIONS.join(',')+'"'+edClick+'>'+(tt.status?_renderStatusDot(tt.status):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
-      html+='<td class="'+edCls+' col-work" data-field="tasks.'+jj+'.work" data-type="textarea"'+edClick+'>'+(tt.work?_hWork(tt.work):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击填写</span>')+cfTag+'</td>';
+      html+='<td class="'+edCls+' col-status'+_cFrozenCls+'" data-field="tasks.'+jj+'.status" data-type="select" data-opts="'+WP_STATUS_OPTIONS.join(',')+'"'+edClick+'>'+(tt.status?_renderStatusDot(tt.status):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
+      html+='<td class="'+edCls+' col-work'+_cFrozenCls+'" data-field="tasks.'+jj+'.work" data-type="textarea"'+edClick+'>'+(tt.work?_hWork(tt.work):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击填写</span>')+cfTag+'</td>';
       var __goalRaw=tt.goal||'';
       var __goalVal=renderWPCellValue(plan,'tasks.'+jj+'.goal',tt.goal);
       var __goalPriClass=__goalRaw==='重要紧急'?'pri-urgent':__goalRaw==='重要不急'?'pri-important':__goalRaw==='日常紧急'?'pri-daily-urgent':__goalRaw==='日常事项'?'pri-daily-routine':'';
-      html+='<td class="'+edCls+' col-goal '+__goalPriClass+'" data-field="tasks.'+jj+'.goal" data-type="select" data-opts="'+WP_GOAL_OPTIONS.join(',')+'"'+edClick+'>'+(__goalVal?_renderWPPriorityValue(__goalRaw,__goalVal):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
+      html+='<td class="'+edCls+' col-goal '+__goalPriClass+_cFrozenCls+'" data-field="tasks.'+jj+'.goal" data-type="select" data-opts="'+WP_GOAL_OPTIONS.join(',')+'"'+edClick+'>'+(__goalVal?_renderWPPriorityValue(__goalRaw,__goalVal):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
       var _sd=renderWPCellValue(plan,'tasks.'+jj+'.startDate',tt.startDate||'');
-      html+='<td class="'+edCls+' col-hours" data-field="tasks.'+jj+'.startDate" data-type="date"'+edClick+'>'+(_sd?_sd:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
+      html+='<td class="'+edCls+' col-hours'+_cFrozenCls+'" data-field="tasks.'+jj+'.startDate" data-type="date"'+edClick+'>'+(_sd?_sd:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
       var _pd=renderWPCellValue(plan,'tasks.'+jj+'.plannedDate',tt.plannedDate||'');
-      html+='<td class="'+edCls+' col-hours" data-field="tasks.'+jj+'.plannedDate" data-type="date"'+edClick+'>'+(_pd?_pd:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
+      html+='<td class="'+edCls+' col-hours'+_cFrozenCls+'" data-field="tasks.'+jj+'.plannedDate" data-type="date"'+edClick+'>'+(_pd?_pd:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
       html+='<td class="col-remaining" style="text-align:center;font-size:12px">'+_calcRemainingDays(tt.plannedDate||'',tt.actualDate||'')+'</td>';
       var _ad=renderWPCellValue(plan,'tasks.'+jj+'.actualDate',tt.actualDate||'');
-      html+='<td class="'+edCls+' col-hours" data-field="tasks.'+jj+'.actualDate" data-type="date"'+edClick+'>'+(_ad?_ad:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
+      html+='<td class="'+edCls+' col-hours'+_cSummaryFrozenCls+'" data-field="tasks.'+jj+'.actualDate" data-type="date"'+edClick+'>'+(_ad?_ad:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
       // ★ V0.7.1eo: "用时(工作日)"列已删除
       html+=_renderTaskScoreCell(plan,jj);
       html+='<td class="'+edCls+' col-supporters" data-field="tasks.'+jj+'.supporters" data-type="text"'+edClick+'>'+_renderSupportersCell(plan,jj,tt.supporters)+'</td>';
@@ -3817,11 +3830,12 @@ function renderWPTable(plan){
     var j=newTasks[ni]; seq++;
     var t=plan.tasks[j];
     var _frozenCls=(plan.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember?' wp-cell-frozen':'');
-    var _summaryFrozenCls=(plan.summarySubmittedAt&&!_wpViewingSubordinate&&!_wpViewingDeptMember?' wp-cell-frozen':'');
+    // ★ Tiger 2026-12-29：actualDate 冻结跟随「小结提交且仍锁定」（上级解除后放开）
+    var _summaryFrozenCls=(plan.summarySubmittedAt&&plan.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember?' wp-cell-frozen':'');
     html+='<tr data-task-idx="'+j+'">';
     // ★ V0.1.59: # 列 — +/- 操作按钮
     html+=_renderTaskOpCell(j,seq,plan);
-    html+='<td class="editable col-status" data-field="tasks.'+j+'.status" data-type="select" data-opts="'+WP_STATUS_OPTIONS.join(',')+'" onclick="startEditCell(this)">'+(t.status?_renderStatusDot(t.status):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
+    html+='<td class="editable col-status'+_frozenCls+'" data-field="tasks.'+j+'.status" data-type="select" data-opts="'+WP_STATUS_OPTIONS.join(',')+'" onclick="startEditCell(this)">'+(t.status?_renderStatusDot(t.status):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">选择</span>')+'</td>';
     html+='<td class="editable col-work'+_frozenCls+'" data-field="tasks.'+j+'.work" data-type="textarea" onclick="startEditCell(this)">'+(t.work||plan._revisions&&plan._revisions['tasks.'+j+'.work']?renderWPCellValue(plan,'tasks.'+j+'.work',t.work):(t.work?_hWork(t.work):'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击填写</span>'))+'</td>';
     var _goalRaw=t.goal||'';
     var _goalVal=renderWPCellValue(plan,'tasks.'+j+'.goal',t.goal);
@@ -3857,6 +3871,8 @@ function renderWPTable(plan){
   }
 
   // ★ V0.7.1cq: 始终在「本周新增」末尾追加一行空白占位任务行，点击任意单元格触发 addTaskRow
+  // ★ Tiger 2026-12-29：计划已提交锁定（本人视图）时不再渲染占位新增行
+  var _blankRowLocked=!!(plan.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember);
   var _blankAfterIdx=carriedTasks.length>0?carriedTasks[carriedTasks.length-1]:(newTasks.length>0?newTasks[newTasks.length-1]:-1);
   var _blankRowClick='onclick="event.stopPropagation();addTaskRow('+_blankAfterIdx+')"';
   var _blankAddHtml='<tr class="wp-empty-row" style="background:#FAFCFD;cursor:pointer;transition:background .15s" onmouseover="this.style.background=\'#F0F7FC\'" onmouseout="this.style.background=\'#FAFCFD\'" data-empty-task="true">';
@@ -3874,7 +3890,7 @@ function renderWPTable(plan){
   _blankAddHtml+='<td class="col-remarks" style="color:var(--placeholder);cursor:pointer" '+_blankRowClick+'>所需支持</td>';
   _blankAddHtml+='<td class="col-boss" style="color:var(--placeholder);cursor:pointer" '+_blankRowClick+'>上级建议</td>';
   _blankAddHtml+='</tr>';
-  html+=_blankAddHtml;
+  if(!_blankRowLocked)html+=_blankAddHtml;
 
   html+='<tr class="wp-total-row">';
   html+='<td colspan="3" style="background:#f6f8fc"></td>'; // 序号+状态+任务项
@@ -4131,9 +4147,11 @@ function isFieldFrozen(cell){
   //   提交周行动项 → frozen=true → 锁定 work/goal/startDate/plannedDate（4列）
   //   提交周小结 → summarySubmittedAt 存在 → 额外锁定 actualDate
   if(field.indexOf('.actualDate')>0){
-    return !!(plan.summarySubmittedAt); // 小结已提交 → actualDate 冻结
+    // ★ Tiger 2026-12-29：小结提交且仍处于锁定态（上级未解除）→ actualDate 冻结；上级解除锁定后恢复可编辑
+    return !!(plan.summarySubmittedAt && plan.frozen);
   }
-  return !!(plan.frozen) && (field.indexOf('.work')>0||field.indexOf('.goal')>0||field.indexOf('.startDate')>0||field.indexOf('.plannedDate')>0);
+  // ★ Tiger 2026-12-29：提交计划后状态列一并锁定（状态交给系统自动推导）
+  return !!(plan.frozen) && (field.indexOf('.work')>0||field.indexOf('.goal')>0||field.indexOf('.startDate')>0||field.indexOf('.plannedDate')>0||field.indexOf('.status')>0);
 }
 
 // ========== 单元格编辑 ==========
@@ -4615,7 +4633,8 @@ async function submitWPPlan(){
     var removed=beforeCount-p.tasks.length;
     if(removed>0){console.log('[submitWPPlan] 自动删除空行: '+removed+' 行');}
   }
-  var ok=await _showConfirm('确认提交周计划？\n\n提交后将记录提交时间，可随时继续编辑。'+'\n\n—\n\nConfirm submission?\n\nSubmission time will be recorded. You can continue editing at any time.','注意 / Attention');
+  // ★ Tiger 2026-12-29：文案对齐新锁定模型——提交后任务行锁定，撤回后可改
+  var ok=await _showConfirm('确认提交周计划？\n\n提交后将记录提交时间，任务行（状态/任务项/优先级/启动日/交付日）将自动锁定，如需修改请先撤回提交。'+'\n\n—\n\nConfirm submission?\n\nSubmission time will be recorded and task rows will be locked. Withdraw to edit again.','注意 / Attention');
   if(!ok)return;
   p.firstSubmittedAt=new Date().toISOString();
   // ★ V0.1.57: 提交即自动锁定三列（员工自己不能改），等同上级锁定效果
@@ -4639,6 +4658,8 @@ async function undoWPSubmit(){
   // ★ V0.6.1ad: 运行时守卫 — 上级已评价不能撤回
   if(p.bossEvaluated){_showAlert('上级已完成评价，无法撤回周计划。');return;}
   // ★ V0.6.1ad: 运行时守卫 — 需先撤回周小结
+  // ★ Tiger 2026-12-29：小结已提交且仍锁定时不可撤回计划（员工不可自助撤小结，需上级解除锁定）
+  if(p.summarySubmittedAt&&p.frozen){_showAlert('周小结已提交，计划已锁定。如需修改，请联系上级解除锁定。');return;}
   if(p.summarySubmittedAt){_showAlert('请先撤回周小结，再撤回周计划。');return;}
   // ★ V0.6.1ad: 运行时守卫 — 上级已锁定不能撤回
   var myName=(currentUser&&currentUser.name)||'';
@@ -4667,7 +4688,8 @@ async function submitWPWeekSummary(){
     _showAlert('请先在下方「周工作小结」区域填写本周工作总结后再点击「完成小结」。');
     return;
   }
-  var confirmed=await _showConfirm('确认完成本周工作小结？<br><br>提交后将记录完成时间用于考勤积分计算，同时锁定工作内容/优先级/计划完成日期。<br><br>—<br><br>Confirm completion of this week\'s work summary?<br><br>After submission, the completion time will be recorded for attendance score calculation, and the work content/priority/planned completion date will be locked.','工作小结确认 / Work Summary Confirmation');
+  // ★ Tiger 2026-12-29：文案对齐新模型——小结提交后整计划锁定，需上级解除锁定
+  var confirmed=await _showConfirm('确认完成本周工作小结？<br><br>提交后将记录完成时间用于考勤积分计算，同时整个计划将锁定，如需修改请联系上级解除锁定。<br><br>—<br><br>Confirm completion of this week\'s work summary?<br><br>After submission, the completion time will be recorded for attendance score calculation, and the whole plan will be locked. Contact your manager to unlock for edits.','工作小结确认 / Work Summary Confirmation');
   if(!confirmed)return;
   p.summarySubmittedAt=new Date().toISOString();
   // ★ V0.3.126: 完成小结也锁定三列
@@ -4686,6 +4708,8 @@ async function undoWPWeekSummary(){
   var p=_wpCurrent.plan;if(!p){return;}
   // ★ V0.6.1aa: 运行时守卫 — 上级已评价不能撤回
   if(p.bossEvaluated){_showAlert('上级已完成评价，无法撤回周小结。');return;}
+  // ★ Tiger 2026-12-29：小结提交后员工不可自助撤回，需上级解除锁定
+  if(p.summarySubmittedAt&&p.frozen&&!_wpViewingSubordinate&&!_wpViewingDeptMember){_showAlert('周小结已提交并锁定。如需修改，请联系上级解除锁定。');return;}
   var ok=await _showConfirm('确认撤回周工作小结？\n\n撤回后：\n① 小结提交时间将被清除\n② 锁定将解除，可重新修改后再提交。'+'\n\n—\n\nConfirm undo summary?\n\nAfter undo:\n① Summary submission timestamp will be cleared\n② Locks will be released, allowing re-edit and re-submit.','注意 / Attention');
   if(!ok)return;
   p.summarySubmittedAt=null;
