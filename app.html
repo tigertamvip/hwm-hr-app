@@ -4153,6 +4153,7 @@ function togglePortalTips(){
 </script>
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="lib/supabase.min.js"></script>
 <script src="config.js?v=71ia"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -9020,7 +9021,8 @@ function _buildRosterSheet(wb,sheetName,list){
   for(var j=0;j<nCols;j++){
     var cell=hdrRow.getCell(j+1);
     cell.value=ROSTER_EXPORT_COLS[j].h;
-    cell.font={name:'Microsoft YaHei',size:10,bold:true,color:{argb:'FFFFFFFF'}};
+    // Tiger 2026-12-29: all size 9; scheme=minor -> theme font (Chinese Yuanti-SC, English Times New Roman)
+    cell.font={size:9,bold:true,scheme:'minor',color:{argb:'FFFFFFFF'}};
     cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E3A5F'}};
     cell.alignment={horizontal:'center',vertical:'middle',wrapText:true};
     cell.border={top:{style:'thin',color:{argb:'FFD0D5DD'}},bottom:{style:'thin',color:{argb:'FFD0D5DD'}},left:{style:'thin',color:{argb:'FFD0D5DD'}},right:{style:'thin',color:{argb:'FFD0D5DD'}}};
@@ -9038,7 +9040,7 @@ function _buildRosterSheet(wb,sheetName,list){
       if(v===undefined||v===null)v='';
       if(v&&ROSTER_EXPORT_DATE_KEYS.indexOf(key)>=0){cell.numFmt='yyyy-mm-dd';}
       cell.value=v;
-      cell.font={name:'Microsoft YaHei',size:9,color:{argb:'FF1E3A5F'}};
+      cell.font={size:9,scheme:'minor',color:{argb:'FF1E3A5F'}};
       cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};
       cell.border={top:{style:'thin',color:{argb:'FFE0E4EA'}},bottom:{style:'thin',color:{argb:'FFE0E4EA'}},left:{style:'thin',color:{argb:'FFE0E4EA'}},right:{style:'thin',color:{argb:'FFE0E4EA'}}};
     }
@@ -9062,14 +9064,26 @@ function exportToExcel(){
   var wb=new ExcelJS.Workbook();
   _buildRosterSheet(wb,'在职员工（'+ym+'）',active);
   _buildRosterSheet(wb,'离职员工（'+ym+'）',resigned);
-  // 下载
+  // Tiger 2026-12-29: write theme fonts back - English Times New Roman, Chinese Yuanti-SC, all size 9
   wb.xlsx.writeBuffer().then(function(buf){
-    var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    var a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
-    a.download='员工花名册（'+ym+'）.xlsx';
-    a.click();
-    showToast('Excel 已导出到下载文件夹（在职 '+active.length+' 人 / 离职 '+resigned.length+' 人）');
+    var done=function(finalBuf){
+      var blob=new Blob([finalBuf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='员工花名册（'+ym+'）.xlsx';
+      a.click();
+      showToast('Excel 已导出到下载文件夹（在职 '+active.length+' 人 / 离职 '+resigned.length+' 人）');
+    };
+    if(typeof JSZip==='undefined'){done(buf);return;}
+    JSZip.loadAsync(buf).then(function(zip){
+      var themePath='xl/theme/theme1.xml';
+      return zip.file(themePath).async('string').then(function(xml){
+        xml=xml.replace(/<a:latin typeface="[^"]*"\/>/g,'<a:latin typeface="Times New Roman"/>')
+               .replace(/<a:ea typeface="[^"]*"\/>/g,'<a:ea typeface="圆体-简"/>');
+        zip.file(themePath,xml);
+        return zip.generateAsync({type:'arraybuffer'}).then(done);
+      });
+    }).catch(function(){done(buf);});
   });
 }
 
