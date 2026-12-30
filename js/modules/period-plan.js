@@ -169,6 +169,11 @@ function setPeriodMode(mode, opts) {
   show('ppLocatorYear', mode === 'year' ? '' : 'none');
   show('ppLocatorQuarter', mode === 'quarter' ? '' : 'none');
   show('ppLocatorMonth', mode === 'month' ? '' : 'none');
+  // ★ V0.7.2v：底部操作区转入按钮与定位器同源显隐（按当前模式显示对应一个）
+  show('ppCarryYear', mode === 'year' ? '' : 'none');
+  show('ppCarryQuarter', mode === 'quarter' ? '' : 'none');
+  show('ppCarryMonth', mode === 'month' ? '' : 'none');
+  show('ppCarryWeek', mode === 'week' ? '' : 'none');
   _ppSyncModeNav();
   _ppSyncHeaderTitle();
   if (mode === 'week') {

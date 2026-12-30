@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.2u" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-30-18-54 -->
+<meta name="version" content="V0.7.2v" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-30-19-03 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -3670,8 +3670,6 @@ function togglePortalTips(){
           <span style="font-size:10px;color:#D9D9D9">▼</span>
         </div>
         <div class="pp-quick-year" id="ppYearQuick"></div>
-        <div class="wp-sidebar-divider"></div>
-        <button class="kpi-new-btn" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上年未结项目</button>
       </div>
       <!-- ★ Plan 62: 季度定位器（季度模式显示） -->
       <div class="pp-locator" id="ppLocatorQuarter" style="display:none">
@@ -3683,8 +3681,6 @@ function togglePortalTips(){
         </div>
         <div class="wp-sidebar-label">季度</div>
         <div class="pp-quad-grid" id="ppQuadGrid"></div>
-        <div class="wp-sidebar-divider"></div>
-        <button class="kpi-new-btn" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上季未结项目</button>
       </div>
       <!-- ★ Plan 62: 月度定位器（月度模式显示） -->
       <div class="pp-locator" id="ppLocatorMonth" style="display:none">
@@ -3696,8 +3692,6 @@ function togglePortalTips(){
         </div>
         <div class="wp-sidebar-label">月度</div>
         <div class="pp-month-grid" id="ppMonthGrid"></div>
-        <div class="wp-sidebar-divider"></div>
-        <button class="kpi-new-btn" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上月未结项目</button>
       </div>
       <!-- 周定位器（既有元素原样包入，周模式显示） -->
       <div id="wpLocatorWeek">
@@ -3727,12 +3721,17 @@ function togglePortalTips(){
       </div>
       <!-- ★ V0.4.91s: 全年53周快速导航网格 -->
       <div class="wp-year-grid" id="wpYearGrid" style="display:none" data-page-node-id="92XsSgsrZ5FHJRneV3Soss"></div>
-      <div class="wp-sidebar-divider" data-page-node-id="JgZ3Y6a8PF2WzfQJxAgsBS"></div>
-      <button class="kpi-new-btn" onclick="carryForwardLastWeek()" data-page-node-id="X9MjRUCB8HjEiUHSmm4NdE"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-page-node-id="QQB4ZIhxTZ7OpMVGG3jiUv"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上周未结项</button>
       </div>
-      <!-- ★ Tiger 2026-12-30 V0.7.2t：侧栏底部加「进入协同中心」按钮——与协同中心侧栏「进入目标管理」对称，
-           margin-top:auto 吸底，年/季/月/周四种导航模式下均可见 -->
-      <button onclick="enterModule('kpi')" title="进入协同中心——我发起/我收到的协同任务" style="width:100%;margin-top:auto;padding:9px;background:#3B7DB4;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;letter-spacing:1px;flex-shrink:0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>进入协同中心</button>
+      <!-- ★ Tiger 2026-12-30 V0.7.2v：侧栏底部操作区——「转入未结」与「进入协同中心」成组吸底、纵向堆叠、分隔线收拢，
+           优雅清新；转入按钮按当前导航模式显示对应一个（消除原 kpi-new-btn 24/48px 悬空 margin 造成的尴尬空档） -->
+      <div id="wpSidebarActions" style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <div class="wp-sidebar-divider"></div>
+        <button id="ppCarryYear" class="kpi-new-btn" style="display:none;margin-top:0;margin-bottom:0" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上年未结项目</button>
+        <button id="ppCarryQuarter" class="kpi-new-btn" style="display:none;margin-top:0;margin-bottom:0" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上季未结项目</button>
+        <button id="ppCarryMonth" class="kpi-new-btn" style="display:none;margin-top:0;margin-bottom:0" onclick="ppCarryForward()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上月未结项目</button>
+        <button id="ppCarryWeek" class="kpi-new-btn" style="margin-top:0;margin-bottom:0" onclick="carryForwardLastWeek()"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>转入上周未结项</button>
+        <button onclick="enterModule('kpi')" title="进入协同中心——我发起/我收到的协同任务" style="width:100%;padding:9px;background:#3B7DB4;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;letter-spacing:1px;flex-shrink:0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>进入协同中心</button>
+      </div>
     </div>
     <!-- 右侧：工作计划表 -->
     <div class="wp-content" id="wpContent" data-page-node-id="cJxZ9oWR2H9acCZqTurM4W">
@@ -9301,9 +9300,9 @@ if('serviceWorker' in navigator){
      半透明藏青毛玻璃底 + 圆角 + 柔影 + 淡入上移动画 + 指向小三角；首次悬停时把 title 转存 data-etip，
      原生弹窗不再出现，全站 52+ 处 title 提示统一接管 -->
 <style>
-.etip{position:fixed;z-index:12000;pointer-events:none;max-width:300px;padding:9px 14px;font-size:12px;line-height:1.6;letter-spacing:.2px;color:#fff;background:rgba(2,49,77,.86);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);border:1px solid rgba(255,255,255,.14);border-radius:6px;box-shadow:0 10px 28px rgba(2,49,77,.30),0 2px 6px rgba(2,49,77,.18);opacity:0;transform:translateY(5px);transition:opacity .18s ease,transform .18s ease;white-space:pre-line;text-align:left}
+.etip{position:fixed;z-index:12000;pointer-events:none;max-width:300px;padding:9px 14px;font-size:12px;line-height:1.6;letter-spacing:.2px;color:#fff;background:rgba(2,49,77,.60);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);border:1px solid rgba(255,255,255,.14);border-radius:6px;box-shadow:0 10px 28px rgba(2,49,77,.30),0 2px 6px rgba(2,49,77,.18);opacity:0;transform:translateY(5px);transition:opacity .18s ease,transform .18s ease;white-space:pre-line;text-align:left}
 .etip.etip-show{opacity:1;transform:translateY(0)}
-.etip::after{content:'';position:absolute;top:-4px;left:var(--etip-arrow,50%);width:8px;height:8px;background:rgba(2,49,77,.86);border-top:1px solid rgba(255,255,255,.14);border-left:1px solid rgba(255,255,255,.14);transform:translateX(-50%) rotate(45deg)}
+.etip::after{content:'';position:absolute;top:-4px;left:var(--etip-arrow,50%);width:8px;height:8px;background:rgba(2,49,77,.60);border-top:1px solid rgba(255,255,255,.14);border-left:1px solid rgba(255,255,255,.14);transform:translateX(-50%) rotate(45deg)}
 .etip.etip-above::after{top:auto;bottom:-4px;border-top:none;border-left:none;border-bottom:1px solid rgba(255,255,255,.14);border-right:1px solid rgba(255,255,255,.14)}
 </style>
 <script>
@@ -9346,8 +9345,8 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=72p"></script>
-<script src="js/modules/period-plan.js?v=72u"></script>
+<script src="js/modules/mbo.js?v=72v"></script>
+<script src="js/modules/period-plan.js?v=72v"></script>
 <script src="js/modules/annual-priorities.js?v=1"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
