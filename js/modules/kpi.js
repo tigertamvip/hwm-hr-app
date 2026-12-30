@@ -43,6 +43,11 @@ function _collabRenderShell(view) {
   for (var y = curY; y <= curY + 1; y++) yearOpts += '<option value="' + y + '"' + (y === _collabState.year ? ' selected' : '') + '>' + y + '年</option>';
 
   var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg)">';
+  // ★ Tiger 2026-12-30 V0.7.2l：补日期行——与目标管理一致（V0.7.1gx renderModuleDateBars 注入的 bar 会被本函数 innerHTML 重写清掉，
+  //   故由本骨架自渲染；复用同 id/module-datebar class，外部注入器见到已存在只更新文本、不会重复插入）
+  var _dbUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+  var _dbLabel = (typeof formatDateBarLabel === 'function') ? formatDateBarLabel(new Date(), _dbUser) : '';
+  if (_dbLabel) html += '<div id="moduleDatebar_kpiView" class="module-datebar">' + _collabEsc(_dbLabel) + '</div>';
   // 页眉
   // ★ Tiger 2026-12-30 V0.7.2j：页眉改为与其他模块一致的 pm-header 结构（h1标题+英文副标题同行+返回首页按钮，深蓝渐变背景）
   html += '<div class="pm-header" style="padding:14px 20px;flex-shrink:0;position:relative;z-index:2">';
