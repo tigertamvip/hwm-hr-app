@@ -33,9 +33,10 @@ function loadKPIModule() {
 
 // ---- 骨架：页眉 + 左侧导航 + 右侧（按钮+表格）----
 function _collabRenderShell(view) {
+  // ★ Tiger 2026-12-30 V0.7.2i：年份范围固定为 2026（最早）～ 当前年+1，无需其他年份
   var yearOpts = '';
   var curY = new Date().getFullYear();
-  for (var y = curY - 2; y <= curY + 2; y++) yearOpts += '<option value="' + y + '"' + (y === _collabState.year ? ' selected' : '') + '>' + y + '年</option>';
+  for (var y = 2026; y <= curY + 1; y++) yearOpts += '<option value="' + y + '"' + (y === _collabState.year ? ' selected' : '') + '>' + y + '年</option>';
 
   var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg)">';
   // 页眉
@@ -58,6 +59,8 @@ function _collabRenderShell(view) {
   // 年度选择器
   html += '<div style="margin-top:16px;font-size:12px;color:#526B82;font-weight:600">年度</div>';
   html += '<select onchange="_collabYearChange(this.value)" style="width:100%;margin-top:6px;padding:6px 8px;border:1px solid #E2E8F0;border-radius:4px;font-size:13px;background:#fff;color:#40566B">' + yearOpts + '</select>';
+  // ★ Tiger 2026-12-30 V0.7.2i：左侧年份下增加「目标管理」按钮，点击直达目标计划管理页面
+  html += '<button onclick="enterModule(\'workplan\')" title="进入目标计划管理页面" style="width:100%;margin-top:14px;padding:9px;background:#3B7DB4;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;letter-spacing:1px">目标管理</button>';
   html += '</div>';
   // 右侧
   html += '<div style="flex:1;overflow-y:auto;padding:18px 20px">';
@@ -169,19 +172,32 @@ function _collabRenderTable(tasks) {
   var extra = _collabExtra();
   var html = '<div style="background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden">';
   html += '<div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;color:#40566B"><strong>' + dirLabel + '</strong> · ' + periodLabel + '（' + _collabState.year + '年）· 共 ' + tasks.length + ' 项</div>';
-  html += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">';
+  // ★ Tiger 2026-12-30 V0.7.2i：列宽优化——优先级减少、协同事项减少约50%、阶段性进展/所需支持加宽（table-layout:fixed + colgroup 精确控制）
+  html += '<div style="overflow-x:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px">';
+  html += '<colgroup>'
+    + '<col style="width:44px">'
+    + '<col style="width:66px">'
+    + '<col>'
+    + '<col style="width:82px">'
+    + '<col style="width:60px">'
+    + '<col style="width:98px">'
+    + '<col style="width:98px">'
+    + '<col style="width:98px">'
+    + '<col style="width:170px">'
+    + '<col style="width:150px">'
+    + '</colgroup>';
   // ★ 协同任务工作表标题：严格按 Tiger 配置——序号/状态/协同事项/发起人/优先级/启动日期/交付日期/实际完成日/阶段性进展/所需支持
   html += '<thead><tr style="background:#F5F8FA;border-bottom:1px solid var(--border)">'
-    + '<th style="padding:9px 8px;text-align:center;width:44px">序号</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:80px">状态</th>'
+    + '<th style="padding:9px 8px;text-align:center">序号</th>'
+    + '<th style="padding:9px 8px;text-align:left">状态</th>'
     + '<th style="padding:9px 8px;text-align:left">协同事项</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:90px">发起人</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:76px">优先级</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:96px">启动日期</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:96px">交付日期</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:96px">实际完成日</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:110px">阶段性进展</th>'
-    + '<th style="padding:9px 8px;text-align:left;width:110px">所需支持</th>'
+    + '<th style="padding:9px 8px;text-align:left">发起人</th>'
+    + '<th style="padding:9px 8px;text-align:left">优先级</th>'
+    + '<th style="padding:9px 8px;text-align:left">启动日期</th>'
+    + '<th style="padding:9px 8px;text-align:left">交付日期</th>'
+    + '<th style="padding:9px 8px;text-align:left">实际完成日</th>'
+    + '<th style="padding:9px 8px;text-align:left">阶段性进展</th>'
+    + '<th style="padding:9px 8px;text-align:left">所需支持</th>'
     + '</tr></thead><tbody>';
   for (var i = 0; i < tasks.length; i++) {
     var t = tasks[i];
@@ -189,10 +205,11 @@ function _collabRenderTable(tasks) {
     var prog = (extra[t.key] !== undefined && extra[t.key] !== '') ? extra[t.key] : (t.progress || '');
     html += '<tr style="background:' + bg + ';border-bottom:1px solid #F0F2F5">';
     html += '<td style="padding:8px;text-align:center;color:#6B7280">' + (i + 1) + '</td>';
-    html += '<td style="padding:8px;color:#40566B">' + _collabEsc(t.status || '—') + '</td>';
+    // ★ Tiger 2026-12-30 V0.7.2i：状态/优先级改用与目标计划一致的圆点/徽章渲染风格（_renderStatusDot/_renderWPPriorityValue）
+    html += '<td style="padding:8px">' + (t.status ? _renderStatusDot(t.status) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
     html += '<td style="padding:8px"><div style="font-size:13px;color:#0F2C4B">' + _collabEsc(t.work || '—') + '</div><div style="font-size:10px;color:#9ca3af;margin-top:2px">' + _collabEsc(t.periodLabel) + '</div></td>';
     html += '<td style="padding:8px;color:#2F6FA8;font-weight:500">' + _collabEsc(t.initiator || '—') + '</td>';
-    html += '<td style="padding:8px">' + _collabEsc(t.goal || '—') + '</td>';
+    html += '<td style="padding:8px">' + (t.goal ? _renderWPPriorityValue(t.goal, t.goal) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.startDate || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.plannedDate || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.actualDate || '—') + '</td>';
@@ -206,12 +223,29 @@ function _collabRenderTable(tasks) {
 }
 
 // ---- 阶段性进展补充编辑（存协同专属本地，不回写原任务）----
+// ★ Tiger 2026-12-30 V0.7.2i：改为表格内直接输入（内联编辑，替代原生 prompt 弹窗——与程序内联编辑风格一致、更协调；回车/失焦保存，Esc 取消）
 function _collabEditProgress(key, cell) {
-  var extra = _collabExtra();
-  var cur = extra[key] || (cell && cell.getAttribute('data-v')) || '';
-  var v = prompt('补充阶段性进展（仅保存于协同中心，不影响年/季/月/周任务）：', cur);
-  if (v === null) return; // 取消
-  extra[key] = v.trim();
-  _collabExtraSave(extra);
-  _collabRefresh();
+  if (!cell) return;
+  var cur = _collabExtra()[key] || cell.getAttribute('data-v') || '';
+  cell.onclick = null;
+  cell.style.cursor = 'text';
+  cell.innerHTML = '<input type="text" value="' + String(cur).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '" placeholder="填写阶段性进展…" style="width:100%;box-sizing:border-box;padding:3px 6px;border:1px solid #3B7DB4;border-radius:3px;font-size:13px;font-family:inherit;outline:none;box-shadow:0 0 0 2px rgba(59,125,180,.15)">';
+  var inp = cell.querySelector('input');
+  inp.focus();
+  inp.select();
+  var done = false;
+  function commit(save) {
+    if (done) return;
+    done = true;
+    var extra = _collabExtra();
+    extra[key] = save ? inp.value.trim() : cur;
+    _collabExtraSave(extra);
+    _collabRefresh();
+  }
+  inp.addEventListener('keydown', function (e) {
+    e.stopPropagation();
+    if (e.key === 'Enter') commit(true);
+    else if (e.key === 'Escape') { e.preventDefault(); _collabRefresh(); }
+  });
+  inp.addEventListener('blur', function () { commit(true); });
 }
