@@ -14,7 +14,7 @@ var _PP_ENABLED_MODES = { year: true, quarter: true, month: true, week: true };
 // 状态：mode 周期模式；year/quarter/month 定位；plan 当前计划；viewingSub 审阅下属；viewingShared 共享查看
 var _ppState = { mode: 'week', year: new Date().getFullYear(), quarter: 1, month: new Date().getMonth() + 1, plan: null, viewingSub: null, viewingShared: null, editCell: null };
 var _ppData = {}; // { ppId: plan } — 与 mbo.js 的 _wpData 完全隔离
-var _PP_STATUS_OPTIONS = (typeof WP_STATUS_OPTIONS !== 'undefined') ? WP_STATUS_OPTIONS : ['进行中', '按时完成', '逾期完成', '暂停中', '未做'];
+var _PP_STATUS_OPTIONS = (typeof WP_STATUS_OPTIONS !== 'undefined') ? WP_STATUS_OPTIONS : ['进行中', '已完成', '延期交付', '暂缓 / 搁置', '未完成'];
 var _PP_GOAL_OPTIONS = (typeof WP_GOAL_OPTIONS !== 'undefined') ? WP_GOAL_OPTIONS : ['重要紧急', '重要不急', '日常紧急', '日常事项'];
 
 // ---------- 存储键（独立命名空间，周数据物理隔离） ----------
@@ -52,7 +52,12 @@ function _ppLoadAll(mode, name) {
 }
 function getPPPlan(mode, y, q, m, name) {
   var data = _ppLoadAll(mode, name || _ppViewName());
-  return data[makePPId(mode, y, q, m)] || null;
+  var plan = data[makePPId(mode, y, q, m)] || null;
+  // ★ V0.7.3g：状态术语归一——读入时统一映射旧值（按时完成/逾期完成/暂停中/未做）为新术语，下次保存自然写回
+  if (plan && plan.tasks && typeof _normWPStatus === 'function') {
+    plan.tasks.forEach(function (t) { if (t && typeof t.status === 'string' && t.status) t.status = _normWPStatus(t.status); });
+  }
+  return plan;
 }
 function savePPPlan(plan) {
   if (!plan || !plan.mode) return;
@@ -1273,9 +1278,9 @@ function _ppReturnDD(dd) {
 // ---------- 导入 / 导出 ----------
 // ---------- 自动状态与积分（移植周计划 _calcWeekScore 推导规则，Tiger 2026-12-28） ----------
 // 依据任务交付日与实际完成日，按 5 个工作日宽限期自动推导状态：
-// 有实际完成日：≤交付日→按时完成；逾期工作日>5→未做；否则→逾期完成。
-// 无实际完成日（按今天）：今天≤交付日→进行中；逾期工作日>5→未做；否则→进行中。
-// 暂停中/手动「未做」保留不参与自动判定。随计划加载、保存与渲染重算，与周计划同机制。
+// 有实际完成日：≤交付日→已完成；逾期工作日>5→未完成；否则→延期交付。
+// 无实际完成日（按今天）：今天≤交付日→进行中；逾期工作日>5→未完成；否则→进行中。
+// 暂缓 / 搁置/手动「未完成」保留不参与自动判定。随计划加载、保存与渲染重算，与周计划同机制。
 function _ppCalcScore(plan) {
   if (!plan || !plan.tasks) return;
   var today = _getTodayStr();
@@ -1294,26 +1299,26 @@ function _ppCalcScore(plan) {
     var sc = _TASK_SCORE_MAP[tt.goal];
     if (!sc) { scores.push(0); continue; }
     var actualDate = tt.actualDate || '';
-    if (tt.status === '暂停中') {
-      // 暂停中 → 0分，不自动判定
+    if (tt.status === '暂缓 / 搁置') {
+      // 暂缓 / 搁置 → 0分，不自动判定
       pts = 0;
-    } else if (tt.status === '未做' && tt._manualNotDone) {
-      // 用户手动选择「未做」→ 终止计算时间，积分=0
+    } else if (tt.status === '未完成' && tt._manualNotDone) {
+      // 用户手动选择「未完成」→ 终止计算时间，积分=0
       pts = 0;
     } else if (actualDate) {
       if (actualDate <= tt.plannedDate) {
-        tt.status = '按时完成'; pts = sc.onTime;
+        tt.status = '已完成'; pts = sc.onTime;
       } else {
         var wdOverdue = _countWorkdays(tt.plannedDate, actualDate);
-        if (wdOverdue > 5) { tt.status = '未做'; delete tt._manualNotDone; pts = sc.notDone; }
-        else { tt.status = '逾期完成'; pts = sc.overdue; }
+        if (wdOverdue > 5) { tt.status = '未完成'; delete tt._manualNotDone; pts = sc.notDone; }
+        else { tt.status = '延期交付'; pts = sc.overdue; }
       }
     } else {
       if (today <= tt.plannedDate) {
         tt.status = '进行中'; pts = 0;
       } else {
         var wdPassed = _countWorkdays(tt.plannedDate, today);
-        if (wdPassed > 5) { tt.status = '未做'; delete tt._manualNotDone; pts = sc.notDone; }
+        if (wdPassed > 5) { tt.status = '未完成'; delete tt._manualNotDone; pts = sc.notDone; }
         else { tt.status = '进行中'; pts = 0; }
       }
     }

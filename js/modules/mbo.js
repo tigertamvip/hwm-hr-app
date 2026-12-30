@@ -76,8 +76,8 @@ function _getWPRemainingDaysText(plannedDate,actualDate){
 function _calcTaskDuration(task){
   if(!task||!task.startDate)return null;
   var endDate;
-  if(task.status==='暂停中'&&task._pausedAt){
-    // 暂停中：锁定为暂停时的工作日数
+  if(task.status==='暂缓 / 搁置'&&task._pausedAt){
+    // 暂缓 / 搁置：锁定为暂停时的工作日数
     endDate=task._pausedAt;
   }else if(task.actualDate){
     // 有实际完成日期：实际耗时
@@ -218,8 +218,8 @@ function _installWPDeferredRenderFlush(){
 var WP_GOAL_OPTIONS=['重要紧急','重要不急','日常紧急','日常事项'];
 var WP_PRIORITY_ORDER={'重要紧急':1,'日常紧急':2,'重要不急':3,'日常事项':4};
 var WP_GOAL_COLORS={'重要紧急':'#FF3B30','重要不急':'#4984AC','日常紧急':'#FF9500','日常事项':'#5E7080'};
-var WP_STATUS_OPTIONS=['按时完成','进行中','逾期完成','暂停中','未做'];
-var WP_STATUS_COLORS={'按时完成':'#92D050','进行中':'#9FE7E7','逾期完成':'#FFCF66','暂停中':'#9ca3af','未做':'#FF4B4B'};
+var WP_STATUS_OPTIONS=['已完成','进行中','延期交付','暂缓 / 搁置','未完成'];
+var WP_STATUS_COLORS={'已完成':'#92D050','进行中':'#9FE7E7','延期交付':'#FFCF66','暂缓 / 搁置':'#9ca3af','未完成':'#FF4B4B'};
 var WP_PROBLEM_OPTIONS=['无','资源不足','跨部门协调','技术瓶颈','时间紧张','其他原因'];
 var WP_NEEDBOSS_OPTIONS=['否','是'];
 
@@ -241,8 +241,8 @@ function sortWPTasks(tasks, col, dir){
     sorted.sort(function(a,b){ var va=a.actualDate||'9999-99-99', vb=b.actualDate||'9999-99-99'; return asc?va.localeCompare(vb):vb.localeCompare(va); });
   }else if(col==='status'){
     sorted.sort(function(a,b){
-      var aDone=(a.status==='✓完成'||a.status==='按时完成')?1:0;
-      var bDone=(b.status==='✓完成'||b.status==='按时完成')?1:0;
+      var aDone=(a.status==='✓完成'||a.status==='已完成')?1:0;
+      var bDone=(b.status==='✓完成'||b.status==='已完成')?1:0;
       if(aDone!==bDone) return asc?aDone-bDone:bDone-aDone;
       var va=WP_PRIORITY_ORDER[a.goal]||99, vb=WP_PRIORITY_ORDER[b.goal]||99;
       return asc?va-vb:vb-va;
@@ -1053,7 +1053,7 @@ function _autoCarryTasks(plan,y,m,w,manualCarry){
   for(var i=0;i<prevPlan.tasks.length;i++){
     var t=prevPlan.tasks[i];
     if(!t.work || !t.work.trim())continue;   // 空任务不转
-    if(t.status==='按时完成'||t.status==='逾期完成')continue;           // 已完成不转
+    if(t.status==='已完成'||t.status==='延期交付')continue;           // 已完成不转
     if(t.collab_from)continue;                // 协同任务不转
     // 去重：同一工作内容只转一次
     var dup=carried.some(function(c){return c.work===t.work;});
@@ -2474,24 +2474,28 @@ function showWPEmpty(){
 }
 
 // ★ V0.4.46: 状态彩色圆点渲染
+// ★ Tiger 2026-12-30 V0.7.3g【状态术语迁移】：统一归一为已完成/进行中/延期交付/暂缓 / 搁置/未完成。
+//   兼容旧值——按时完成/逾期完成/暂停中/未做、远古象形值（✓完成等）、前导 ● 字符，全部映射到新术语。
+function _normWPStatus(s){
+  var v=String(s||'').replace(/^[●\s]+/g,'');
+  var map={'✓完成':'已完成','⚙推进中':'进行中','⏸暂停':'延期交付','❌未完成':'未完成',
+    '按时完成':'已完成','逾期完成':'延期交付','暂停中':'暂缓 / 搁置','未做':'未完成'};
+  return map[v]||v;
+}
+
 function _renderStatusDot(status){
   if(!status) return '';
-  // ★ Tiger 2026-12-30 V0.7.3d【显示BUG修复】：清洗状态字段中历史累积的 ● 字符——旧缺陷曾把 ●
-  //   写入状态值并逐次累积（渲染显示多点，如「●●●●●●进行中」），渲染前统一剥除前导 ● 与空白
-  status=String(status).replace(/^[●\s]+/g,'');
-  // 兼容旧值映射
-  var map={'✓完成':'按时完成','⚙推进中':'进行中','⏸暂停':'逾期完成','❌未完成':'未做'};
-  var s=map[status]||status;
+  var s=_normWPStatus(status);
   var c=WP_STATUS_COLORS[s]||'#9ca3af';
   return '<span style="color:'+c+';font-size:10px;margin-right:4px">●</span>'+_h(s);
 }
 
-// ★ V0.7.3d：一次性清洗计划任务状态字段中的累积 ● 字符（遇脏即写回，根治数据层）
+// ★ V0.7.3g：一次性清洗计划任务状态字段——剥除累积 ● + 旧术语归一为新术语（遇脏即写回，数据层自愈）
 function _stripStatusDots(plan){
   var changed=false;
   (plan.tasks||[]).forEach(function(t){
     if(t&&typeof t.status==='string'&&t.status){
-      var clean=t.status.replace(/^[●\s]+/g,'');
+      var clean=_normWPStatus(t.status);
       if(clean!==t.status){t.status=clean;changed=true;}
     }
   });
@@ -3358,10 +3362,10 @@ function _renderTaskScoreCell(plan,taskIdx){
     return '<td class="col-score" style="text-align:center;font-size:12px;color:#9ca3af">—</td>';
   }
 
-  if(pts===0&&tt.status==='暂停中'){
+  if(pts===0&&tt.status==='暂缓 / 搁置'){
     return '<td class="col-score" style="text-align:center;font-size:12px;color:#9ca3af">—</td>';
   }
-  if(pts===0&&tt.status==='未做'&&tt._manualNotDone){
+  if(pts===0&&tt.status==='未完成'&&tt._manualNotDone){
     return '<td class="col-score" style="text-align:center;font-size:12px;color:#9ca3af">0</td>';
   }
   if(pts===0){
@@ -3943,9 +3947,9 @@ function renderWPTable(plan){
     html+='<td class="editable col-hours'+_frozenCls+'" data-field="tasks.'+j+'.plannedDate" data-type="date" onclick="startEditCell(this)">'+(plannedDateDisplay?plannedDateDisplay:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
     html+='<td class="col-remaining" style="text-align:center;font-size:12px">'+_calcRemainingDays(t.plannedDate||'',t.actualDate||'')+'</td>';
     var actualDateDisplay=renderWPCellValue(plan,'tasks.'+j+'.actualDate',t.actualDate||'');
-    // ★ V0.4.91: 自动"未做"时锁定实际完成日期，显示"—"
+    // ★ V0.4.91: 自动"未完成"时锁定实际完成日期，显示"—"
     // ★ V0.6.1ac: actualDate 由小结提交控制冻结（非计划提交）
-    if(t.status==='未做'&&!t._manualNotDone){
+    if(t.status==='未完成'&&!t._manualNotDone){
       html+='<td class="col-hours'+_summaryFrozenCls+'" style="color:#9ca3af;cursor:not-allowed;text-align:center">—</td>';
     }else{
       html+='<td class="editable col-hours'+_summaryFrozenCls+'" data-field="tasks.'+j+'.actualDate" data-type="date" onclick="startEditCell(this)">'+(actualDateDisplay?actualDateDisplay:'<span style="color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none">点击选择日期</span>')+'</td>';
@@ -4267,14 +4271,14 @@ function startEditCell(cell){
   if(isFieldFrozen(cell)){showToast('⚠️ 该列已被锁定，无法修改');return;}
   // 查看下属时且修订模式开启：允许编辑所有字段
   if(_wpEditCell&&_wpEditCell!==cell)commitEditCell();
-  // ★ V0.4.91: 自动"未做"时锁定实际完成日期列（手动"未做"不锁定）
+  // ★ V0.4.91: 自动"未完成"时锁定实际完成日期列（手动"未完成"不锁定）
   if(field&&field.indexOf('.actualDate')>=0&&_wpCurrent.plan&&_wpCurrent.plan.tasks){
     var _tfParts=field.split('.');
     if(_tfParts[0]==='tasks'){
       var _tfi=parseInt(_tfParts[1]);
       var _tft=_wpCurrent.plan.tasks[_tfi];
-      if(_tft&&_tft.status==='未做'&&!_tft._manualNotDone){
-        showToast('⚠️ 逾期超5个工作日，系统自动判定为"未做"，实际完成日期已锁定');
+      if(_tft&&_tft.status==='未完成'&&!_tft._manualNotDone){
+        showToast('⚠️ 逾期超5个工作日，系统自动判定为"未完成"，实际完成日期已锁定');
         return;
       }
     }
@@ -4291,7 +4295,7 @@ function startEditCell(cell){
   }else{
     cur=cell.textContent.replace(/来源[：:]?\s*\d{4}年\d{1,2}月第[1-5]周|点击填写|填写|选择|上级建议|备注|需要支持|所需支持|●/g,'').trim();
     // ★ V0.4.46: 旧状态值映射
-    var _oldStatusMap={'✓完成':'按时完成','⚙推进中':'进行中','⏸暂停':'逾期完成','❌未完成':'暂停中'};
+    var _oldStatusMap={'✓完成':'已完成','⚙推进中':'进行中','⏸暂停':'延期交付','❌未完成':'暂缓 / 搁置'};
     if(_oldStatusMap[cur])cur=_oldStatusMap[cur];
   }
   // ★ V0.6.1cf: 修订值加载已取消，始终使用当前值
@@ -4354,7 +4358,7 @@ function startEditCell(cell){
             cell.classList.remove('editing');_wpEditCell=null;
             // 手动更新 plan 数据并保存
             var _gf=cell.dataset.field;
-            if(_gf&&_wpCurrent.plan){var _gp=_gf.split('.');if(_gp[0]==='tasks'){var _gti=parseInt(_gp[1]);if(_wpCurrent.plan.tasks[_gti]){var _t=_wpCurrent.plan.tasks[_gti];_t[_gp[2]]=opt;if(_gp[2]==='status'){if(opt==='未做'){_t._manualNotDone=true;}else{delete _t._manualNotDone;}if(opt==='暂停中'){_t._pausedAt=_getTodayStr();}else{delete _t._pausedAt;}}_wpCurrent.plan.updatedAt=new Date().toISOString();_calcWeekScore(_wpCurrent.plan);saveWP(_wpCurrent.plan.year,_wpCurrent.plan.month,_wpCurrent.plan.week,_wpCurrent.plan);setTimeout(function(){if(!_wpEditCell&&_wpCurrent.plan)renderWPTable(_wpCurrent.plan);},0);}}}
+            if(_gf&&_wpCurrent.plan){var _gp=_gf.split('.');if(_gp[0]==='tasks'){var _gti=parseInt(_gp[1]);if(_wpCurrent.plan.tasks[_gti]){var _t=_wpCurrent.plan.tasks[_gti];_t[_gp[2]]=opt;if(_gp[2]==='status'){if(opt==='未完成'){_t._manualNotDone=true;}else{delete _t._manualNotDone;}if(opt==='暂缓 / 搁置'){_t._pausedAt=_getTodayStr();}else{delete _t._pausedAt;}}_wpCurrent.plan.updatedAt=new Date().toISOString();_calcWeekScore(_wpCurrent.plan);saveWP(_wpCurrent.plan.year,_wpCurrent.plan.month,_wpCurrent.plan.week,_wpCurrent.plan);setTimeout(function(){if(!_wpEditCell&&_wpCurrent.plan)renderWPTable(_wpCurrent.plan);},0);}}}
           };
           _gdd.appendChild(_gOptDiv);
         })(opts[gi],WP_GOAL_COLORS[opts[gi]]||'#9ca3af');
@@ -4526,7 +4530,7 @@ async function commitEditCell(el){
     // ★ V0.4.90m: 状态字段自定义下拉无 input，从 cell 文本提取
     if(!newVal && field && field.indexOf('.status')>=0){
       var tc=cell.textContent||'';
-      var sMap={'按时完成':'按时完成','进行中':'进行中','逾期完成':'逾期完成','暂停中':'暂停中','未做':'未做'};
+      var sMap={'已完成':'已完成','进行中':'进行中','延期交付':'延期交付','暂缓 / 搁置':'暂缓 / 搁置','未完成':'未完成'};
       for(var sk in sMap){if(tc.indexOf(sk)>=0){newVal=sMap[sk];break;}}
     }
     // ★ V0.5.54: 优先级字段自定义下拉无 input，从 cell 文本提取（防御性修复）
@@ -4567,32 +4571,32 @@ async function commitEditCell(el){
           if(parts[2]==='actualDate' && newVal){
             var tsk=_wpCurrent.plan.tasks[ti];
             var pDate=tsk.plannedDate;
-            if(tsk.status==='暂停中'){
+            if(tsk.status==='暂缓 / 搁置'){
               // 保持用户手动状态，不做自动判断
-            }else if(tsk.status==='未做' && tsk._manualNotDone){
-              // 手动"未做"→终止计算时间，但允许填实际日期来恢复
+            }else if(tsk.status==='未完成' && tsk._manualNotDone){
+              // 手动"未完成"→终止计算时间，但允许填实际日期来恢复
               if(pDate){
                 if(newVal<=pDate){
-                  tsk.status='按时完成';delete tsk._manualNotDone;
+                  tsk.status='已完成';delete tsk._manualNotDone;
                 }else{
                   var _ovd=_countWorkdays(pDate,newVal);
-                  if(_ovd>5){tsk.status='未做';delete tsk._manualNotDone;}
-                  else{tsk.status='逾期完成';delete tsk._manualNotDone;}
+                  if(_ovd>5){tsk.status='未完成';delete tsk._manualNotDone;}
+                  else{tsk.status='延期交付';delete tsk._manualNotDone;}
                 }
               }
             }else if(pDate){
               if(newVal<=pDate){
-                tsk.status='按时完成';
+                tsk.status='已完成';
               }else{
                 var _ovd2=_countWorkdays(pDate,newVal);
-                if(_ovd2>5){tsk.status='未做';delete tsk._manualNotDone;}
-                else{tsk.status='逾期完成';}
+                if(_ovd2>5){tsk.status='未完成';delete tsk._manualNotDone;}
+                else{tsk.status='延期交付';}
               }
             }
           } else if(parts[2]==='actualDate' && !newVal){
-            // ★ V0.5.48: 清空实际完成日期 → 状态自动恢复为"进行中"（暂停中保留）
+            // ★ V0.5.48: 清空实际完成日期 → 状态自动恢复为"进行中"（暂缓 / 搁置保留）
             var tsk=_wpCurrent.plan.tasks[ti];
-            if(tsk.status!=='暂停中'){
+            if(tsk.status!=='暂缓 / 搁置'){
               tsk.status='进行中';
               delete tsk._manualNotDone;
             }
@@ -4963,7 +4967,7 @@ function _calcWeekScore(plan){
 
   // ★ V0.7.1ep: 计划/小结按时提交的积分机制已取消（Tiger 2026-09-02 指令）——仅保留 submittedStatus/summaryStatus 状态记录，供统计面板计数
 
-  // 评价奖励（仅上级按时完成时给下属加分）
+  // 评价奖励（仅上级已完成时给下属加分）
   if(revStatus==='on_time'&&_allowWeekScore){weekScore+=2;reviewScore=2;}
 
   // ★ V0.4.91: 任务完成评分（新积分规则+5工作日宽限期+法定节假日排除）
@@ -4984,22 +4988,22 @@ function _calcWeekScore(plan){
       var actualDate=tt.actualDate||'';
       var today=_getTodayStr();
 
-      if(tt.status==='暂停中'){
-        // 暂停中 → 0分，不自动判定
+      if(tt.status==='暂缓 / 搁置'){
+        // 暂缓 / 搁置 → 0分，不自动判定
         pts=0;
-      }else if(tt.status==='未做' && tt._manualNotDone){
-        // 用户手动选择"未做"→ 终止计算时间，积分=0
+      }else if(tt.status==='未完成' && tt._manualNotDone){
+        // 用户手动选择"未完成"→ 终止计算时间，积分=0
         pts=0;
       }else if(actualDate){
         // ★ 有实际完成日期
         if(actualDate<=tt.plannedDate){
-          tt.status='按时完成'; pts=sc.onTime;
+          tt.status='已完成'; pts=sc.onTime;
         }else{
           var wdOverdue=_countWorkdays(tt.plannedDate,actualDate);
           if(wdOverdue>5){
-            tt.status='未做'; delete tt._manualNotDone; pts=sc.notDone;
+            tt.status='未完成'; delete tt._manualNotDone; pts=sc.notDone;
           }else{
-            tt.status='逾期完成'; pts=sc.overdue;
+            tt.status='延期交付'; pts=sc.overdue;
           }
         }
       }else{
@@ -5009,7 +5013,7 @@ function _calcWeekScore(plan){
         }else{
           var wdPassed=_countWorkdays(tt.plannedDate,today);
           if(wdPassed>5){
-            tt.status='未做'; delete tt._manualNotDone; pts=sc.notDone;
+            tt.status='未完成'; delete tt._manualNotDone; pts=sc.notDone;
           }else{
             tt.status='进行中'; pts=0;
           }
@@ -5017,9 +5021,9 @@ function _calcWeekScore(plan){
       }
       // ★ 积分角色门控：非「周」积分角色积分清零，但上方状态推导已完成
       if(!_allowWeekScore)pts=0;
-      if(tt.status==='按时完成')onTimeScore+=pts;
-      else if(tt.status==='逾期完成')overdueScore+=pts;
-      else if(tt.status==='未做'&&!tt._manualNotDone)notDoneScore+=pts;
+      if(tt.status==='已完成')onTimeScore+=pts;
+      else if(tt.status==='延期交付')overdueScore+=pts;
+      else if(tt.status==='未完成'&&!tt._manualNotDone)notDoneScore+=pts;
       taskScore+=pts;
       _taskScores.push(pts);
     }
@@ -5129,8 +5133,8 @@ function _collectYearTasks(year){
 }
 
 // ★ V0.7.1eq: 按优先级分类统计本年度（YTD）任务得分 — 供"本年度（YTD）MBO绩效得分"卡使用
-// 计分规则与 _calcWeekScore 一致：按时 onTime / 逾期(≤5工作日) overdue / 未做(>5工作日) notDone；暂停中/手动未做/进行中=0；豁免周跳过
-// ★ V0.7.1er: 同一任务（含上周转入链）年度只计一次分，以其最新一周的状态为准（Tiger 2026-09-02 确认：转入任务未按时完成不得重复扣分）
+// 计分规则与 _calcWeekScore 一致：按时 onTime / 逾期(≤5工作日) overdue / 未完成(>5工作日) notDone；暂缓 / 搁置/手动未完成/进行中=0；豁免周跳过
+// ★ V0.7.1er: 同一任务（含上周转入链）年度只计一次分，以其最新一周的状态为准（Tiger 2026-09-02 确认：转入任务未已完成不得重复扣分）
 function _calcYTDScoreByCategory(year){
   var today=_getTodayStr();
   // ★ 按角色积分周期取计划源（Tiger 2026-12-28）：中心级负责人聚合季度、部门级负责人聚合月度、其他角色聚合周。
@@ -5148,13 +5152,13 @@ function _calcYTDScoreByCategory(year){
         var sc=_TASK_SCORE_MAP[t.goal];
         if(!sc)continue;
         var pts=0;
-        if(t.status==='暂停中'){pts=0;}
-        else if(t.status==='未做'&&t._manualNotDone){pts=0;}
+        if(t.status==='暂缓 / 搁置'){pts=0;}
+        else if(t.status==='未完成'&&t._manualNotDone){pts=0;}
         else if(t.actualDate){
           if(t.actualDate<=t.plannedDate)pts=sc.onTime;
           else pts=(_countWorkdays(t.plannedDate,t.actualDate)>5)?sc.notDone:sc.overdue;
         }else{
-          // 无实际完成日期：仅当逾期超5个工作日时判定未做，否则进行中=0
+          // 无实际完成日期：仅当逾期超5个工作日时判定未完成，否则进行中=0
           if(today>t.plannedDate&&_countWorkdays(t.plannedDate,today)>5)pts=sc.notDone;
         }
         // ★ V0.7.1ff: key 用清洗后的正文，防止"来源"标签污染导致同一任务被判为多个
@@ -5225,7 +5229,7 @@ function _renderEisenhowerMatrix(year){
       var color=WP_STATUS_COLORS[st]||'#9ca3af';
       // 映射旧值
       if(!WP_STATUS_COLORS[st]){
-        var mp={'✓完成':'按时完成','⚙推进中':'进行中','⏸暂停':'暂停中','❌未完成':'未做'};
+        var mp={'✓完成':'已完成','⚙推进中':'进行中','⏸暂停':'暂缓 / 搁置','❌未完成':'未完成'};
         color=WP_STATUS_COLORS[mp[st]]||'#9ca3af';
       }
       svg+='<circle class="wp-em-dot" cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="'+color+'" data-y="'+pts[pi].year+'" data-m="'+pts[pi].month+'" data-w="'+pts[pi].week+'" title="'+_h(pts[pi].work)+'\n'+_h(st)+' | '+_h(pts[pi].goal)+'"/>';
@@ -5245,7 +5249,7 @@ function _renderEisenhowerMatrix(year){
 
   // 图例
   html+='<div class="wp-em-legend" style="justify-content:center">';
-  var legColors={'按时完成':'#22c55e','进行中':'#9FE7E7','逾期完成':'#eab308','未做':'#D64352','暂停中':'#9ca3af'};
+  var legColors={'已完成':'#22c55e','进行中':'#9FE7E7','延期交付':'#eab308','未完成':'#D64352','暂缓 / 搁置':'#9ca3af'};
   for(var lk in legColors){
     html+='<span class="wp-em-legend-dot" style="background:'+legColors[lk]+'"></span>'+lk;
   }
@@ -5387,12 +5391,12 @@ function _renderTimeManagementPanel(plan){
   html+='<p class="wp-overview-note">注：同一任务（含上周转入）仅按最新完成状态计一次分，不重复计算</p></div>';
 
   html+='<div class="wp-overview-panel'+(_wpOverviewTab==='rules'?' active':'')+'" data-overview-panel="rules">';
-  html+='<div class="wp-overview-rules-grid"><span>优先级</span><span>按时</span><span>逾期</span><span>未做</span>';
+  html+='<div class="wp-overview-rules-grid"><span>优先级</span><span>按时</span><span>逾期</span><span>未完成</span>';
   html+='<span>重要紧急</span><span>+3</span><span>−1.5</span><span>−5</span>';
   html+='<span>重要不急</span><span>+2</span><span>−1</span><span>−4</span>';
   html+='<span>日常紧急</span><span>+1.5</span><span>−1</span><span>−3</span>';
   html+='<span>日常事项</span><span>+1</span><span>−0.5</span><span>−2</span></div>';
-  html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂停中”终止计算，积分=0；逾期未超 5 个工作日为逾期完成，超 5 个工作日自动判定未做。</p></div>';
+  html+='<p class="wp-overview-note">周工作计划应于每周六 12:00前完成并提交，法定节假日可顺延到节后首工作日中午12:00前。<br>手动选择“暂缓 / 搁置”终止计算，积分=0；逾期未超 5 个工作日为延期交付，超 5 个工作日自动判定未完成。</p></div>';
   // 先关闭可折叠的概览明细，再放小备忘：无论明细展开或收起，小备忘始终可见。
   html+='</div>';
   html+='<div class="wp-overview-memo wp-overview-memo--always"><div class="wp-overview-memo-title">备忘录'+(_memoEditable?'<span>（输入即自动保存）</span>':'')+'</div><textarea id="wpMemoPad" data-mode="week" oninput="wpMemoInput(this)"'+(_memoEditable?'':' readonly')+' placeholder="'+(_memoEditable?'随手记一笔：待办提醒、临时想法、要跟进的小事…':'（本周暂无便签）')+'">'+_h(_memoVal)+'</textarea>';
@@ -5681,6 +5685,8 @@ function _parseWPExcelAOA(aoa,p){
     for(var rc=0;rc<row.length;rc++)if(_wpExcelCellText(row[rc])){hasContent=true;break;}
     if(!hasContent)continue;
     var rowNo=r+1,status=_wpExcelCellText(row[col('完成状态')]),goal=_wpExcelCellText(row[col('优先级')]);
+    // ★ V0.7.3g：兼容旧导出模板——旧状态值（按时完成/逾期完成/暂停中/未做）导入时归一为新术语再校验
+    status=_normWPStatus(status);
     if(status&&WP_STATUS_OPTIONS.indexOf(status)<0)throw new Error('第'+rowNo+'行完成状态「'+status+'」不在系统选项中');
     if(goal&&WP_GOAL_OPTIONS.indexOf(goal)<0)throw new Error('第'+rowNo+'行优先级「'+goal+'」不在系统选项中');
     tasks.push({
@@ -6530,10 +6536,10 @@ async function aiAssessWP() {
       var t = p.tasks[i];
       if (!t || !t.work || !t.work.trim()) continue;
       validTasks.push(t);
-      if (t.status === '按时完成' || t.status === '逾期完成') completed++;
+      if (t.status === '已完成' || t.status === '延期交付') completed++;
       else if (t.status === '⚙推进中' || t.status === '进行中') inProgress++;
       else if (t.status === '⏸暂停' || t.status === '已逾期') paused++;
-      if (t.plannedDate && t.plannedDate < todayStr && t.status !== '按时完成' && t.status !== '逾期完成') overdue++;
+      if (t.plannedDate && t.plannedDate < todayStr && t.status !== '已完成' && t.status !== '延期交付') overdue++;
       if (t.problems && t.problems.trim()) problemCount++;
       if (t.needBoss === '是') needBossCount++;
     }
@@ -6586,7 +6592,7 @@ async function aiAssessWP() {
         analysis.push('【🕐 逾期预警】');
         for (var i = 0; i < validTasks.length; i++) {
           var ti = validTasks[i];
-          if (ti.plannedDate && ti.plannedDate < todayStr && ti.status !== '按时完成' && ti.status !== '逾期完成') {
+          if (ti.plannedDate && ti.plannedDate < todayStr && ti.status !== '已完成' && ti.status !== '延期交付') {
             analysis.push('🔴「' + ti.work + '」计划 ' + ti.plannedDate + ' 完成，已逾期。');
           }
         }
@@ -6616,7 +6622,7 @@ async function aiAssessWP() {
           var hw = validHistory[i];
           if (hw && hw.tasks) {
             for (var j = 0; j < hw.tasks.length; j++) {
-              if (hw.tasks[j].work && hw.tasks[j].work.trim()) { histTotal++; if (hw.tasks[j].status === '按时完成' || hw.tasks[j].status === '逾期完成') histComp++; }
+              if (hw.tasks[j].work && hw.tasks[j].work.trim()) { histTotal++; if (hw.tasks[j].status === '已完成' || hw.tasks[j].status === '延期交付') histComp++; }
             }
           }
         }

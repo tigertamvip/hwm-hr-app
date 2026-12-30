@@ -470,7 +470,7 @@ function _dsCalcQuadStats(users, allPlans) {
       if (!latest.hasOwnProperty(k)) continue;
       var g = latest[k].goal;
       if (_DS_QUADS.indexOf(g) < 0) g = '日常事项';
-      var onTime = (latest[k].status === '按时完成') ? 1 : 0;
+      var onTime = (_normWPStatus(latest[k].status) === '已完成') ? 1 : 0;
       company[g].t++; company[g].d += onTime;
       depts[bucket][g].t++; depts[bucket][g].d += onTime;
     }
@@ -512,15 +512,15 @@ function _dsBuildQuadDash() {
     var g = _DS_QUADS[i], c = q.company[g] || { t: 0, d: 0 }, col = QC[g] || '#5E7080', p = pct(c.d, c.t);
     html += '<div class="ds-quad-card">' +
       '<div class="ds-quad-head"><span class="ds-quad-dot" style="background:' + col + '"></span>' + g + '<span class="ds-quad-rate" style="color:' + col + '">' + p + '%</span></div>' +
-      '<div class="ds-quad-nums"><b style="color:' + col + '">' + c.d + '</b><span>/ ' + c.t + ' 项按时完成</span></div>' +
+      '<div class="ds-quad-nums"><b style="color:' + col + '">' + c.d + '</b><span>/ ' + c.t + ' 项已完成</span></div>' +
       '<div class="ds-quad-bar"><div style="width:' + p + '%;background:' + col + '"></div></div>' +
       '</div>';
   }
   html += '</div>';
 
-  // ===== 分部门统计表（★ V0.7.1fl: Excel 数据条式单元格 — 条长=任务量(全局归一)，实色段=按时完成） =====
+  // ===== 分部门统计表（★ V0.7.1fl: Excel 数据条式单元格 — 条长=任务量(全局归一)，实色段=已完成） =====
   html += '<div class="ds-quad-dept">';
-  html += '<div class="ds-quad-sec-title" style="margin-bottom:2px">分部门统计 · 条长 = 任务量，实色 = 按时完成（d/t）</div>';
+  html += '<div class="ds-quad-sec-title" style="margin-bottom:2px">分部门统计 · 条长 = 任务量，实色 = 已完成（d/t）</div>';
   html += '<table class="ds-quad-table"><thead><tr><th style="width:128px">部门</th>';
   for (var hi = 0; hi < 4; hi++) {
     var hg = _DS_QUADS[hi];

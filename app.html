@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.3f" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-30-22-35 -->
+<meta name="version" content="V0.7.3g" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-30-23-25 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -5938,14 +5938,14 @@ function _refreshPortalData(){
       p2.tasks.forEach(function(t){
         if(!t.work) return;
         thisMonthTasks.total++;
-        var st = t.status||'';
-        if(st==='按时完成' || st==='逾期完成'){
+        var st = (typeof _normWPStatus==='function')?_normWPStatus(t.status||''):(t.status||'');
+        if(st==='已完成' || st==='延期交付'){
           thisMonthTasks.done++;
           monthDone++;
         } else if(st==='进行中'){
           monthDoing++;
           monthUnfinished++;
-        } else if(st==='暂停中'){
+        } else if(st==='暂缓 / 搁置'){
           monthUnfinished++;
         } else {
           // 空状态或其他都算未完成
@@ -5953,7 +5953,7 @@ function _refreshPortalData(){
         }
         // 逾期判断
         var pDate = t.plannedDate||'';
-        if(pDate && pDate < todayStr && st!=='按时完成' && st!=='逾期完成' && st!=='未做' && st!=='暂停中'){
+        if(pDate && pDate < todayStr && st!=='已完成' && st!=='延期交付' && st!=='未完成' && st!=='暂缓 / 搁置'){
           overdueCount++;
           overdueMsgs.push(_stripTaskText(t.work.slice(0,30)));
         }
@@ -6007,7 +6007,7 @@ function _refreshPortalData(){
     for(var pk in prioMap){
       if(!prioMap.hasOwnProperty(pk)) continue;
       var pt = prioMap[pk];
-      if(pt.status==='按时完成') continue;
+      if(_normWPStatus(pt.status)==='已完成') continue;
       if(!pt.plannedDate) continue;
       var pdt = new Date(pt.plannedDate);
       if(isNaN(pdt)) continue;
@@ -6405,7 +6405,7 @@ function moduleBuilding(mod){
 
 </script>
 <script src="js/modules/community.js?v=72h"></script>
-<script src="js/modules/kpi.js?v=73f"></script>
+<script src="js/modules/kpi.js?v=73g"></script>
 <script>
 function logout(){
   try {
@@ -7865,7 +7865,7 @@ function doSearch(){
   var isNewHireDrill=_drillFilter&&_drillFilter.type==='newHire';
   var isDateDrill=isResignedDrill||isNewHireDrill; // 新增/离职下钻都需要看全部人员（含已离职）
   if(!hasStatusFilter && !isDateDrill){
-    // 未做状态筛选，默认隐藏离职员工（但新增/离职下钻时跳过）
+    // 未完成状态筛选，默认隐藏离职员工（但新增/离职下钻时跳过）
     filtered=filtered.filter(isActive);
   }else if(isDateDrill && !hasStatusFilter){
     // ★ 新增/离职下钻：不隐藏离职员工（保留全部非删除员工）
@@ -9357,14 +9357,14 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=73d"></script>
-<script src="js/modules/period-plan.js?v=73f"></script>
+<script src="js/modules/mbo.js?v=73g"></script>
+<script src="js/modules/period-plan.js?v=73g"></script>
 <script src="js/modules/annual-priorities.js?v=72z"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
 <script src="js/modules/system.js?v=72x"></script>
-<script src="js/modules/dashboard.js?v=71fo"></script>
+<script src="js/modules/dashboard.js?v=73g"></script>
 <script src="js/modules/learning.js?v=72h"></script>
 <script>
 // PWA Service Worker Registration — V0.1.52 永久根治缓存

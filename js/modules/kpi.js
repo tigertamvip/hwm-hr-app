@@ -85,7 +85,7 @@ function _collabRenderShell(view) {
   // ★ Tiger 2026-12-30 V0.7.2r：删筛选栏年份下拉——与左侧导航年度选择器重复，保留侧栏单一人机入口
   // ★ Tiger 2026-12-30 V0.7.2s：筛选栏三按钮统一宽度——以最宽的「全部优先级」自然宽度为基准（110px）
   var stArr = [{ v: '', label: '全部状态' }];
-  ['进行中', '按时完成', '逾期完成', '暂停中', '未做'].forEach(function (s) { stArr.push({ v: s, label: s }); });
+  ['进行中', '已完成', '延期交付', '暂缓 / 搁置', '未完成'].forEach(function (s) { stArr.push({ v: s, label: s }); });
   html += _collabCustomSelect('status', stArr, _collabState.statusFilter, _collabState.statusFilter || '全部状态', false, 110);
   var prArr = [{ v: '', label: '全部优先级' }];
   ['重要紧急', '重要不急', '日常紧急', '日常事项'].forEach(function (s) { prArr.push({ v: s, label: s }); });
@@ -219,7 +219,8 @@ function _collabCollectTasks() {
           period: p.period,              // ★ V0.7.2k：来源周期（year/quarter/month/week）
           year: p.year, quarter: p.quarter || 0, month: p.month || 0, week: p.week || 0, // ★ 跳转定位参数
           periodLabel: p.label,
-          status: t.status || '',
+          // ★ V0.7.3g：状态术语归一——他人/云端计划里可能仍是旧值，采集时统一映射为新术语
+          status: (typeof _normWPStatus === 'function' ? _normWPStatus(t.status || '') : (t.status || '')),
           work: t.work || '',
           initiator: initiator,
           goal: t.goal || '',
