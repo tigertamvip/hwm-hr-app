@@ -9,9 +9,11 @@ function _apConfig(){return window.APP_CONFIG&&window.APP_CONFIG.priorityOwners|
 function _apDeptForPlan(plan){var emp=typeof getViewedUserEmp==='function'?getViewedUserEmp():null;return String((emp&&emp.dept)||plan.dept||(currentUser&&currentUser.dept)||'').trim();}
 function _apNow(){return new Date();}
 function _apYearForPlan(plan){
+  // ★ Tiger 2026-12-31 V0.7.3i【取年修正】：年度目标对齐年=用户定位年（plan.year），默认当前日历年；
+  //   用户手动查看历史/未来年份时如实显示所选年。删除原 Dec31「规划年+1」特判——该特判在 12-31 把
+  //   定位 2026 的面板错跳为 2027 三件大事（公司卡片出现 2027 草稿串台）。
   var now=_apNow(),calendarYear=now.getFullYear(),planYear=parseInt(plan&&plan.year,10)||calendarYear;
-  var planningYear=calendarYear+(now.getMonth()===11&&now.getDate()===31?1:0);
-  return planYear===calendarYear?planningYear:planYear;
+  return planYear;
 }
 function _apViewKey(plan){var year=_apYearForPlan(plan);return (plan&&plan.name||'')+'|'+year+'|'+_apDeptForPlan(plan||{})+'|'+_apResolveDepartmentHead(plan||{});}
 function _apCurrentPlan(){return typeof _wpCurrent!=='undefined'&&_wpCurrent&&_wpCurrent.plan?_wpCurrent.plan:null;}
