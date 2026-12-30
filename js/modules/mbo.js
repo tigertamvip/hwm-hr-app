@@ -2498,6 +2498,47 @@ function _renderWPPriorityValue(raw, rendered){
 // 语义与原实现一致：转义 HTML + 压缩连续换行。
 function _hWork(v){return _h((v==null?'':String(v)).replace(/\n{2,}/g,'\n'));}
 
+// ★ Tiger 2026-12-30 V0.7.2p【根因修复·第二枚缺失符号】：补回 getCurrentEmployee / getViewedUserEmp 定义——
+// 两函数同原随旧 kpi.js 绩效考核模块定义（见 .edgeone/assets/js/modules/kpi.js:132/145），V0.7.2a 删旧 kpi.js
+// 时一并丢失。selectWP 在 renderWPTable 之前无保护调用 getViewedUserEmp()（本文件 line ~2351），
+// ReferenceError 直接中断整个 selectWP → 右侧表格区域全白。V0.7.2o 只补了 renderWPTable 内的 _hWork，
+// 没补到 selectWP 更早处的这枚，故线上症状未解。语义与原实现完全一致。
+function getCurrentEmployee(){
+  // currentUser 来自 USERS 对象，包含 name/role/dept/position
+  var emp = currentUser || {};
+  return {
+    name: emp.name || '未知',
+    dept: emp.dept || '未设置',
+    position: emp.position || '未设置',
+    supervisor: emp.supervisor || '',
+    entryDate: emp.entryDate || ''
+  };
+}
+
+// ★ 获取当前正在查看的用户（自己/直属下属/部门成员/分享查看），用于周计划模块
+function getViewedUserEmp(){
+  var targetName = _wpViewingShared || _wpViewingSubordinate || _wpViewingDeptMember || (currentUser&&currentUser.name) || '';
+  if(!targetName) return getCurrentEmployee();
+  // 先从 USERS 查找
+  for(var uid in USERS){
+    if(USERS.hasOwnProperty(uid) && USERS[uid].name === targetName){
+      var u = USERS[uid];
+      return {name: u.name || targetName, dept: u.dept || '', position: u.position || ''};
+    }
+  }
+  // 再从 allEmployees 查找
+  if(typeof allEmployees !== 'undefined'){
+    for(var i=0; i<allEmployees.length; i++){
+      if(allEmployees[i].name === targetName || allEmployees[i]['姓名'] === targetName){
+        var e = allEmployees[i];
+        return {name: targetName, dept: e.dept || e['部门'] || '', position: e.position || e['岗位'] || ''};
+      }
+    }
+  }
+  // 查不到就只返回名字
+  return {name: targetName, dept: '', position: ''};
+}
+
 // ===== 渲染协同任务独立区域 =====
 function _renderCollabTasksSection(plan){
   var weekId=_collabWeekId(plan.year,plan.month,plan.week);
