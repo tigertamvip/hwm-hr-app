@@ -7,7 +7,9 @@
 // 入口：loadKPIModule()（enterModule('kpi') 调用，保留签名）。原合理化建议实现见 git 历史。
 // ============================================================
 
-var _collabState = { period: 'month', direction: 'sent', year: new Date().getFullYear() };
+// ★ Tiger 2026-12-30 V0.7.2k：新增 statusFilter/priorityFilter（按钮右侧筛选下拉）；年份不跨年（自然年度分割）
+var _collabState = { period: 'month', direction: 'sent', year: new Date().getFullYear(), statusFilter: '', priorityFilter: '' };
+var _collabTaskMap = {}; // 当前渲染任务注册表（key→task），供协同事项点击跳转定位
 var _COLLAB_EXTRA_KEY = 'hwm_collab_extra_v1'; // 协同中心补充字段专属存储，不影响原任务
 
 function _collabIcon(name, size) {
@@ -33,10 +35,12 @@ function loadKPIModule() {
 
 // ---- 骨架：页眉 + 左侧导航 + 右侧（按钮+表格）----
 function _collabRenderShell(view) {
-  // ★ Tiger 2026-12-30 V0.7.2i：年份范围固定为 2026（最早）～ 当前年+1，无需其他年份
-  var yearOpts = '';
+  // ★ Tiger 2026-12-30 V0.7.2k：协同任务不跨年、以自然年度为分割——年份范围=当前年～当前年+1
+  // （如进入 2027 年后仅可选 2027/2028，2026 年的协同任务不再显示）
   var curY = new Date().getFullYear();
-  for (var y = 2026; y <= curY + 1; y++) yearOpts += '<option value="' + y + '"' + (y === _collabState.year ? ' selected' : '') + '>' + y + '年</option>';
+  if (_collabState.year < curY || _collabState.year > curY + 1) _collabState.year = curY;
+  var yearOpts = '';
+  for (var y = curY; y <= curY + 1; y++) yearOpts += '<option value="' + y + '"' + (y === _collabState.year ? ' selected' : '') + '>' + y + '年</option>';
 
   var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg)">';
   // 页眉
@@ -61,18 +65,32 @@ function _collabRenderShell(view) {
     html += '<div onclick="_collabSelectPeriod(\'' + m + '\')" style="padding:8px 6px;text-align:center;border:1px solid ' + (on ? '#3B7DB4' : '#E2E8F0') + ';border-radius:4px;background:' + (on ? '#EAF3FB' : '#fff') + ';color:' + (on ? '#1D4E79' : '#40566B') + ';font-size:13px;cursor:pointer;font-weight:' + (on ? '600' : '400') + '">' + _collabPeriodLabel(m) + '</div>';
   });
   html += '</div>';
-  // 年度选择器
+  // 年度选择器（★ V0.7.2k：套用「▼字符小三角」统一规范，与筛选区下拉同款）
   html += '<div style="margin-top:16px;font-size:12px;color:#526B82;font-weight:600">年度</div>';
-  html += '<select onchange="_collabYearChange(this.value)" style="width:100%;margin-top:6px;padding:6px 8px;border:1px solid #E2E8F0;border-radius:4px;font-size:13px;background:#fff;color:#40566B">' + yearOpts + '</select>';
+  html += '<span class="sys-select-shell" style="display:block;position:relative;margin-top:6px"><select onchange="_collabYearChange(this.value)" style="width:100%;appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #E2E8F0;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none">' + yearOpts + '</select><span class="sys-select-arrow" aria-hidden="true">▼</span></span>';
   // ★ Tiger 2026-12-30 V0.7.2i：左侧年份下增加「目标管理」按钮，点击直达目标计划管理页面
   html += '<button onclick="enterModule(\'workplan\')" title="进入目标计划管理页面" style="width:100%;margin-top:14px;padding:9px;background:#3B7DB4;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;letter-spacing:1px">目标管理</button>';
   html += '</div>';
   // 右侧
   html += '<div style="flex:1;overflow-y:auto;padding:18px 20px">';
   // 上面两个按钮：我发起的协同、我收到的协同
-  html += '<div style="display:flex;gap:10px;margin-bottom:14px">';
+  // ★ Tiger 2026-12-30 V0.7.2k：按钮右侧增加筛选区——年份/状态/优先级三个下拉（▼字符小三角统一规范）+ 重置按钮
+  html += '<div style="display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap">';
   html += '<button onclick="_collabSelectDir(\'sent\')" style="' + _collabDirBtnStyle('sent') + '">我发起的协同</button>';
   html += '<button onclick="_collabSelectDir(\'received\')" style="' + _collabDirBtnStyle('received') + '">我收到的协同</button>';
+  html += '<span style="width:1px;height:20px;background:#DDE5EC;margin:0 4px;flex-shrink:0"></span>';
+  html += _collabFilterSelect('year', yearOpts);
+  var stOpts = '<option value="">全部状态</option>';
+  ['进行中', '按时完成', '逾期完成', '暂停中', '未做'].forEach(function (s) {
+    stOpts += '<option value="' + s + '"' + (_collabState.statusFilter === s ? ' selected' : '') + '>' + s + '</option>';
+  });
+  html += _collabFilterSelect('status', stOpts);
+  var prOpts = '<option value="">全部优先级</option>';
+  ['重要紧急', '重要不急', '日常紧急', '日常事项'].forEach(function (s) {
+    prOpts += '<option value="' + s + '"' + (_collabState.priorityFilter === s ? ' selected' : '') + '>' + s + '</option>';
+  });
+  html += _collabFilterSelect('priority', prOpts);
+  html += '<button onclick="_collabResetFilters()" title="清除状态与优先级筛选" style="padding:7px 14px;border:1px solid #D1D5DB;border-radius:4px;background:#fff;color:#6B7A8D;font-size:13px;cursor:pointer;transition:all .15s">重置</button>';
   html += '</div>';
   // 协同任务工作表容器
   html += '<div id="collabTableWrap"><div style="padding:30px;text-align:center;color:#9ca3af;font-size:13px">加载中…</div></div>';
@@ -85,9 +103,31 @@ function _collabDirBtnStyle(dir) {
   return 'padding:8px 18px;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;border:1px solid ' + (on ? '#3B7DB4' : '#D1D5DB') + ';background:' + (on ? '#3B7DB4' : '#fff') + ';color:' + (on ? '#fff' : '#40566B') + ';transition:all .15s';
 }
 
+// ---- 筛选下拉（复用「▼字符小三角」统一规范：sys-select-shell + sys-select-arrow，10px 浅灰，文字右内距≥32px）----
+function _collabFilterSelect(kind, optsHtml) {
+  return '<span class="sys-select-shell" style="display:inline-block;position:relative;flex-shrink:0">'
+    + '<select onchange="_collabFilterChange(\'' + kind + '\',this.value)" style="appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #D1D5DB;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none;line-height:1.4">'
+    + optsHtml + '</select>'
+    + '<span class="sys-select-arrow" aria-hidden="true">▼</span>'
+    + '</span>';
+}
+function _collabFilterChange(kind, v) {
+  if (kind === 'year') { _collabState.year = parseInt(v, 10) || new Date().getFullYear(); _collabRenderShell(document.getElementById('kpiView')); _collabRefresh(); return; }
+  if (kind === 'status') _collabState.statusFilter = v || '';
+  if (kind === 'priority') _collabState.priorityFilter = v || '';
+  _collabRefresh();
+}
+function _collabResetFilters() {
+  _collabState.statusFilter = '';
+  _collabState.priorityFilter = '';
+  _collabRenderShell(document.getElementById('kpiView'));
+  _collabRefresh();
+}
+
 function _collabSelectPeriod(mode) { _collabState.period = mode; _collabRenderShell(document.getElementById('kpiView')); _collabRefresh(); }
 function _collabSelectDir(dir) { _collabState.direction = dir; _collabRenderShell(document.getElementById('kpiView')); _collabRefresh(); }
-function _collabYearChange(y) { _collabState.year = parseInt(y, 10); _collabRefresh(); }
+// ★ V0.7.2k：左侧年份与筛选区年份下拉同源同步（任一变更新都重渲染骨架）
+function _collabYearChange(y) { _collabState.year = parseInt(y, 10); _collabRenderShell(document.getElementById('kpiView')); _collabRefresh(); }
 
 // ---- 抓取协同任务 ----
 function _collabRefresh() { _collabRenderTable(_collabCollectTasks()); }
@@ -125,6 +165,9 @@ function _collabCollectTasks() {
         if (!include) return;
         out.push({
           key: _collabState.direction + '|' + owner + '|' + p.label + '|' + (t.work || ''),
+          owner: owner,                  // ★ V0.7.2k：任务归属人（跳转定位用）
+          period: p.period,              // ★ V0.7.2k：来源周期（year/quarter/month/week）
+          year: p.year, quarter: p.quarter || 0, month: p.month || 0, week: p.week || 0, // ★ 跳转定位参数
           periodLabel: p.label,
           status: t.status || '',
           work: t.work || '',
@@ -139,26 +182,31 @@ function _collabCollectTasks() {
       });
     });
   });
+  // ★ Tiger 2026-12-30 V0.7.2k：状态/优先级筛选（按钮右侧下拉）
+  var sf = _collabState.statusFilter, pf = _collabState.priorityFilter;
+  if (sf) out = out.filter(function (t) { return t.status === sf; });
+  if (pf) out = out.filter(function (t) { return t.goal === pf; });
   return out;
 }
 
 function _collabOwnerPlans(owner) {
   var period = _collabState.period, year = _collabState.year;
   var plans = [];
+  // ★ V0.7.2k：包装对象携带周期定位参数（period/year/quarter/month/week），供协同事项点击跳转到来源计划页
   if (period === 'year') {
     var p = getPPPlan('year', year, 0, 0, owner);
-    if (p) plans.push({ plan: p, label: year + '年度' });
+    if (p) plans.push({ plan: p, label: year + '年度', period: 'year', year: year });
   } else if (period === 'quarter') {
-    for (var q = 1; q <= 4; q++) { var p = getPPPlan('quarter', year, q, 0, owner); if (p) plans.push({ plan: p, label: 'Q' + q }); }
+    for (var q = 1; q <= 4; q++) { var p = getPPPlan('quarter', year, q, 0, owner); if (p) plans.push({ plan: p, label: 'Q' + q, period: 'quarter', year: year, quarter: q }); }
   } else if (period === 'month') {
-    for (var m = 1; m <= 12; m++) { var p = getPPPlan('month', year, 0, m, owner); if (p) plans.push({ plan: p, label: m + '月' }); }
+    for (var m = 1; m <= 12; m++) { var p = getPPPlan('month', year, 0, m, owner); if (p) plans.push({ plan: p, label: m + '月', period: 'month', year: year, month: m }); }
   } else if (period === 'week') {
     // 周计划：直接读 localStorage 'hwm_workplans_'+owner，避免 loadWPData 覆盖当前用户 _wpData
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem('hwm_workplans_' + owner) || '{}'); } catch (e) { raw = {}; }
     for (var id in raw) {
       var wp = raw[id];
-      if (wp && wp.year === year && wp.tasks && wp.tasks.length) plans.push({ plan: wp, label: (wp.month || '') + '月W' + (wp.week || '') });
+      if (wp && wp.year === year && wp.tasks && wp.tasks.length) plans.push({ plan: wp, label: (wp.month || '') + '月W' + (wp.week || ''), period: 'week', year: year, month: wp.month || 0, week: wp.week || 0 });
     }
   }
   return plans;
@@ -170,18 +218,29 @@ function _collabRenderTable(tasks) {
   if (!wrap) return;
   var dirLabel = _collabState.direction === 'sent' ? '我发起的协同' : '我收到的协同';
   var periodLabel = _collabPeriodLabel(_collabState.period);
+  // ★ V0.7.2k：注册任务表供协同事项点击跳转
+  _collabTaskMap = {};
+  for (var ri = 0; ri < tasks.length; ri++) _collabTaskMap[tasks[ri].key] = tasks[ri];
+  // ★ V0.7.2k：当前生效筛选条件提示
+  var chips = [];
+  if (_collabState.statusFilter) chips.push('状态：' + _collabState.statusFilter);
+  if (_collabState.priorityFilter) chips.push('优先级：' + _collabState.priorityFilter);
+  var chipHtml = chips.length ? ' <span style="color:#8AA0B4;font-weight:400">（筛选：' + chips.join(' · ') + '）</span>' : '';
   if (!tasks.length) {
-    wrap.innerHTML = '<div style="padding:48px 20px;text-align:center;color:#9ca3af"><div style="opacity:.4;margin-bottom:8px">' + _collabIcon('bulb', 36) + '</div><div style="font-size:13px">' + periodLabel + '「' + dirLabel + '」暂无协同任务</div></div>';
+    var emptyTip = chips.length
+      ? periodLabel + '「' + dirLabel + '」在当前筛选条件下暂无协同任务'
+      : periodLabel + '「' + dirLabel + '」暂无协同任务';
+    wrap.innerHTML = '<div style="padding:48px 20px;text-align:center;color:#9ca3af"><div style="opacity:.4;margin-bottom:8px">' + _collabIcon('bulb', 36) + '</div><div style="font-size:13px">' + emptyTip + '</div></div>';
     return;
   }
   var extra = _collabExtra();
   var html = '<div style="background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden">';
-  html += '<div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;color:#40566B"><strong>' + dirLabel + '</strong> · ' + periodLabel + '（' + _collabState.year + '年）· 共 ' + tasks.length + ' 项</div>';
-  // ★ Tiger 2026-12-30 V0.7.2j：表格优化——优先级移到序号与状态之间、状态列加宽防折行、协同事项大幅减少、阶段性进展加宽、表头吸顶锁止（sticky）
+  html += '<div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;color:#40566B"><strong>' + dirLabel + '</strong> · ' + periodLabel + '（' + _collabState.year + '年）· 共 ' + tasks.length + ' 项' + chipHtml + '</div>';
+  // ★ Tiger 2026-12-30 V0.7.2k：优先级列加宽至92px（徽章完整显示，状态/协同事项自然右移，消除内容重叠）
   html += '<div style="overflow-x:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px">';
   html += '<colgroup>'
     + '<col style="width:44px">'
-    + '<col style="width:60px">'
+    + '<col style="width:92px">'
     + '<col style="width:90px">'
     + '<col>'
     + '<col style="width:82px">'
@@ -214,7 +273,10 @@ function _collabRenderTable(tasks) {
     html += '<td style="padding:8px">' + (t.goal ? _renderWPPriorityValue(t.goal, t.goal) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
     // 状态（圆点风格，列已加宽防折行）
     html += '<td style="padding:8px">' + (t.status ? _renderStatusDot(t.status) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
-    html += '<td style="padding:8px"><div style="font-size:13px;color:#0F2C4B">' + _collabEsc(t.work || '—') + '</div><div style="font-size:10px;color:#9ca3af;margin-top:2px">' + _collabEsc(t.periodLabel) + '</div></td>';
+    // ★ Tiger 2026-12-30 V0.7.2k：协同事项可点击——直接跳转到该任务所在的具体目标计划页面（链接式呈现）
+    html += '<td style="padding:8px;cursor:pointer" title="点击跳转到该任务所在的目标计划页面" onclick="_collabJumpTask(\'' + t.key.replace(/'/g, "\\'") + '\')">'
+      + '<div style="font-size:13px;color:#2F6FA8;font-weight:500;text-decoration:underline;text-decoration-color:rgba(47,111,168,.3);text-underline-offset:2px">' + _collabEsc(t.work || '—') + '</div>'
+      + '<div style="font-size:10px;color:#9ca3af;margin-top:2px">' + _collabEsc(t.periodLabel) + '</div></td>';
     html += '<td style="padding:8px;color:#2F6FA8;font-weight:500">' + _collabEsc(t.initiator || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.startDate || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.plannedDate || '—') + '</td>';
@@ -254,4 +316,53 @@ function _collabEditProgress(key, cell) {
     else if (e.key === 'Escape') { e.preventDefault(); _collabRefresh(); }
   });
   inp.addEventListener('blur', function () { commit(true); });
+}
+
+// ---- 协同事项点击跳转：定位到该任务所在的具体目标计划页面 ----
+// ★ Tiger 2026-12-30 V0.7.2k：按任务来源周期（year/quarter/month/week + 年/季/月/周参数）深链进入目标计划对应页。
+//   自己发起的任务 → 进入自己的计划页；收到的他人任务 → 进入发起人的计划页
+//   （直属下属走「下属查看」既有审阅通道；非下属走「共享查看」只读通道，不写云端、不污染对方数据）。
+function _collabJumpTask(key) {
+  var t = (_collabTaskMap || {})[key];
+  if (!t) return;
+  var me = cmCurrentName();
+  var owner = t.owner || me;
+  var viewing = (owner && owner !== me) ? owner : null;
+  var isSub = false;
+  try { isSub = !!(viewing && typeof isMySubordinate === 'function' && isMySubordinate(owner)); } catch (e) { isSub = false; }
+  if (t.period === 'week') {
+    // 周计划：先进模块（默认定位当前周），再覆盖定位到该任务所在 年/月/周
+    enterModule('workplan', { mode: 'week' });
+    setTimeout(function () {
+      try {
+        if (viewing) {
+          if (isSub) { _wpViewingShared = null; _wpViewingSubordinate = owner; }
+          else { _wpViewingSubordinate = null; _wpViewingShared = owner; }
+          if (typeof renderWPUserInfo === 'function') renderWPUserInfo();
+          if (typeof renderWPSubSelect === 'function') renderWPSubSelect();
+        }
+        var yEl = document.getElementById('wpYear'), mEl = document.getElementById('wpMonth');
+        if (yEl && t.year) yEl.value = String(t.year);
+        if (mEl && t.month) mEl.value = String(t.month);
+        if (typeof selectWP === 'function' && t.year && t.month && t.week) selectWP(t.year, t.month, t.week);
+        else if (typeof onWPMonthChange === 'function') onWPMonthChange();
+      } catch (e) { console.warn('[Collab] jump to week plan failed:', e); }
+    }, 350);
+    return;
+  }
+  // 年/季/月计划：深链直达对应周期页
+  var opts = { mode: t.period, year: t.year };
+  if (t.period === 'quarter') opts.quarter = t.quarter;
+  if (t.period === 'month') opts.month = t.month;
+  enterModule('workplan', opts);
+  if (viewing) {
+    setTimeout(function () {
+      try {
+        if (isSub) { _ppState.viewingSub = owner; _ppState.viewingShared = null; }
+        else { _ppState.viewingShared = owner; _ppState.viewingSub = null; }
+        _ppState.plan = null;
+        if (typeof ppRenderView === 'function') ppRenderView();
+      } catch (e) { console.warn('[Collab] jump viewing failed:', e); }
+    }, 300);
+  }
 }
