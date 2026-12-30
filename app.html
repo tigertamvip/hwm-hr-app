@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.3c" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-30-21-35 -->
+<meta name="version" content="V0.7.3d" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-30-21-50 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2219,12 +2219,14 @@ body{
 .wp-supporter-row,.wp-collab-status-row{display:flex;align-items:center;height:20px;min-width:0;box-sizing:border-box}
 .wp-supporter-row{font-weight:500;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wp-collab-status-row{justify-content:flex-start}
-.wp-collab-status-badge{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:1px 0;background:transparent;color:#526577;font-size:11px;font-weight:500;line-height:1.4;white-space:nowrap}
+/* ★ Tiger 2026-12-30 V0.7.3d：协同状态徽章改「重要紧急」同款 pill 高识别度配色——已接受=柔绿底+黛绿字、已拒绝=柔红底+绛红字、待响应=柔灰底+灰字 */
+.wp-collab-status-badge{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:2px 10px;border-radius:4px;background:rgba(154,166,178,.16);color:#7A8A99;font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap}
 .wp-collab-status-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#9AA6B2;flex:0 0 7px}
-.wp-collab-status--accepted,.wp-collab-status--rejected,.wp-collab-status--pending{background:transparent;color:#526577}
+.wp-collab-status--accepted{background:#E4F4EB;color:#23754E}
 .wp-collab-status--accepted::before{background:#3C9362}
+.wp-collab-status--rejected{background:#F8EAEA;color:#B4454F}
 .wp-collab-status--rejected::before{background:#C9656D}
-.wp-collab-status--pending::before{background:#9AA6B2}
+.wp-collab-status--pending{background:rgba(154,166,178,.16);color:#7A8A99}
 .wp-collab-status-empty{color:var(--placeholder);font-style:normal;pointer-events:none;user-select:none}
 .wp-table td.col-boss{background:#f6f8fc;text-align:left;border-left:2px solid #FFBB1C;min-width:150px;border-right:none;overflow:visible;white-space:normal;word-wrap:break-word;word-break:break-word}
 .wp-table th.col-boss{overflow:visible;white-space:normal;min-width:150px}
@@ -9354,7 +9356,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=73a"></script>
+<script src="js/modules/mbo.js?v=73d"></script>
 <script src="js/modules/period-plan.js?v=72z"></script>
 <script src="js/modules/annual-priorities.js?v=72z"></script>
 <script src="js/modules/rd-template.js?v=1"></script>

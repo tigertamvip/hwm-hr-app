@@ -2267,7 +2267,8 @@ function renderWPYearGrid(year){
   var sysWeek=(nowInfo.year===year)?nowInfo.week:null;
   // 构建网格
   var toggleIcon = _yearGridExpanded ? '▲' : '▼';
-  var contentStyle = _yearGridExpanded ? 'transition:max-height 0.6s cubic-bezier(.25,.1,.25,1),opacity 0.6s cubic-bezier(.25,.1,.25,1);overflow:hidden' : 'transition:max-height 0.6s cubic-bezier(.25,.1,.25,1),opacity 0.6s cubic-bezier(.25,.1,.25,1);overflow:hidden;max-height:0;opacity:0';
+  // ★ V0.7.3d：收起动画放缓至 0.9s，配合滑开 3s 自动收起，开合更优雅
+  var contentStyle = _yearGridExpanded ? 'transition:max-height 0.9s cubic-bezier(.25,.1,.25,1),opacity 0.9s cubic-bezier(.25,.1,.25,1);overflow:hidden' : 'transition:max-height 0.9s cubic-bezier(.25,.1,.25,1),opacity 0.9s cubic-bezier(.25,.1,.25,1);overflow:hidden;max-height:0;opacity:0';
   // ★ Tiger 2026-12-29：标题改为「年度周选择」（保留年份信息在年度选择器中）
   var html='<div class="wp-year-grid-title" onclick="toggleYearGrid()">年度周选择 <span id="wpYearGridToggle" style="font-size:13px;color:#D9D9D9;cursor:pointer">'+toggleIcon+'</span></div>';
   html+='<div id="wpYearGridContent" style="'+contentStyle+'">';
@@ -2277,7 +2278,8 @@ function renderWPYearGrid(year){
     if(i===currAbs)cls+=' active';
     if(i===sysWeek)cls+=' current-week';
     if(dataMap[i])cls+=' has-data';
-    html+='<div class="'+cls+'" data-aw="'+i+'" title="第'+i+'周">'+i+'</div>';
+    // ★ V0.7.3d：周次格子去掉 title 弹窗提示（Tiger 判定无必要）
+    html+='<div class="'+cls+'" data-aw="'+i+'">'+i+'</div>';
   }
   html+='</div>';
   html+='</div>';
@@ -2371,6 +2373,8 @@ async function selectWP(y,m,w){
     var collabPlanChanged=_ensureCollabTaskIds(plan);
     if(_stripLegacyCollabFields(plan))collabPlanChanged=true;
     if(collabPlanChanged){plan.updatedAt=new Date().toISOString();saveWP(y,m,w,plan);}
+    // ★ V0.7.3d：顺带清洗状态字段累积 ●（渲染已剥除显示层，这里根治数据层，随计划选择逐步自愈）
+    if(_stripStatusDots(plan)){plan.updatedAt=new Date().toISOString();saveWP(y,m,w,plan);}
     _wpCurrent.plan=plan;
     _loadCollabRequests();
     // ★ V0.5.55: 自动清理旧数据中错误设置的 bossEvaluated（有值但无 bossEvaluatedAt）
@@ -2472,11 +2476,26 @@ function showWPEmpty(){
 // ★ V0.4.46: 状态彩色圆点渲染
 function _renderStatusDot(status){
   if(!status) return '';
+  // ★ Tiger 2026-12-30 V0.7.3d【显示BUG修复】：清洗状态字段中历史累积的 ● 字符——旧缺陷曾把 ●
+  //   写入状态值并逐次累积（渲染显示多点，如「●●●●●●进行中」），渲染前统一剥除前导 ● 与空白
+  status=String(status).replace(/^[●\s]+/g,'');
   // 兼容旧值映射
   var map={'✓完成':'按时完成','⚙推进中':'进行中','⏸暂停':'逾期完成','❌未完成':'未做'};
   var s=map[status]||status;
   var c=WP_STATUS_COLORS[s]||'#9ca3af';
   return '<span style="color:'+c+';font-size:10px;margin-right:4px">●</span>'+_h(s);
+}
+
+// ★ V0.7.3d：一次性清洗计划任务状态字段中的累积 ● 字符（遇脏即写回，根治数据层）
+function _stripStatusDots(plan){
+  var changed=false;
+  (plan.tasks||[]).forEach(function(t){
+    if(t&&typeof t.status==='string'&&t.status){
+      var clean=t.status.replace(/^[●\s]+/g,'');
+      if(clean!==t.status){t.status=clean;changed=true;}
+    }
+  });
+  return changed;
 }
 
 function renderWPCellValue(plan, fieldKey, originalValue){
@@ -6475,10 +6494,11 @@ function _bindYearGridAutoCollapse(){
   grid.addEventListener('mouseleave', function(){
     if(!_yearGridExpanded) return;
     if(_ygCollapseTimer) clearTimeout(_ygCollapseTimer);
+    // ★ V0.7.3d：滑开 3 秒后自动缓慢收起（原 1 秒）
     _ygCollapseTimer = setTimeout(function(){
       _ygCollapseTimer = null;
       if(_yearGridExpanded) _collapseYearGrid();
-    }, 1000);
+    }, 3000);
   });
 }
 
