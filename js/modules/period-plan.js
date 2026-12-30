@@ -467,8 +467,8 @@ function _ppBuildHTML(plan) {
   // 工具栏（同文异指：文案四期统一，功能绑定当前周期）
   html += '<div class="wp-toolbar wp-toolbar--workflow" id="wpToolbar" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:4px;border-bottom:1px solid var(--border)">';
   html += '<div class="wp-toolbar-group wp-toolbar-group--view">';
-  html += '<div class="wp-custom-select" id="ppSubCustom" style="' + (getWPSubordinates().length ? '' : 'display:none') + '"><div class="wp-custom-trigger" id="ppSubTrigger" onclick="togglePPSubDropdown()"><span id="ppSubTriggerText">查看下属计划</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div><div class="wp-custom-dropdown" id="ppSubDropdown" style="display:none"></div></div>';
-  html += '<div class="wp-custom-select" id="ppSharedCustom"><div class="wp-custom-trigger" id="ppSharedTrigger" onclick="togglePPSharedDropdown()"><span id="ppSharedTriggerText">查看共享计划</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div><div class="wp-custom-dropdown" id="ppSharedDropdown" style="display:none"></div></div>';
+  html += '<div class="wp-custom-select" id="ppSubCustom" style="' + (getWPSubordinates().length ? '' : 'display:none') + '"><div class="wp-custom-trigger" id="ppSubTrigger" onclick="togglePPSubDropdown()" title="查看直接下属与间接下属的' + PP_MODES[plan.mode] + '计划"><span id="ppSubTriggerText">查看下属计划</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div><div class="wp-custom-dropdown" id="ppSubDropdown" style="display:none"></div></div>';
+  html += '<div class="wp-custom-select" id="ppSharedCustom"><div class="wp-custom-trigger" id="ppSharedTrigger" onclick="togglePPSharedDropdown()" title="查看同事共享给我的' + PP_MODES[plan.mode] + '计划"><span id="ppSharedTriggerText">查看共享计划</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div><div class="wp-custom-dropdown" id="ppSharedDropdown" style="display:none"></div></div>';
   html += '<button class="wp-btn-visibility" onclick="openPPVisibility()" title="管理' + PP_MODES[plan.mode] + '计划可见性">共享我的计划</button>';
   html += '</div>';
   html += '<div class="wp-toolbar-group wp-toolbar-group--workflow">';
@@ -477,32 +477,32 @@ function _ppBuildHTML(plan) {
   if (isSharedReadonly) {
     html += '<span style="color:#3B7DB4;font-weight:600">📖 只读模式 — 您正在查看 ' + _h(_ppState.viewingShared) + ' 分享的' + PP_MODES[plan.mode] + '计划</span>';
   } else if (isSubView) {
-    html += '<button class="wp-btn-primary" onclick="ppBossEvaluate()"><span>上级评价</span></button>';
+    html += '<button class="wp-btn-primary" onclick="ppBossEvaluate()" title="对该下属本期计划完成上级评价"><span>上级评价</span></button>';
     html += '</div>';
     html += '<div class="wp-toolbar-group wp-toolbar-group--tools">';
-    html += '<button class="wp-btn-export" onclick="ppExportPlan()"><span>导出计划</span></button>';
+    html += '<button class="wp-btn-export" onclick="ppExportPlan()" title="导出当前' + PP_MODES[plan.mode] + '计划为 Excel 文件"><span>导出计划</span></button>';
   } else {
     // ★ 与周计划同款简约按钮（Tiger 2026-12-28）：撤回/锁定状态变体一致，无步骤徽章
     var planSubmitted = !!plan.submittedAt;
     var summarySubmitted = !!plan.summarySubmittedAt;
     if (planSubmitted) {
       if (plan.bossEvaluated) html += '<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒 计划已提交</span></button>';
-      else html += '<button onclick="submitPPPlan()" class="wp-btn-toggle-submitted"><span>撤回计划</span></button>';
+      else html += '<button onclick="submitPPPlan()" class="wp-btn-toggle-submitted" title="撤回已提交的计划，恢复为可编辑草稿"><span>撤回计划</span></button>';
     } else {
-      html += '<button onclick="submitPPPlan()" class="wp-btn-primary"><span>提交计划</span></button>';
+      html += '<button onclick="submitPPPlan()" class="wp-btn-primary" title="提交本期计划，提交后等待上级审阅"><span>提交计划</span></button>';
     }
     if (summarySubmitted) {
       if (plan.bossEvaluated) html += '<button disabled class="wp-btn-toggle-locked" title="上级已评价，无法撤回"><span>🔒 小结已提交</span></button>';
-      else html += '<button onclick="submitPPSummary()" class="wp-btn-toggle-submitted"><span>撤回小结</span></button>';
+      else html += '<button onclick="submitPPSummary()" class="wp-btn-toggle-submitted" title="撤回已提交的小结，恢复为可编辑草稿"><span>撤回小结</span></button>';
     } else {
-      html += '<button onclick="submitPPSummary()" class="wp-btn-summary"><span>提交小结</span></button>';
+      html += '<button onclick="submitPPSummary()" class="wp-btn-summary" title="提交本期工作小结"><span>提交小结</span></button>';
     }
     html += '<input type="file" id="ppImportFileInput" accept=".xlsx" style="display:none" onchange="handlePPImport(this)">';
     html += '</div>';
     html += '<div class="wp-toolbar-group wp-toolbar-group--tools">';
     html += '<button class="wp-btn-export wp-btn-import" onclick="ppImportPlan()" title="从本地Excel导入' + PP_MODES[plan.mode] + '计划"><span>导入计划</span></button>';
-    html += '<button class="wp-btn-export" onclick="ppExportPlan()" title="导出' + PP_MODES[plan.mode] + '计划"><span>导出计划</span></button>';
-    html += '<button class="wp-btn-delete" onclick="ppClearPlan()"><span>清空本计划</span></button>';
+    html += '<button class="wp-btn-export" onclick="ppExportPlan()" title="导出当前' + PP_MODES[plan.mode] + '计划为 Excel 文件"><span>导出计划</span></button>';
+    html += '<button class="wp-btn-delete" onclick="ppClearPlan()" title="清空本期全部行动项（不可恢复）"><span>清空本计划</span></button>';
   }
   html += '</div>';
   html += '</div>';
@@ -1246,7 +1246,9 @@ function _ppPortalDD(dd, trigger) {
   var rect = trigger.getBoundingClientRect();
   dd.style.position = 'fixed';
   dd.style.left = rect.left + 'px';
-  dd.style.width = Math.max(rect.width, 160) + 'px';
+  // ★ Tiger 2026-12-30 V0.7.2w【强制规则：下拉面板与触发器左右对齐】面板宽度恒等于触发器宽度——
+  //   原 Math.max(rect.width,160) 的 160px 下限使面板比触发器宽、右边缘错位；配合 .wp-custom-dropdown 的 box-sizing:border-box，双边缘严格对齐
+  dd.style.width = rect.width + 'px';
   dd.style.top = (rect.bottom + 8) + 'px';
   dd.style.maxHeight = '420px';
   dd.style.zIndex = '9999';
