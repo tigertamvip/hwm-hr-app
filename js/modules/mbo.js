@@ -1093,7 +1093,9 @@ function _carryTasksToNextWeek(sourcePlan, forceResync){
   if(!sourcePlan||!sourcePlan.tasks)return;
   // 计算下周
   var y=sourcePlan.year, m=sourcePlan.month, w=sourcePlan.week+1;
-  if(w>4){w=1;m++;if(m>12){m=1;y++;}}
+  // ★ V0.7.2n：进位按该月实际周数（4/4/5 体系）——此前硬编码 w>4，5周月 W4 的下周会错跳到次月W1而非本月W5
+  var _wmax=[4,4,5,4,4,5,4,4,5,4,4,5][m-1]||4;
+  if(w>_wmax){w=1;m++;if(m>12){m=1;y++;}}
   var empName=sourcePlan.name;
   var nextPlan=getWP(y,m,w);
   // ★ 如果是上级评价后的修正同步，先清除下周所有旧转入任务
@@ -2037,9 +2039,14 @@ function onWPMonthChange(){
   if(_wpCurrent.plan){
     renderWPTable(_wpCurrent.plan);
   }else{
-    // ★ Tiger 2026-12-30 V0.7.2m：目标周尚无计划时自动创建并渲染（修复5周月边界空白——
-    //   如12月W5（绝对周52）今天首次成为当前周、尚未创建；此前 showWPEmpty 清空后无人渲染，右侧全白）
-    selectWP(year,targetMonth,targetWeek);
+    // ★ Tiger 2026-12-30 V0.7.2n：目标周尚无计划时【同步本地创建】并即时渲染（与 selectWP else 分支同语义，
+    //   但不 await 云端——杜绝弱网/代理下 Supabase 挂起导致右侧空白；V0.7.2m 曾走 selectWP 仍受 await 阻塞）。
+    //   链：createEmptyPlan → _autoCarryTasks（上周已提交小结才顺延未完成，内部自保存）→ saveWP → renderWPTable。
+    var np=createEmptyPlan(year,targetMonth,targetWeek);
+    _wpCurrent.plan=np;
+    _autoCarryTasks(np,year,targetMonth,targetWeek);
+    saveWP(year,targetMonth,targetWeek,np);
+    renderWPTable(np);
   }
 }
 
@@ -2325,7 +2332,12 @@ async function selectWP(y,m,w){
   // 此前 loadWPData 是 fire-and-forget 的 IIFE，导致 getWP() 拿到的是空 _wpData，
   // 立刻进入 else 分支创建空计划并 saveWP() 推上云端，覆盖上级（如 Tiger）在云端已有的编辑。
   // 例如：Tiger 在 钟雅洁 W31 加任务 → 钟雅洁首次打开 W31 → 空壳覆盖云端 → Tiger 的改动丢失。
-  await loadWPData();
+  // ★ Tiger 2026-12-30 V0.7.2n：云端等待加 2.5s 超时竞速——弱网/代理环境下 Supabase 请求挂起时
+  //   按本地数据即时渲染（此前 await 无超时，周协同/周次切换右侧永久空白，年/季/月不受影响）；
+  //   云端合并仍在后台继续，完成后经世代守卫自动重渲染，V0.6.5h 防覆盖语义保持不变。
+  try{
+    await Promise.race([loadWPData(),new Promise(function(res){setTimeout(res,2500);})]);
+  }catch(e){console.warn('[WP] loadWPData wait failed, fallback to local:',e);}
   var plan=getWP(y,m,w);
   // ★ 确定当前正在查看的用户名（自己 or 下属 or 分享查看）
   var correctName=_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember||(currentUser&&currentUser.name)||'';
