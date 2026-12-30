@@ -83,13 +83,14 @@ function _collabRenderShell(view) {
   html += '<button onclick="_collabSelectDir(\'received\')" style="' + _collabDirBtnStyle('received') + '">我收到的协同</button>';
   html += '<span style="width:1px;height:20px;background:#DDE5EC;margin:0 4px;flex-shrink:0"></span>';
   // ★ Tiger 2026-12-30 V0.7.2r：删筛选栏年份下拉——与左侧导航年度选择器重复，保留侧栏单一人机入口
+  // ★ Tiger 2026-12-30 V0.7.2s：筛选栏三按钮统一宽度——以最宽的「全部优先级」自然宽度为基准（110px）
   var stArr = [{ v: '', label: '全部状态' }];
   ['进行中', '按时完成', '逾期完成', '暂停中', '未做'].forEach(function (s) { stArr.push({ v: s, label: s }); });
-  html += _collabCustomSelect('status', stArr, _collabState.statusFilter, _collabState.statusFilter || '全部状态', false);
+  html += _collabCustomSelect('status', stArr, _collabState.statusFilter, _collabState.statusFilter || '全部状态', false, 110);
   var prArr = [{ v: '', label: '全部优先级' }];
   ['重要紧急', '重要不急', '日常紧急', '日常事项'].forEach(function (s) { prArr.push({ v: s, label: s }); });
-  html += _collabCustomSelect('priority', prArr, _collabState.priorityFilter, _collabState.priorityFilter || '全部优先级', false);
-  html += '<button onclick="_collabResetFilters()" title="清除状态与优先级筛选" style="padding:7px 14px;border:1px solid #D1D5DB;border-radius:4px;background:#fff;color:#6B7A8D;font-size:13px;cursor:pointer;transition:all .15s">重置</button>';
+  html += _collabCustomSelect('priority', prArr, _collabState.priorityFilter, _collabState.priorityFilter || '全部优先级', false, 110);
+  html += '<button onclick="_collabResetFilters()" title="清除状态与优先级筛选" style="width:110px;padding:7px 0;border:1px solid #D1D5DB;border-radius:4px;background:#fff;color:#6B7A8D;font-size:13px;cursor:pointer;transition:all .15s;text-align:center">重置</button>';
   html += '</div>';
   // 协同任务工作表容器
   html += '<div id="collabTableWrap"><div style="padding:30px;text-align:center;color:#9ca3af;font-size:13px">加载中…</div></div>';
@@ -130,8 +131,9 @@ function _collabBindDoc() {
 function _collabYearOpts(curY) {
   return [{ v: curY, label: curY + '年' }, { v: curY + 1, label: (curY + 1) + '年' }];
 }
-function _collabCustomSelect(kind, opts, curVal, label, fullWidth) {
+function _collabCustomSelect(kind, opts, curVal, label, fullWidth, fixedW) {
   // 触发器沿用「▼字符小三角」统一规范视觉；面板 = 下拉内容，与触发器左右对齐
+  // ★ V0.7.2s：fixedW 固定触发器宽度——筛选栏按钮统一宽度（以「全部优先级」为基准）
   var panel = '<div class="collab-panel" id="collabPanel_' + kind + '" style="display:none">';
   opts.forEach(function (it) {
     var sel = String(it.v) === String(curVal);
@@ -139,7 +141,7 @@ function _collabCustomSelect(kind, opts, curVal, label, fullWidth) {
   });
   panel += '</div>';
   return '<span class="collab-select" style="position:relative;flex-shrink:0' + (fullWidth ? ';display:block' : ';display:inline-block') + '">'
-    + '<button type="button" onclick="_collabToggle(event,\'' + kind + '\')" style="position:relative;appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #D1D5DB;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none;line-height:1.4;white-space:nowrap;text-align:left' + (fullWidth ? ';width:100%' : '') + '">' + _collabEsc(label) + '<span class="sys-select-arrow" aria-hidden="true">▼</span></button>'
+    + '<button type="button" onclick="_collabToggle(event,\'' + kind + '\')" style="position:relative;appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #D1D5DB;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none;line-height:1.4;white-space:nowrap;text-align:left' + (fullWidth ? ';width:100%' : '') + (fixedW ? ';width:' + fixedW + 'px' : '') + '">' + _collabEsc(label) + '<span class="sys-select-arrow" aria-hidden="true">▼</span></button>'
     + panel
     + '</span>';
 }
