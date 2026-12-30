@@ -2034,7 +2034,13 @@ function onWPMonthChange(){
   var plan=getWP(year,targetMonth,targetWeek);
   if(plan)_wpCurrent.plan=plan;
   renderWPPlanList(year,month);
-  if(_wpCurrent.plan) renderWPTable(_wpCurrent.plan);
+  if(_wpCurrent.plan){
+    renderWPTable(_wpCurrent.plan);
+  }else{
+    // ★ Tiger 2026-12-30 V0.7.2m：目标周尚无计划时自动创建并渲染（修复5周月边界空白——
+    //   如12月W5（绝对周52）今天首次成为当前周、尚未创建；此前 showWPEmpty 清空后无人渲染，右侧全白）
+    selectWP(year,targetMonth,targetWeek);
+  }
 }
 
 // V0.4.50: 同步月份触发器标签
@@ -2162,8 +2168,11 @@ function renderWPPlanList(year,month){
   var list=document.getElementById('wpPlanList');
   if(!list)return;
   var html='';
-  var weekLabels=['第一周','第二周','第三周','第四周'];
-  for(var w=1;w<=4;w++){
+  // ★ Tiger 2026-12-30 V0.7.2m：周次按钮数=该月实际周数（4/4/5 体系，5周月补「第五周」——
+  //   此前硬编码4周，12月W5（绝对周52）成为当前周后无法从周次选择进入）
+  var weekLabels=['第一周','第二周','第三周','第四周','第五周'];
+  var WEEK_CNT=[4,4,5,4,4,5,4,4,5,4,4,5][month-1]||4;
+  for(var w=1;w<=WEEK_CNT;w++){
     var plan=getWP(year,month,w);
     var active=(_wpCurrent&&_wpCurrent.year===year&&_wpCurrent.month===month&&_wpCurrent.week===w);
     var taskCount=plan?plan.tasks.filter(function(t){return t.work;}).length:0;
@@ -2234,9 +2243,11 @@ function renderWPYearGrid(year){
   var grid=document.getElementById('wpYearGrid');
   if(!grid)return;grid.style.display='block';
   // 收集全年各周数据状态
+  // ★ V0.7.2m：5周月的第5周（如12月W5）也纳入收集，避免年网格漏标 has-data
+  var WEEKS_ARR=[4,4,5,4,4,5,4,4,5,4,4,5];
   var dataMap={};
   for(var m=1;m<=12;m++){
-    for(var w=1;w<=4;w++){
+    for(var w=1;w<=WEEKS_ARR[m-1];w++){
       var p=getWP(year,m,w);
       if(p && p.tasks.some(function(t){return t.work;})) dataMap[_absWeek(year,m,w)]=true;
     }
@@ -5012,8 +5023,10 @@ function _collectYearTasks(year){
   // ★ V0.7.1ff: 同一任务（含上周转入链）只算一次——后周覆盖前周，转入副本天然"最新状态赢"
   // key 用清洗后的正文（去掉"来源"标签污染），否则同一任务因污染文本不同被判为不同任务
   var latest={}; // normalizedWork -> task
+  // ★ V0.7.2m：5周月的第5周（如12月W5）任务纳入全年统计，不再漏算
+  var WEEKS_ARR=[4,4,5,4,4,5,4,4,5,4,4,5];
   for(var m=1;m<=12;m++){
-    for(var w=1;w<=4;w++){
+    for(var w=1;w<=WEEKS_ARR[m-1];w++){
       var plan=getWP(year,m,w);
       if(!plan||!plan.tasks)continue;
       for(var ti=0;ti<plan.tasks.length;ti++){
@@ -5408,8 +5421,10 @@ function exportCurrentWP(){
   var years=_getWPExportYears(),yearOptions='',monthOptions='',weekOptions='';
   for(var yi=0;yi<years.length;yi++)yearOptions+='<option value="'+years[yi]+'"'+(years[yi]===Number(p.year)?' selected':'')+'>'+years[yi]+'年</option>';
   for(var m=1;m<=12;m++)monthOptions+='<option value="'+m+'"'+(m===Number(p.month)?' selected':'')+'>'+m+'月</option>';
-  var defaultExportWeek=Math.min(4,Math.max(1,Number(p.week)||1));
-  for(var w=1;w<=4;w++)weekOptions+='<option value="'+w+'"'+(w===defaultExportWeek?' selected':'')+'>第'+w+'周</option>';
+  // ★ V0.7.2m：导出周次选项=该月实际周数（5周月含第5周，且默认周不再被钳到4）
+  var WEEK_CNT_EXP=[4,4,5,4,4,5,4,4,5,4,4,5][Number(p.month)-1]||4;
+  var defaultExportWeek=Math.min(WEEK_CNT_EXP,Math.max(1,Number(p.week)||1));
+  for(var w=1;w<=WEEK_CNT_EXP;w++)weekOptions+='<option value="'+w+'"'+(w===defaultExportWeek?' selected':'')+'>第'+w+'周</option>';
   var currentLabel=p.year+'年'+p.month+'月 第'+p.week+'周';
   var html='<div class="_confirm-overlay hwm-dialog-overlay" id="wpExportDialog">'+
     '<div class="_confirm-card hwm-dialog-card wp-export-dialog" role="dialog" aria-modal="true" aria-labelledby="wpExportDialogTitle">'+
