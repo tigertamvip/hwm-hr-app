@@ -2282,6 +2282,7 @@ function renderWPYearGrid(year){
   html+='</div>';
   html+='</div>';
   grid.innerHTML=html;
+  _bindYearGridAutoCollapse();
   // 绑定点击事件
   setTimeout(function(){
     grid.querySelectorAll('.wp-yg-cell').forEach(function(cell){
@@ -6432,21 +6433,53 @@ function toggleAIAnalysis(){
     text.textContent = '展开';
   }
 }
-var _yearGridExpanded = true;
+// ★ Tiger 2026-12-30 V0.7.3a：年度周选择默认收起；鼠标悬停网格区域自动展开，
+// 滑开 1 秒后自动收起，重新滑入取消倒计时（点击标题仍可手动开合）。
+var _yearGridExpanded = false;
+var _ygCollapseTimer = null;
+
 function toggleYearGrid(){
   _yearGridExpanded = !_yearGridExpanded;
+  if(_yearGridExpanded){
+    _expandYearGrid();
+  }else{
+    _collapseYearGrid();
+  }
+}
+
+function _expandYearGrid(){
+  _yearGridExpanded = true;
   var el = document.getElementById('wpYearGridContent');
   var btn = document.getElementById('wpYearGridToggle');
-  if(!el) return;
-  if(_yearGridExpanded){
-    el.style.maxHeight = '300px';
-    el.style.opacity = '1';
-    if(btn) btn.textContent = '▲';
-  }else{
-    el.style.maxHeight = '0';
-    el.style.opacity = '0';
-    if(btn) btn.textContent = '▼';
-  }
+  if(el){ el.style.maxHeight = '300px'; el.style.opacity = '1'; }
+  if(btn) btn.textContent = '▲';
+}
+
+function _collapseYearGrid(){
+  _yearGridExpanded = false;
+  var el = document.getElementById('wpYearGridContent');
+  var btn = document.getElementById('wpYearGridToggle');
+  if(el){ el.style.maxHeight = '0'; el.style.opacity = '0'; }
+  if(btn) btn.textContent = '▼';
+}
+
+// 悬停展开 + 滑开 1s 自动收起（容器常驻，innerHTML 重绘不影响监听）
+function _bindYearGridAutoCollapse(){
+  var grid = document.getElementById('wpYearGrid');
+  if(!grid || grid._ygAutoBound) return;
+  grid._ygAutoBound = true;
+  grid.addEventListener('mouseenter', function(){
+    if(_ygCollapseTimer){ clearTimeout(_ygCollapseTimer); _ygCollapseTimer = null; }
+    if(!_yearGridExpanded) _expandYearGrid();
+  });
+  grid.addEventListener('mouseleave', function(){
+    if(!_yearGridExpanded) return;
+    if(_ygCollapseTimer) clearTimeout(_ygCollapseTimer);
+    _ygCollapseTimer = setTimeout(function(){
+      _ygCollapseTimer = null;
+      if(_yearGridExpanded) _collapseYearGrid();
+    }, 1000);
+  });
 }
 
 async function aiAssessWP() {
