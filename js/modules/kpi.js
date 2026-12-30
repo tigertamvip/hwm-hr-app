@@ -40,10 +40,15 @@ function _collabRenderShell(view) {
 
   var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg)">';
   // 页眉
-  html += '<div style="padding:14px 24px;background:linear-gradient(rgba(2,49,77,.55),rgba(4,92,148,.45)),url(bg-guide.jpg?v=71gv) center 25%/cover no-repeat;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:16px">';
-  html += '<div style="display:flex;align-items:center;gap:10px"><span style="color:#fff">' + _collabIcon('bulb', 20) + '</span><div><div style="font-size:16px;font-weight:600;color:#fff;letter-spacing:.3px">协同中心</div><div style="font-size:11px;color:rgba(255,255,255,.7)">Collaboration Center</div></div></div>';
-  html += '<button onclick="goHome()" class="btn btn-return-mbo" style="margin:0">← 返回首页</button>';
+  // ★ Tiger 2026-12-30 V0.7.2j：页眉改为与其他模块一致的 pm-header 结构（h1标题+英文副标题同行+返回首页按钮，深蓝渐变背景）
+  html += '<div class="pm-header" style="padding:14px 20px;flex-shrink:0;position:relative;z-index:2">';
+  html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px">';
+  html += '<div style="display:flex;align-items:center;gap:12px">';
+  html += '<h1 style="font-size:16px;font-weight:600;color:#fff;margin:0;letter-spacing:.3px">协同中心</h1>';
+  html += '<span style="font-size:13px;color:rgba(255,255,255,.7);letter-spacing:.3px">Collaboration Center</span>';
   html += '</div>';
+  html += '<button onclick="goHome()" class="btn btn-return-mbo" style="margin:0">← 返回首页</button>';
+  html += '</div></div>';
   // 主体
   html += '<div style="display:flex;flex:1;overflow:hidden">';
   // 左侧功能区（引用月度协同左侧导航结构）
@@ -172,27 +177,27 @@ function _collabRenderTable(tasks) {
   var extra = _collabExtra();
   var html = '<div style="background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden">';
   html += '<div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;color:#40566B"><strong>' + dirLabel + '</strong> · ' + periodLabel + '（' + _collabState.year + '年）· 共 ' + tasks.length + ' 项</div>';
-  // ★ Tiger 2026-12-30 V0.7.2i：列宽优化——优先级减少、协同事项减少约50%、阶段性进展/所需支持加宽（table-layout:fixed + colgroup 精确控制）
+  // ★ Tiger 2026-12-30 V0.7.2j：表格优化——优先级移到序号与状态之间、状态列加宽防折行、协同事项大幅减少、阶段性进展加宽、表头吸顶锁止（sticky）
   html += '<div style="overflow-x:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px">';
   html += '<colgroup>'
     + '<col style="width:44px">'
-    + '<col style="width:66px">'
+    + '<col style="width:60px">'
+    + '<col style="width:90px">'
     + '<col>'
     + '<col style="width:82px">'
-    + '<col style="width:60px">'
     + '<col style="width:98px">'
     + '<col style="width:98px">'
     + '<col style="width:98px">'
-    + '<col style="width:170px">'
+    + '<col style="width:200px">'
     + '<col style="width:150px">'
     + '</colgroup>';
-  // ★ 协同任务工作表标题：严格按 Tiger 配置——序号/状态/协同事项/发起人/优先级/启动日期/交付日期/实际完成日/阶段性进展/所需支持
-  html += '<thead><tr style="background:#F5F8FA;border-bottom:1px solid var(--border)">'
+  // ★ 协同任务工作表标题：序号/优先级/状态/协同事项/发起人/启动日期/交付日期/实际完成日/阶段性进展/所需支持；表头吸顶锁止
+  html += '<thead style="position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border)"><tr style="background:#F5F8FA">'
     + '<th style="padding:9px 8px;text-align:center">序号</th>'
+    + '<th style="padding:9px 8px;text-align:left">优先级</th>'
     + '<th style="padding:9px 8px;text-align:left">状态</th>'
     + '<th style="padding:9px 8px;text-align:left">协同事项</th>'
     + '<th style="padding:9px 8px;text-align:left">发起人</th>'
-    + '<th style="padding:9px 8px;text-align:left">优先级</th>'
     + '<th style="padding:9px 8px;text-align:left">启动日期</th>'
     + '<th style="padding:9px 8px;text-align:left">交付日期</th>'
     + '<th style="padding:9px 8px;text-align:left">实际完成日</th>'
@@ -205,16 +210,17 @@ function _collabRenderTable(tasks) {
     var prog = (extra[t.key] !== undefined && extra[t.key] !== '') ? extra[t.key] : (t.progress || '');
     html += '<tr style="background:' + bg + ';border-bottom:1px solid #F0F2F5">';
     html += '<td style="padding:8px;text-align:center;color:#6B7280">' + (i + 1) + '</td>';
-    // ★ Tiger 2026-12-30 V0.7.2i：状态/优先级改用与目标计划一致的圆点/徽章渲染风格（_renderStatusDot/_renderWPPriorityValue）
+    // ★ Tiger 2026-12-30 V0.7.2j：优先级移到「序号」与「状态」之间（徽章风格）
+    html += '<td style="padding:8px">' + (t.goal ? _renderWPPriorityValue(t.goal, t.goal) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
+    // 状态（圆点风格，列已加宽防折行）
     html += '<td style="padding:8px">' + (t.status ? _renderStatusDot(t.status) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
     html += '<td style="padding:8px"><div style="font-size:13px;color:#0F2C4B">' + _collabEsc(t.work || '—') + '</div><div style="font-size:10px;color:#9ca3af;margin-top:2px">' + _collabEsc(t.periodLabel) + '</div></td>';
     html += '<td style="padding:8px;color:#2F6FA8;font-weight:500">' + _collabEsc(t.initiator || '—') + '</td>';
-    html += '<td style="padding:8px">' + (t.goal ? _renderWPPriorityValue(t.goal, t.goal) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.startDate || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.plannedDate || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.actualDate || '—') + '</td>';
-    // ★ 阶段性进展：可在协同中心补充填写（存协同专属本地，不影响原任务）
-    html += '<td style="padding:8px;cursor:pointer" title="点击补充阶段性进展（仅保存于协同中心，不影响原任务）" onclick="_collabEditProgress(\'' + t.key.replace(/'/g, "\\'") + '\',this)" data-v="' + _collabEsc(prog) + '">' + (prog ? _collabEsc(prog) : '<span style="color:var(--placeholder);font-style:normal">点击补充</span>') + '</td>';
+    // ★ Tiger 2026-12-30 V0.7.2j：阶段性进展文字较多时自动折行（white-space:normal + word-break + overflow-wrap）
+    html += '<td style="padding:8px;cursor:pointer;white-space:normal;word-break:break-all;overflow-wrap:anywhere;line-height:1.5" title="点击补充阶段性进展（仅保存于协同中心，不影响原任务）" onclick="_collabEditProgress(\'' + t.key.replace(/'/g, "\\'") + '\',this)" data-v="' + _collabEsc(prog) + '">' + (prog ? _collabEsc(prog) : '<span style="color:var(--placeholder);font-style:normal">点击补充</span>') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.remarks || '—') + '</td>';
     html += '</tr>';
   }
