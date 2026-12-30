@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.2y" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-30-19-58 -->
+<meta name="version" content="V0.7.2z" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-30-20-48 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -1821,11 +1821,12 @@ body{
 .kpi-sidebar-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px}
 .kpi-new-btn{width:100%;padding:10px 0;border:1px solid #3B7DB4;border-radius:4px;background:#3B7DB4;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s ease;margin-top:24px;margin-bottom:48px;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 6px rgba(59,125,180,.25)}
 .kpi-new-btn:hover{background:#2E6A9A;border-color:#2E6A9A;color:#fff;box-shadow:0 4px 12px rgba(59,125,180,.35);transform:translateY(-1px)}
-/* ★ Tiger 2026-12-30 V0.7.2w：侧栏底部双按钮配色——协调低饱和、功能区分。转入未结=雾蓝钢青，进入协同中心=灰青绿 */
-.wp-btn-carry{width:100%;padding:10px 0;border:none;border-radius:4px;background:#4877AE;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 6px rgba(72,119,174,.25)}
-.wp-btn-carry:hover{background:#3A6494;box-shadow:0 4px 12px rgba(72,119,174,.35);transform:translateY(-1px)}
-.wp-btn-collab{width:100%;padding:10px 0;border:none;border-radius:4px;background:#4E9C8F;color:#fff;font-size:13px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 6px rgba(78,156,143,.25)}
-.wp-btn-collab:hover{background:#3F8579;box-shadow:0 4px 12px rgba(78,156,143,.35);transform:translateY(-1px)}
+/* ★ Tiger 2026-12-30 V0.7.2z：侧栏底部双按钮配色——轻盈 tint 风、高级感优雅（替代 V0.7.2w 的较重实色）。
+   转入未结=雾蓝 tint（浅蓝底+靛蓝字），进入协同中心=青绿 tint（浅青底+黛青字），与侧栏导航激活态同一设计语言 */
+.wp-btn-carry{width:100%;padding:10px 0;border:1px solid #C9DAEC;border-radius:4px;background:#E8F0F8;color:#34618F;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.wp-btn-carry:hover{background:#D8E6F4;color:#2A5178;border-color:#B8CEE4;transform:translateY(-1px)}
+.wp-btn-collab{width:100%;padding:10px 0;border:1px solid #C4DFD9;border-radius:4px;background:#E6F2EF;color:#2E7A6D;font-size:13px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:all .15s ease;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.wp-btn-collab:hover{background:#D6EAE5;color:#276357;border-color:#B0D4CC;transform:translateY(-1px)}
 .kpi-sidebar-divider{height:1px;background:linear-gradient(90deg,transparent,#D3D1C7,transparent);margin:8px 0}
 .kpi-btn-revise{background:var(--brand-accent)}.kpi-btn-revise:hover{background:#005BB5}
 .kpi-btn-myplan{padding:8px 0;border:none;border-radius:4px;background:var(--brand-accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;margin-top:8px}
@@ -6401,7 +6402,7 @@ function moduleBuilding(mod){
 
 </script>
 <script src="js/modules/community.js?v=72h"></script>
-<script src="js/modules/kpi.js?v=72w"></script>
+<script src="js/modules/kpi.js?v=72z"></script>
 <script>
 function logout(){
   try {
@@ -9353,9 +9354,9 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=72w"></script>
-<script src="js/modules/period-plan.js?v=72w"></script>
-<script src="js/modules/annual-priorities.js?v=1"></script>
+<script src="js/modules/mbo.js?v=72z"></script>
+<script src="js/modules/period-plan.js?v=72z"></script>
+<script src="js/modules/annual-priorities.js?v=72z"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>

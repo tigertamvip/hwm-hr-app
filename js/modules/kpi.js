@@ -71,8 +71,8 @@ function _collabRenderShell(view) {
   // 年度选择器（★ V0.7.2q：改自定义毛玻璃下拉——面板与触发器左右对齐、底色统一半透明毛玻璃）
   html += '<div style="margin-top:16px;font-size:12px;color:#526B82;font-weight:600">年度</div>';
   html += '<div style="margin-top:6px">' + _collabCustomSelect('year', _collabYearOpts(curY), _collabState.year, _collabState.year + '年', true) + '</div>';
-  // ★ Tiger 2026-12-30 V0.7.2w：按钮改「进入目标管理」并下移到侧边栏底部；配色与周协同「进入协同中心」统一为灰青绿族
-  html += '<button onclick="enterModule(\'workplan\')" title="进入目标计划管理页面" style="width:100%;margin-top:auto;padding:9px;background:#4E9C8F;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;letter-spacing:1px;flex-shrink:0">进入目标管理</button>';
+  // ★ Tiger 2026-12-30 V0.7.2z：按钮改「进入目标管理」并下移到侧边栏底部；配色与周协同「进入协同中心」统一为轻盈青绿 tint 族（.wp-btn-collab）
+  html += '<button onclick="enterModule(\'workplan\')" title="进入目标计划管理页面" class="wp-btn-collab" style="margin-top:auto;flex-shrink:0">进入目标管理</button>';
   html += '</div>';
   // 右侧
   html += '<div style="flex:1;overflow-y:auto;padding:18px 20px">';

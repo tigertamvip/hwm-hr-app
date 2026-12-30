@@ -3362,27 +3362,23 @@ function _renderTaskOpCell(taskIdx,seq,plan){
   // 锁定状态：序号前加🔒图标
   if(isFrozen)return '<td class="col-num" style="text-align:center"><span style="display:inline-flex;align-items:center;gap:2px"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#3B7DB4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><rect x="4" y="11" width="16" height="10" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span style="font-size:11px;line-height:1">'+seq+'</span></span></td>';
 
-  var btns='';
-  var addIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-  var removeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  // ★ Tiger 2026-12-30 V0.7.2z：序号列 +/- 与年/季/月一致——横向排布、仅行悬停时显示（复用全局 .pp-row-ops 规范）
+  var opsHtml='';
   // 添加按钮：所有行都显示（总数<15，非协同）
   if(total<15 && !isCollab){
-    btns+='<button type="button" class="wp-row-action wp-row-action--add" onclick="event.stopPropagation();addTaskRow('+taskIdx+')" title="在此后添加一行" aria-label="在此后添加一行">'+addIcon+'</button>';
+    opsHtml+='<svg onclick="event.stopPropagation();addTaskRow('+taskIdx+')" title="在此后添加一行" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   }
   // total>1 时为删除整行；total=1 时为清空该行所有字段
   if(!isCollab){
     var isOnlyOne=total===1;
     var minusTitle=isOnlyOne?'清空该行所有字段（保留行结构）':'删除此行';
-    btns+='<button type="button" class="wp-row-action wp-row-action--remove" onclick="event.stopPropagation();'+(isOnlyOne?'clearTaskRow('+taskIdx+')':'deleteTaskRow('+taskIdx+')')+'" title="'+minusTitle+'" aria-label="'+minusTitle+'">'+removeIcon+'</button>';
+    opsHtml+='<svg onclick="event.stopPropagation();'+(isOnlyOne?'clearTaskRow('+taskIdx+')':'deleteTaskRow('+taskIdx+')')+'" title="'+minusTitle+'" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"/></svg>';
   }
 
-  // ★ V0.3.70: 序号列垂直排列 — 序号在上，+号居中，-号在下
   var dragCls=(!isFrozen&&!isCollab)?' drag-handle':'';
-  var html='<div style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0">';
-  html+='<span style="font-size:11px;line-height:1">'+seq+'</span>';
-  if(btns)html+=btns;
-  html+='</div>';
-  return '<td class="col-num'+dragCls+'" style="text-align:center;padding:2px 4px;vertical-align:middle" draggable="true">'+html+'</td>';
+  var html='<span style="font-size:11px;line-height:1">'+seq+'</span>';
+  if(opsHtml)html+='<span class="pp-row-ops">'+opsHtml+'</span>';
+  return '<td class="col-num'+dragCls+'" style="text-align:center;white-space:nowrap;padding:2px 4px;vertical-align:middle" draggable="true">'+html+'</td>';
 }
 
 // ★ V0.5.67: 拖拽排序 — 核心拖拽逻辑
@@ -3850,7 +3846,7 @@ function renderWPTable(plan){
   html+='<th class="col-remaining wp-sortable" ondblclick="toggleWPSort(\'remainingDays\')" title="💡 双击表头切换排序" style="cursor:pointer;min-width:80px">剩余日 <span style="opacity:.75;font-size:9px;color:#A0AEB8">⇅</span>'+_sRd+'</th>';
   html+='<th class="col-hours wp-sortable" ondblclick="toggleWPSort(\'actualDate\')" title="双击排序" style="cursor:pointer">实际完成日'+_sAd+'</th>';
   // ★ V0.7.1eo: "用时(工作日)"列已删除（Tiger 2026-09-02 指令）
-  html+='<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级阅评</th>';
+  html+='<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级支持与反馈</th>';
   html+='</tr></thead><tbody>';
 
   var seq=0;
@@ -4067,7 +4063,7 @@ function renderWPTable(plan){
   
   html+='<div class="wp-feedback-section">';
   html+='<div class="wp-feedback-header">';
-  html+='<span class="wp-feedback-title"><span style="display:inline-flex;vertical-align:-2px;margin-right:4px;color:#3B7DB4"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>直属主管阅评</span>';
+  html+='<span class="wp-feedback-title"><span style="display:inline-flex;vertical-align:-2px;margin-right:4px;color:#3B7DB4"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>直属主管支持与反馈</span>';
   html+='<span class="wp-feedback-meta">（必填，直属上级填写）</span>';
   if(reviewReviewer) html+='<span class="wp-feedback-reviewer">评价人：'+_h(reviewReviewer)+'</span>';
   else if(isSupervisor&&!isEmployee) html+='<span class="wp-feedback-reviewer">（您可在此填写评价）</span>';
@@ -4111,7 +4107,7 @@ function renderWPTable(plan){
   
   html+='<div class="wp-feedback-section">';
   html+='<div class="wp-feedback-header">';
-  html+='<span class="wp-feedback-title"><span style="display:inline-flex;vertical-align:-2px;margin-right:4px;color:#3B7DB4"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>隔级主管阅评</span>';
+  html+='<span class="wp-feedback-title"><span style="display:inline-flex;vertical-align:-2px;margin-right:4px;color:#3B7DB4"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>隔级主管支持与反馈</span>';
   html+='<span class="wp-feedback-meta">（选填，上级填写）</span>';
   if(suggestionReviewer) html+='<span class="wp-feedback-reviewer">建议人：'+_h(suggestionReviewer)+'</span>';
   else if(isSupervisor&&!isEmployee) html+='<span class="wp-feedback-reviewer">（您可在此填写建议）</span>';
@@ -5416,15 +5412,16 @@ async function deleteCurrentWPPlan(){
 }
 
 // ===== 周计划 Excel 导入导出统一模板 =====
-var WP_EXCEL_TASK_HEADERS=['姓名','部门','岗位','序号','完成状态','任务项','优先级','启动日','交付日','剩余日','实际完成日','积分','协同人','协同状态','所需支持','上级阅评'];
+// ★ Tiger 2026-12-30 V0.7.2z：术语统一——「阅评」全系列改「支持与反馈」（导入侧兼容旧模板，见 _parseWPExcelAOA 归一逻辑）
+var WP_EXCEL_TASK_HEADERS=['姓名','部门','岗位','序号','完成状态','任务项','优先级','启动日','交付日','剩余日','实际完成日','积分','协同人','协同状态','所需支持','上级支持与反馈'];
 var WP_EXCEL_LABELS={
   achievements:'【员工小结】成果与收获',
   improvements:'【员工小结】不足与改进',
   reflections:'【员工小结】习得与感悟',
   innovation:'【员工小结】创新与合理化建议',
-  strengths:'【主管阅评】亮点与进步',
-  expectations:'【主管阅评】新的期望',
-  skipLevel:'【隔级主管阅评】',
+  strengths:'【主管支持与反馈】亮点与进步',
+  expectations:'【主管支持与反馈】新的期望',
+  skipLevel:'【隔级主管支持与反馈】',
   memo:'【小备忘】'
 };
 function _getWPExcelCollabStatusText(plan,taskIndex,rawSupporters){
@@ -5505,7 +5502,7 @@ function exportCurrentWP(){
     '<select id="wpExportMonth" onchange="_setWPExportScope(\'custom\')">'+monthOptions+'</select>'+
     '<select id="wpExportWeek" onchange="_setWPExportScope(\'custom\')">'+weekOptions+'</select>'+
     '</div>'+
-    '<div class="wp-export-note">导出使用最新模板，包含任务、员工小结、主管阅评和小备忘；不会切换当前页面。</div>'+
+    '<div class="wp-export-note">导出使用最新模板，包含任务、员工小结、主管支持与反馈和小备忘；不会切换当前页面。</div>'+
     '</div>'+
     '<div class="hwm-dialog-footer"><button type="button" class="hwm-dialog-secondary" onclick="closeWPExportDialog()">取消</button><button type="button" class="hwm-dialog-primary" id="wpExportConfirm" onclick="confirmWPExportScope()">开始导出</button></div>'+
     '</div></div>';
@@ -5628,6 +5625,13 @@ function _wpExcelDate(value,field,rowNo){
   return match[1]+'-'+String(match[2]).padStart(2,'0')+'-'+String(match[3]).padStart(2,'0');
 }
 function _parseWPExcelAOA(aoa,p){
+  // ★ V0.7.2z：兼容旧导出模板——导入前把旧「阅评」字样归一为新「支持与反馈」术语（先具体后通用，避免嵌套误替换）
+  aoa=(aoa||[]).map(function(row){
+    return (row||[]).map(function(c){
+      if(typeof c!=='string')return c;
+      return c.replace(/直属主管阅评/g,'直属主管支持与反馈').replace(/隔级主管阅评/g,'隔级主管支持与反馈').replace(/上级阅评/g,'上级支持与反馈').replace(/主管阅评/g,'主管支持与反馈');
+    });
+  });
   if(!Array.isArray(aoa)||aoa.length<2)throw new Error('文件内容为空，请使用系统最新导出的周计划');
   var title=_wpExcelCellText(aoa[0]&&aoa[0][0]);
   var meta=title.match(/^(.+?)\s+(\d{4})年(\d{1,2})月\s*第(\d{1,2})周\s*工作计划$/);
@@ -5705,7 +5709,7 @@ async function handleCurrentWPImport(input){
     if(!ws)throw new Error('文件中没有可读取的工作表');
     var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
     var p=_wpCurrent.plan,parsed=_parseWPExcelAOA(aoa,p);
-    var confirmed=await _showConfirm('将用「'+file.name+'」替换当前周的 '+parsed.tasks.length+' 项任务、员工小结和小备忘。\n\n主管阅评、隔级阅评和每项任务的上级阅评均保留系统原值；剩余日、积分与协同状态由系统重新计算。\n\n是否继续导入？','确认导入周计划');
+    var confirmed=await _showConfirm('将用「'+file.name+'」替换当前周的 '+parsed.tasks.length+' 项任务、员工小结和小备忘。\n\n主管支持与反馈、隔级主管支持与反馈和每项任务的上级支持与反馈均保留系统原值；剩余日、积分与协同状态由系统重新计算。\n\n是否继续导入？','确认导入周计划');
     if(!confirmed)return;
     p.tasks=_mergeWPImportedTasks(p.tasks||[],parsed.tasks);
     p.weekSummary=parsed.weekSummary;
@@ -5751,7 +5755,7 @@ function _exportCurrentWPLegacy(){
     var AL_LT={alignment:{horizontal:'left',vertical:'top',wrapText:true}};
 
     var title=p.name+' '+p.year+'年'+p.month+'月 第'+p.week+'周 工作计划';
-    var hdrs=['姓名','部门','岗位','序号','本周重点行动项','优先级','启动日期','计划完成日期','实际完成日期','耗时','完成状态','协同人','遇到的问题/挑战','问题类型','是否需要上级介入','直属主管阅评','AI分析建议'];
+    var hdrs=['姓名','部门','岗位','序号','本周重点行动项','优先级','启动日期','计划完成日期','实际完成日期','耗时','完成状态','协同人','遇到的问题/挑战','问题类型','是否需要上级介入','直属主管支持与反馈','AI分析建议'];
     
     // 构建数据行
     var rows=[[title], hdrs];

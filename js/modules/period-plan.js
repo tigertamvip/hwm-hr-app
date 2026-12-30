@@ -704,7 +704,7 @@ function _ppBuildTable(plan) {
   html += '<th class="col-num"></th><th class="col-status">状态</th><th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-hours">启动日</th><th class="col-hours">交付日</th><th class="col-remaining" style="min-width:80px">剩余日</th><th class="col-hours">实际完成日</th>' +
     (_isYearMode
       ? '<th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-score">阶段性进展</th>'
-      : '<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级阅评</th>');
+      : '<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级支持与反馈</th>');
   html += '</tr></thead><tbody>';
   var seq = 0;
   var rowRender = function (jj, isCarried) {

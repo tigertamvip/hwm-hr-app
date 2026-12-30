@@ -234,7 +234,7 @@ function _renderAnnualPriorityPanel(plan){
     html+='<div class="ap-body">';
     if(status==='loading')html+='<div class="ap-state">正在同步年度重点…</div>';
     else if(status==='error')html+='<div class="ap-state ap-state--error"><span>年度重点暂时无法同步</span><button type="button" onclick="_apRetryLoad()">重新加载</button></div>';
-    else html+='<div class="ap-grid">'+_apRenderCard('company','公司本年度三件大事',_apState.company,plan)+_apRenderCard('department','一级部门本年度三件大事',_apState.department,plan)+'</div>';
+    else html+='<div class="ap-grid">'+_apRenderCard('company','公司本年度三件大事',_apState.company,plan)+_apRenderCard('department','部门本年度三件大事',_apState.department,plan)+'</div>';
     html+='</div>';
   }
   return html+'</section>';
