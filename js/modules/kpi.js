@@ -295,11 +295,9 @@ function _collabRenderTable(tasks) {
   //   「我收到的协同」表保持原样（发起人列不变）。
   var isSent = (_collabState.direction === 'sent');
   html += '<div style="overflow-x:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px">';
-  var colsDef = '<col style="width:44px"><col style="width:92px"><col style="width:90px"><col>'
-    + (isSent
-      ? '<col style="width:110px"><col style="width:110px">'
-      : '<col style="width:82px">')
-    + '<col style="width:98px"><col style="width:98px"><col style="width:98px"><col style="width:200px"><col style="width:150px">';
+  var colsDef = isSent
+    ? '<col style="width:44px"><col style="width:92px"><col style="width:90px"><col><col style="width:110px"><col style="width:110px"><col style="width:92px"><col style="width:92px"><col style="width:92px"><col style="width:160px"><col style="width:120px">'
+    : '<col style="width:44px"><col style="width:92px"><col style="width:90px"><col><col style="width:82px"><col style="width:98px"><col style="width:98px"><col style="width:98px"><col style="width:200px"><col style="width:150px">';
   html += '<colgroup>' + colsDef + '</colgroup>';
   html += '<thead style="position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border)"><tr style="background:#F5F8FA">'
     + '<th style="padding:9px 8px;text-align:center">序号</th>'
