@@ -205,8 +205,8 @@ function _ppSyncHeaderTitle() {
   var t = document.querySelector('#wpHeader .wp-header-title');
   if (!t) return;
   var svg = t.querySelector('svg');
-  // ★ Tiger 2026-12-30 V0.7.2f：标题统一为「年度/季度/月度/周工作协同」，删除英文副标
-  var label = _ppState.mode === 'week' ? '周工作协同' : _ppState.mode === 'year' ? '年度工作协同' : _ppState.mode === 'quarter' ? '季度工作协同' : '月度工作协同';
+  // ★ Tiger 2026-12-30 V0.7.3f：页头标题改名——年度工作目标/季度工作拆解/月度工作计划/周工作任务（仅页头标题，PP_MODES 动态文案不受影响）
+  var label = _ppState.mode === 'week' ? '周工作任务' : _ppState.mode === 'year' ? '年度工作目标' : _ppState.mode === 'quarter' ? '季度工作拆解' : '月度工作计划';
   if (svg) { t.innerHTML = ''; t.appendChild(svg); t.insertAdjacentText('beforeend', label); }
   else t.textContent = label;
 }

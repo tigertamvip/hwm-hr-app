@@ -90,17 +90,17 @@ function _collabRenderShell(view) {
   var prArr = [{ v: '', label: '全部优先级' }];
   ['重要紧急', '重要不急', '日常紧急', '日常事项'].forEach(function (s) { prArr.push({ v: s, label: s }); });
   html += _collabCustomSelect('priority', prArr, _collabState.priorityFilter, _collabState.priorityFilter || '全部优先级', false, 110);
-  html += '<button onclick="_collabResetFilters()" title="清除状态与优先级筛选" style="width:110px;padding:7px 0;border:1px solid #D1D5DB;border-radius:4px;background:#fff;color:#6B7A8D;font-size:13px;cursor:pointer;transition:all .15s;text-align:center">重置</button>';
+  html += '<button onclick="_collabResetFilters()" title="清除状态与优先级筛选" style="width:110px;padding:7px 0;border:1px solid #D1D5DB;border-radius:4px;background:#fff;color:#6B7A8D;font-size:12px;cursor:pointer;transition:all .15s;text-align:center">重置</button>';
   html += '</div>';
   // 协同任务工作表容器
-  html += '<div id="collabTableWrap"><div style="padding:30px;text-align:center;color:#9ca3af;font-size:13px">加载中…</div></div>';
+  html += '<div id="collabTableWrap"><div style="padding:30px;text-align:center;color:#9ca3af;font-size:12px">加载中…</div></div>';
   html += '</div></div></div>';
   view.innerHTML = html;
 }
 
 function _collabDirBtnStyle(dir) {
   var on = _collabState.direction === dir;
-  return 'padding:8px 18px;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;border:1px solid ' + (on ? '#3B7DB4' : '#D1D5DB') + ';background:' + (on ? '#3B7DB4' : '#fff') + ';color:' + (on ? '#fff' : '#40566B') + ';transition:all .15s';
+  return 'padding:8px 18px;border-radius:4px;font-size:12px;cursor:pointer;font-weight:500;border:1px solid ' + (on ? '#3B7DB4' : '#D1D5DB') + ';background:' + (on ? '#3B7DB4' : '#fff') + ';color:' + (on ? '#fff' : '#40566B') + ';transition:all .15s';
 }
 
 // ---- 自定义下拉（★ Tiger 2026-12-30 V0.7.2q：原生 select 的 macOS 系统弹层位置不可控、底色不可改，
@@ -141,7 +141,7 @@ function _collabCustomSelect(kind, opts, curVal, label, fullWidth, fixedW) {
   });
   panel += '</div>';
   return '<span class="collab-select" style="position:relative;flex-shrink:0' + (fullWidth ? ';display:block' : ';display:inline-block') + '">'
-    + '<button type="button" onclick="_collabToggle(event,\'' + kind + '\')" style="position:relative;appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #D1D5DB;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none;line-height:1.4;white-space:nowrap;text-align:left' + (fullWidth ? ';width:100%' : '') + (fixedW ? ';width:' + fixedW + 'px' : '') + '">' + _collabEsc(label) + '<span class="sys-select-arrow" aria-hidden="true">▼</span></button>'
+    + '<button type="button" onclick="_collabToggle(event,\'' + kind + '\')" style="position:relative;appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #D1D5DB;border-radius:4px;font-size:12px;background:#fff;color:#40566B;cursor:pointer;outline:none;line-height:1.4;white-space:nowrap;text-align:left' + (fullWidth ? ';width:100%' : '') + (fixedW ? ';width:' + fixedW + 'px' : '') + '">' + _collabEsc(label) + '<span class="sys-select-arrow" aria-hidden="true">▼</span></button>'
     + panel
     + '</span>';
 }
@@ -285,16 +285,17 @@ function _collabRenderTable(tasks) {
     var emptyTip = chips.length
       ? periodLabel + '「' + dirLabel + '」在当前筛选条件下暂无协同任务'
       : periodLabel + '「' + dirLabel + '」暂无协同任务';
-    wrap.innerHTML = '<div style="padding:48px 20px;text-align:center;color:#9ca3af"><div style="opacity:.4;margin-bottom:8px">' + _collabIcon('bulb', 36) + '</div><div style="font-size:13px">' + emptyTip + '</div></div>';
+    wrap.innerHTML = '<div style="padding:48px 20px;text-align:center;color:#9ca3af"><div style="opacity:.4;margin-bottom:8px">' + _collabIcon('bulb', 36) + '</div><div style="font-size:12px">' + emptyTip + '</div></div>';
     return;
   }
   var extra = _collabExtra();
   var html = '<div style="background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden">';
-  html += '<div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;color:#40566B"><strong>' + dirLabel + '</strong> · ' + periodLabel + '（' + _collabState.year + '年）· 共 ' + tasks.length + ' 项' + chipHtml + '</div>';
+  html += '<div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;color:#40566B"><strong>' + dirLabel + '</strong> · ' + periodLabel + '（' + _collabState.year + '年）· 共 ' + tasks.length + ' 项' + chipHtml + '</div>';
   // ★ Tiger 2026-12-30 V0.7.3b：「我发起的协同」表——不要发起人列，改为协同人列，右侧加协同状态列（同步计划页徽章）；
   //   「我收到的协同」表保持原样（发起人列不变）。
   var isSent = (_collabState.direction === 'sent');
-  html += '<div style="overflow-x:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px">';
+  // ★ Tiger 2026-12-30 V0.7.3f：正文统一 12px（与周工作协同 .wp-table 一致，原 13px 大一号）
+  html += '<div style="overflow-x:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px">';
   var colsDef = isSent
     ? '<col style="width:44px"><col style="width:92px"><col style="width:90px"><col><col style="width:110px"><col style="width:110px"><col style="width:92px"><col style="width:92px"><col style="width:92px"><col style="width:160px"><col style="width:120px">'
     : '<col style="width:44px"><col style="width:92px"><col style="width:90px"><col><col style="width:82px"><col style="width:98px"><col style="width:98px"><col style="width:98px"><col style="width:200px"><col style="width:150px">';
@@ -325,7 +326,7 @@ function _collabRenderTable(tasks) {
     html += '<td style="padding:8px">' + (t.status ? _renderStatusDot(t.status) : '<span style="color:var(--text-hint)">—</span>') + '</td>';
     // ★ Tiger 2026-12-30 V0.7.2k：协同事项可点击——直接跳转到该任务所在的具体目标计划页面（链接式呈现）
     html += '<td style="padding:8px;cursor:pointer" title="点击跳转到该任务所在的目标计划页面" onclick="_collabJumpTask(\'' + t.key.replace(/'/g, "\\'") + '\')">'
-      + '<div style="font-size:13px;color:#2F6FA8;font-weight:500;text-decoration:underline;text-decoration-color:rgba(47,111,168,.3);text-underline-offset:2px">' + _collabEsc(t.work || '—') + '</div>'
+      + '<div style="font-size:12px;color:#2F6FA8;font-weight:500;text-decoration:underline;text-decoration-color:rgba(47,111,168,.3);text-underline-offset:2px">' + _collabEsc(t.work || '—') + '</div>'
       + '<div style="font-size:10px;color:#9ca3af;margin-top:2px">' + _collabEsc(t.periodLabel) + '</div></td>';
     if (isSent) {
       // ★ V0.7.3b：协同人（他人名单）+ 协同状态（周计划用 mbo 徽章、期计划用 pp 徽章，与计划页同源）
@@ -356,7 +357,8 @@ function _collabEditProgress(key, cell) {
   var cur = _collabExtra()[key] || cell.getAttribute('data-v') || '';
   cell.onclick = null;
   cell.style.cursor = 'text';
-  cell.innerHTML = '<input type="text" value="' + String(cur).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '" placeholder="填写阶段性进展…" style="width:100%;box-sizing:border-box;padding:3px 6px;border:1px solid #3B7DB4;border-radius:3px;font-size:13px;font-family:inherit;outline:none;box-shadow:0 0 0 2px rgba(59,125,180,.15)">';
+  // ★ V0.7.3f：编辑输入框字号继承表格（正文统一 12px）
+  cell.innerHTML = '<input type="text" value="' + String(cur).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') + '" placeholder="填写阶段性进展…" style="width:100%;box-sizing:border-box;padding:3px 6px;border:1px solid #3B7DB4;border-radius:3px;font-size:inherit;font-family:inherit;outline:none;box-shadow:0 0 0 2px rgba(59,125,180,.15)">';
   var inp = cell.querySelector('input');
   inp.focus();
   inp.select();
