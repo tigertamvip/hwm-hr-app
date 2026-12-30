@@ -200,7 +200,8 @@ function _ppSyncHeaderTitle() {
   var t = document.querySelector('#wpHeader .wp-header-title');
   if (!t) return;
   var svg = t.querySelector('svg');
-  var label = (_ppState.mode === 'week' ? '周目标 ' : _ppState.mode === 'year' ? '年度目标 ' : _ppState.mode === 'quarter' ? '季度目标 ' : '月度目标 ') + (PP_MODE_EN[_ppState.mode] || '');
+  // ★ Tiger 2026-12-30 V0.7.2f：标题统一为「年度/季度/月度/周工作协同」，删除英文副标
+  var label = _ppState.mode === 'week' ? '周工作协同' : _ppState.mode === 'year' ? '年度工作协同' : _ppState.mode === 'quarter' ? '季度工作协同' : '月度工作协同';
   if (svg) { t.innerHTML = ''; t.appendChild(svg); t.insertAdjacentText('beforeend', label); }
   else t.textContent = label;
 }
