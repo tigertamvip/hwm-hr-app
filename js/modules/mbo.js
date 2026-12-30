@@ -2332,13 +2332,19 @@ async function selectWP(y,m,w){
   // 此前 loadWPData 是 fire-and-forget 的 IIFE，导致 getWP() 拿到的是空 _wpData，
   // 立刻进入 else 分支创建空计划并 saveWP() 推上云端，覆盖上级（如 Tiger）在云端已有的编辑。
   // 例如：Tiger 在 钟雅洁 W31 加任务 → 钟雅洁首次打开 W31 → 空壳覆盖云端 → Tiger 的改动丢失。
-  // ★ Tiger 2026-12-30 V0.7.2n：云端等待加 2.5s 超时竞速——弱网/代理环境下 Supabase 请求挂起时
-  //   按本地数据即时渲染（此前 await 无超时，周协同/周次切换右侧永久空白，年/季/月不受影响）；
-  //   云端合并仍在后台继续，完成后经世代守卫自动重渲染，V0.6.5h 防覆盖语义保持不变。
-  try{
-    await Promise.race([loadWPData(),new Promise(function(res){setTimeout(res,2500);})]);
-  }catch(e){console.warn('[WP] loadWPData wait failed, fallback to local:',e);}
+  // ★ Tiger 2026-12-30 V0.7.2o：云端等待改「按需等待」——本地已有真实工作内容时立即渲染（0 延迟，
+  //   解决 V0.7.2n 固定 2.5s 等待造成的「点击反应延迟严重」），云端合并在后台继续、seenNewer 时自动重渲染；
+  //   仅当本地无计划或为空壳时才等云端（≤2.5s）——完整保留 V0.6.5h「空壳不得覆盖云端真内容」防覆盖语义
+  //   （下属首次打开某周、本地空壳的场景仍先等云端再决定渲染/创建）。
+  var _cloudP=loadWPData();
   var plan=getWP(y,m,w);
+  var _localHasWork=!!(plan&&plan.tasks&&plan.tasks.some(function(t){return t.work&&String(t.work).trim();}));
+  if(!_localHasWork){
+    try{
+      await Promise.race([_cloudP,new Promise(function(res){setTimeout(res,2500);})]);
+    }catch(e){console.warn('[WP] loadWPData wait failed, fallback to local:',e);}
+    plan=getWP(y,m,w);
+  }
   // ★ 确定当前正在查看的用户名（自己 or 下属 or 分享查看）
   var correctName=_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember||(currentUser&&currentUser.name)||'';
   // ★ 获取正在查看用户的正确部门/职位（自己 or 下属）
@@ -2485,6 +2491,12 @@ function _renderWPPriorityValue(raw, rendered){
   var cls=raw==='重要紧急'?'pri-urgent':raw==='重要不急'?'pri-important':raw==='日常紧急'?'pri-daily-urgent':'pri-daily-routine';
   return '<span class="wp-priority-tag '+cls+'"><span class="wp-priority-dot" aria-hidden="true"></span>'+rendered+'</span>';
 }
+
+// ★ Tiger 2026-12-30 V0.7.2o【根因修复】：补回 _hWork 定义——该函数原随旧 kpi.js 绩效考核模块定义，
+// V0.7.2a（12-29深夜）删除旧 kpi.js 时一并丢失，renderWPTable 渲染含 work 的任务行时
+// ReferenceError: _hWork is not defined → 整个周协同表格渲染中断、右侧全白（年/季/月不受影响）。
+// 语义与原实现一致：转义 HTML + 压缩连续换行。
+function _hWork(v){return _h((v==null?'':String(v)).replace(/\n{2,}/g,'\n'));}
 
 // ===== 渲染协同任务独立区域 =====
 function _renderCollabTasksSection(plan){
