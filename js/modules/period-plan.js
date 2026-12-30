@@ -1120,10 +1120,39 @@ function selectPPSub(name) {
 function _ppRenderSubDD() {
   var dd = document.getElementById('ppSubDropdown');
   if (!dd) return;
-  var subs = getWPSubordinates();
+  var myName = _ppUserName();
+  // ★ Tiger 2026-12-30 V0.7.2u：与周工作协同同口径——上级同时看到直接下属与间接下属（分组+彩点）。
+  //   此前仅 getWPSubordinates() 平面列表（年/季/月视图漏掉间接下属，金辉/钟雅洁等不可见）。
+  var notResigned = function (s) { return typeof _isResignedByName !== 'function' || !_isResignedByName(s); };
+  var subDetails = (typeof getSubordinatesDetail === 'function' && currentUser && currentUser._uid) ? getSubordinatesDetail(currentUser._uid) : {};
+  var configuredSubs = getWPSubordinates().filter(function (s) { return s !== myName && notResigned(s); });
+  var subs = [], nonDirect = [];
+  for (var i = 0; i < configuredSubs.length; i++) {
+    if (subDetails[configuredSubs[i]] === 'indirect') nonDirect.push(configuredSubs[i]);
+    else subs.push(configuredSubs[i]);
+  }
+  // 递归补充更深层级（下属的下属，与周视图 getAllIndirectSubordinates 同口径）
+  if (typeof getAllIndirectSubordinates === 'function' && currentUser && currentUser._uid) {
+    var deeper = getAllIndirectSubordinates(currentUser._uid);
+    for (var i = 0; i < deeper.length; i++) {
+      if (subs.indexOf(deeper[i]) < 0 && nonDirect.indexOf(deeper[i]) < 0 && deeper[i] !== myName && notResigned(deeper[i])) nonDirect.push(deeper[i]);
+    }
+  }
   var html = '<div class="wp-custom-option" onclick="selectPPSub(\'\')">我的计划</div>';
-  for (var i = 0; i < subs.length; i++) {
-    html += '<div class="wp-custom-option" onclick="selectPPSub(\'' + subs[i].replace(/'/g, "\\'") + '\')">' + _h(subs[i]) + '</div>';
+  if (subs.length > 0) {
+    html += '<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">直接下属</div>';
+    for (var i = 0; i < subs.length; i++) {
+      var act = (subs[i] === _ppState.viewingSub) ? ' active' : '';
+      html += '<div class="wp-custom-option' + act + '" onclick="selectPPSub(\'' + subs[i].replace(/'/g, "\\'") + '\')"><span style="margin-right:8px;color:#22c55e">●</span>' + _h(subs[i]) + '</div>';
+    }
+  }
+  if (nonDirect.length > 0) {
+    if (subs.length > 0) html += '<div style="border-top:1px solid #e5e7eb;margin:6px 0"></div>';
+    html += '<div style="font-size:13px;color:#6b7280;padding:2px 0 4px">间接下属</div>';
+    for (var i = 0; i < nonDirect.length; i++) {
+      var act2 = (nonDirect[i] === _ppState.viewingSub) ? ' active' : '';
+      html += '<div class="wp-custom-option' + act2 + '" onclick="selectPPSub(\'' + nonDirect[i].replace(/'/g, "\\'") + '\')"><span style="margin-right:8px;color:#3b82f6">●</span>' + _h(nonDirect[i]) + '</div>';
+    }
   }
   dd.innerHTML = html;
 }
