@@ -133,7 +133,8 @@ function _isProtectedFromPurge(name,user){
   return false;
 }
 // ★ Tiger 2026-12-29 V0.7.1in：目标管理整合——年度/季度/月度/周四个权限位视为一个整体「目标管理」
-var HWM_TARGET_MODS=['kpi','quarterly','monthly','mbo'];
+// ★ Tiger 2026-12-30 V0.7.2x：'kpi' 键移出目标管理聚合——专管协同中心；目标管理聚合=季/月/周三周期权限
+var HWM_TARGET_MODS=['quarterly','monthly','mbo'];
 function getOrgRoleLabel(value){
   for(var i=0;i<ORG_ROLE_OPTIONS.length;i++)if(ORG_ROLE_OPTIONS[i].value===value)return ORG_ROLE_OPTIONS[i].label;
   return '一般职员';
@@ -197,7 +198,7 @@ function sysRenderUserTable(){
   if(filterCountEl)filterCountEl.textContent=uids.length;
   // ★ 空数据兜底显示
   if(uids.length===0){
-    tbody.innerHTML='<tr><td colspan="15" style="padding:40px 20px;color:var(--text-hint);font-size:13px;text-align:center">没有匹配的用户</td></tr>';
+    tbody.innerHTML='<tr><td colspan="16" style="padding:40px 20px;color:var(--text-hint);font-size:13px;text-align:center">没有匹配的用户</td></tr>';
     return;
   }
   var html='';
@@ -234,7 +235,7 @@ function sysRenderUserTable(){
       var mod=HWM_MODULES[j];
       // ★ V0.7.1in：目标管理整合——年度/季度/月度/周聚合为一列「目标管理」，仅在首个目标位渲染一次
       if(HWM_TARGET_MODS.indexOf(mod)>=0){
-        if(mod==='kpi'){
+        if(mod===HWM_TARGET_MODS[0]){
           var allOn=HWM_TARGET_MODS.every(function(k){return perms[k]===true;});
           html+='<td><span class="sys-perm-toggle '+(allOn?'sys-perm-yes':'sys-perm-no')+'" onclick="sysToggleTargetPerm(\''+uid+'\')" title="目标管理（年度/季度/月度/周）：'+(allOn?'已授权':'未授权')+'">'+(allOn?'✓':'—')+'</span></td>';
         }
@@ -500,7 +501,7 @@ function sysBuildPermGrid(perms){
     var mod=HWM_MODULES[i];
     // ★ V0.7.1in：目标管理整合——年度/季度/月度/周聚合为一项「目标管理」
     if(HWM_TARGET_MODS.indexOf(mod)>=0){
-      if(mod==='kpi'){
+      if(mod===HWM_TARGET_MODS[0]){
         var allOn=HWM_TARGET_MODS.every(function(k){return perms[k]===true;});
         html+='<div class="sys-perm-item '+(allOn?'on':'off')+'" onclick="sysFlipPermItem(this,\'__target__\')" data-mod="__target__">';
         html+='<span class="sys-perm-icon">'+(allOn?'✓':'✕')+'</span>';
