@@ -82,7 +82,7 @@ function _collabRenderShell(view) {
   html += '<button onclick="_collabSelectDir(\'sent\')" style="' + _collabDirBtnStyle('sent') + '">我发起的协同</button>';
   html += '<button onclick="_collabSelectDir(\'received\')" style="' + _collabDirBtnStyle('received') + '">我收到的协同</button>';
   html += '<span style="width:1px;height:20px;background:#DDE5EC;margin:0 4px;flex-shrink:0"></span>';
-  html += _collabCustomSelect('year', _collabYearOpts(curY), _collabState.year, _collabState.year + '年', false);
+  // ★ Tiger 2026-12-30 V0.7.2r：删筛选栏年份下拉——与左侧导航年度选择器重复，保留侧栏单一人机入口
   var stArr = [{ v: '', label: '全部状态' }];
   ['进行中', '按时完成', '逾期完成', '暂停中', '未做'].forEach(function (s) { stArr.push({ v: s, label: s }); });
   html += _collabCustomSelect('status', stArr, _collabState.statusFilter, _collabState.statusFilter || '全部状态', false);
