@@ -36,7 +36,7 @@ function loadKPIModule() {
 function _ideasRenderShell(view) {
   var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg)">';
   html += '<div style="padding:14px 24px;background:linear-gradient(rgba(2,49,77,.55),rgba(4,92,148,.45)),url(bg-guide.jpg?v=71gv) center 25%/cover no-repeat;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:16px">';
-  html += '<div style="display:flex;align-items:center;gap:10px"><span style="color:#fff">' + _ideasIcon('bulb', 20) + '</span><div><div style="font-size:16px;font-weight:600;color:#fff;letter-spacing:.3px">合理化建议</div><div style="font-size:11px;color:rgba(255,255,255,.7)">Rationalization Suggestions</div></div></div>';
+  html += '<div style="display:flex;align-items:center;gap:10px"><span style="color:#fff">' + _ideasIcon('bulb', 20) + '</span><div><div style="font-size:16px;font-weight:600;color:#fff;letter-spacing:.3px">协同中心</div><div style="font-size:11px;color:rgba(255,255,255,.7)">Collaboration Center</div></div></div>';
   html += '<button onclick="goHome()" class="btn btn-return-mbo" style="margin:0">← 返回首页</button>';
   html += '</div>';
   html += '<div id="ideasMain" style="flex:1;overflow-y:auto;padding:18px 24px"></div>';

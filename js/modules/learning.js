@@ -13,6 +13,8 @@ function _learnIcon(name, size) {
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
     doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
     bookOpen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     bulb: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
     chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
@@ -58,7 +60,8 @@ function _learnSelectCat(key) { _learnState.cat = key; _learnState.view = 'list'
 function _learnLoadList() {
   var main = document.getElementById('learnMain'); if (!main) return;
   var c = _learnCat(_learnState.cat);
-  var canPost = (_learnState.cat !== 'policy') || cmIsAdmin();
+  var isMine = (_learnState.cat === 'mine');
+  var canPost = isMine ? false : ((_learnState.cat !== 'policy') || cmIsAdmin());
   var html = '<div style="max-width:860px;margin:0 auto">';
   html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px">';
   html += '<div><div style="font-size:18px;font-weight:600;color:#0F2C4B;display:flex;align-items:center;gap:8px"><span style="color:#3B7DB4">' + _learnIcon(c.icon, 20) + '</span>' + _learnEsc(c.label) + '</div>'
@@ -69,7 +72,11 @@ function _learnLoadList() {
   html += '<div id="learnList"><div style="padding:40px;text-align:center;color:#9ca3af;font-size:13px">加载中…</div></div>';
   html += '</div>';
   main.innerHTML = html;
-  cmListPosts('learning', _learnState.cat).then(function (posts) {
+  // ★ V0.7.2g：「我的建议」板块——拉全部学习板块帖子，仅保留本人发布（跨板块汇总）
+  var listPromise = isMine
+    ? cmListPosts('learning', null).then(function (all) { return all.filter(function (p) { return p.author_uid === cmCurrentUid(); }); })
+    : cmListPosts('learning', _learnState.cat);
+  listPromise.then(function (posts) {
     _learnState.posts = posts;
     _learnRenderList();
   });
@@ -78,7 +85,8 @@ function _learnRenderList() {
   var el = document.getElementById('learnList'); if (!el) return;
   var posts = _learnState.posts;
   if (!posts.length) {
-    el.innerHTML = '<div style="padding:48px 20px;text-align:center;color:#9ca3af"><div style="font-size:32px;opacity:.4;margin-bottom:8px">' + _learnIcon(_learnCat(_learnState.cat).icon, 36) + '</div><div style="font-size:13px">暂无内容，来发布第一条吧</div></div>';
+    var emptyText = (_learnState.cat === 'mine') ? '你还没有发布过内容' : '暂无内容，来发布第一条吧';
+    el.innerHTML = '<div style="padding:48px 20px;text-align:center;color:#9ca3af"><div style="font-size:32px;opacity:.4;margin-bottom:8px">' + _learnIcon(_learnCat(_learnState.cat).icon, 36) + '</div><div style="font-size:13px">' + emptyText + '</div></div>';
     return;
   }
   var html = '';
@@ -89,6 +97,8 @@ function _learnRenderList() {
     html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px">';
     html += '<div style="font-size:14px;font-weight:600;color:#0F2C4B;flex:1;min-width:0">' + _learnEsc(p.title || '（无标题）') + '</div>';
     if (p.file_url) html += '<span style="flex-shrink:0;font-size:11px;color:#B4661B;background:#FDF3E7;border:1px solid #F0DDC0;border-radius:3px;padding:1px 6px">PDF</span>';
+    // ★ V0.7.2g：「我的建议」板块——跨板块汇总，标注每条所属板块
+    if (_learnState.cat === 'mine') { var pc = _learnCat(p.category); html += '<span style="flex-shrink:0;font-size:11px;color:#3B7DB4;background:#EAF3FB;border:1px solid #C7DDEC;border-radius:3px;padding:1px 6px">' + _learnEsc(pc.label) + '</span>'; }
     html += '</div>';
     if (excerpt) html += '<div style="font-size:12px;color:#797973;line-height:1.6;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">' + _learnEsc(excerpt) + '</div>';
     html += '<div style="display:flex;align-items:center;gap:14px;font-size:11px;color:#9ca3af">';

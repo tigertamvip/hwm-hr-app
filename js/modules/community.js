@@ -7,13 +7,14 @@
 var COMMUNITY_TABLE = 'hwm_community';
 var COMMUNITY_LOCAL_KEY = 'hwm_community_local_v1';
 
-// 板块定义
+// 板块定义（★ Tiger 2026-12-30 V0.7.2g：六板块——优秀案例/我的建议/制度检索/好书推荐/创意交流/心声论坛）
 var COMMUNITY_LEARNING_CATS = [
-  { key: 'policy', label: '制度中心', desc: '重要制度文件，由系统管理员发布 PDF 供查阅', icon: 'book' },
-  { key: 'article', label: '好文推荐', desc: '分享读到的好文章，供同事学习', icon: 'doc' },
-  { key: 'book', label: '读书心得', desc: '分享读了什么书、有什么领悟', icon: 'bookOpen' },
-  { key: 'idea', label: '奇思妙想', desc: '分享工作中的好点子、好想法', icon: 'bulb' },
-  { key: 'topic', label: '话题探讨', desc: '发起话题，与同事共同探讨', icon: 'chat' }
+  { key: 'book', label: '优秀案例', desc: '分享优秀工作案例与实践经验，供同事借鉴', icon: 'star' },
+  { key: 'mine', label: '我的建议', desc: '我发布的全部内容汇总（跨板块）', icon: 'user' },
+  { key: 'policy', label: '制度检索', desc: '重要制度文件，由系统管理员发布 PDF 供查阅', icon: 'book' },
+  { key: 'article', label: '好书推荐', desc: '分享读到的好书、好文章，供同事学习', icon: 'doc' },
+  { key: 'idea', label: '创意交流', desc: '分享工作中的好点子、好想法，共同交流', icon: 'bulb' },
+  { key: 'topic', label: '心声论坛', desc: '发起话题，与同事畅所欲言、共同探讨', icon: 'chat' }
 ];
 var COMMUNITY_IDEAS_CATS = [
   { key: 'tech', label: '产品技术方向', color: '#2F6FA8' },
@@ -217,9 +218,9 @@ function cmSeedIfEmpty(module) {
     var seeds = [];
     if (module === 'learning') {
       seeds = [
-        { module: 'learning', category: 'article', title: '推荐：如何在快节奏工作中保持深度阅读', content: '最近读到一篇文章，讲如何在碎片时间里维持阅读习惯，很受启发，分享给大家共勉。', author_uid: uid, author_name: name },
-        { module: 'learning', category: 'book', title: '读《原则》有感', content: '达利欧的"极度求真、极度透明"让我反思团队沟通方式，尤其"创意择优"值得我们在评审中借鉴。', author_uid: uid, author_name: name },
-        { module: 'learning', category: 'idea', title: '建议建立"每周技术分享 15 分钟"', content: '各部门轮流分享一个实用小技巧，成本低、见效快，能加速经验在团队内流动。', author_uid: uid, author_name: name },
+        { module: 'learning', category: 'article', title: '好书推荐：《高效能人士的七个习惯》', content: '这本书关于主动积极、以终为始、要事第一的阐述，对提升个人与团队效能很有帮助，推荐给同事们共读。', author_uid: uid, author_name: name },
+        { module: 'learning', category: 'book', title: '优秀案例：客户投诉48小时闭环处理', content: '上周一起客户投诉，通过快速响应、跨部门协同、48小时内给出解决方案并回访确认，客户满意度明显回升。这种"快速响应+闭环跟进"的做法值得借鉴推广。', author_uid: uid, author_name: name },
+        { module: 'learning', category: 'idea', title: '建议建立"每周技术分享 15 分钟"', content: '各部门轮流分享一个实用小技巧，成本低、见效快，能加速经验在团队内流动，欢迎大家交流补充。', author_uid: uid, author_name: name },
         { module: 'learning', category: 'topic', title: '讨论：跨部门协作中如何减少等待？', content: '大家觉得目前跨部门协作最大的堵点是什么？欢迎跟帖分享你的观察和建议。', author_uid: uid, author_name: name }
       ];
     } else if (module === 'ideas') {
