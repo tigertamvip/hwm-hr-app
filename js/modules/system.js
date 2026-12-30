@@ -1113,8 +1113,9 @@ function sysDoRosterSync(){
   }
   // ★ V0.7.1in: 排除岗位清理（同离职清理的级联引用清除）
   var purged=0;
+  var _cloudPurgeIds=[]; // ★ V0.7.3h：收集被清理 uid，级联删云端行（否则启动时云端合并无条件复活）
   for(var pj=0;pj<toPurge.length;pj++){
-    if(USERS[toPurge[pj]]){delete USERS[toPurge[pj]];purged++;}
+    if(USERS[toPurge[pj]]){delete USERS[toPurge[pj]];purged++;_cloudPurgeIds.push(toPurge[pj]);}
     if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(toPurge[pj]);
   }
   // ★ V0.7.1io: 花名册外用户清理（USERS 中有、花名册已无此人）
@@ -1123,8 +1124,19 @@ function sysDoRosterSync(){
   for(var oj=0;oj<toOrphan.length;oj++){
     var ouid=toOrphan[oj];
     var oname=(USERS[ouid]&&USERS[ouid].name)||ouid;
-    if(USERS[ouid]){delete USERS[ouid];orphanned++;}
+    if(USERS[ouid]){delete USERS[ouid];orphanned++;_cloudPurgeIds.push(ouid);}
     if(typeof removeSubordinateRefs==='function')removeSubordinateRefs(oname);
+  }
+  // ★ Tiger 2026-12-30 V0.7.3h：排除/花名册外清理级联删云端行——根因修复「升级后排除用户复活」
+  if(_cloudPurgeIds.length>0&&typeof supabase!=='undefined'&&supabase&&supabase.from){
+    _cloudPurgeIds.forEach(function(puid){
+      (async function(){
+        try{
+          var resp=await supabase.from(SUPABASE_USERS_TABLE).delete().eq('uid',puid);
+          if(resp.error)console.warn('HWM: Cloud purge delete failed',puid,resp.error.message);
+        }catch(e){console.warn('HWM: Cloud purge delete error',e.message);}
+      })();
+    });
   }
   if(added>0||updated>0||removed>0||purged>0||orphanned>0){
     saveUserSettings();if(typeof syncAllToCloud==='function')syncAllToCloud();sysRenderUserTable();

@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.3g" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-30-23-25 -->
+<meta name="version" content="V0.7.3h" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-30-23-52 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -4756,6 +4756,21 @@ function _storeUsersDirectoryLocal(){
   try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));}catch(e){}
 }
 
+// ★ Tiger 2026-12-30 V0.7.3h【岗位排除云端闸门】：云端合并/快照恢复/登录查询时，
+// 岗位被「无需使用本程序」排除的用户一律不复活。
+// 根因：排除岗位清理只删本地 USERS，云端行保留，启动时云端合并 if(!localData[uid]) 无条件复活，
+// 导致 Tiger 每次升级后都要重新执行排除导入。
+function _cloudUserPositionExcluded(u){
+  try{
+    if(!u)return false;
+    var pos=String(u.position||'').trim();
+    var arr=(typeof _rosterLoadExcludedPositions==='function')?_rosterLoadExcludedPositions():null;
+    if(arr)return arr.indexOf(pos)>=0;
+    if(typeof isRosterWorkerExcluded==='function')return isRosterWorkerExcluded(u);
+  }catch(e){}
+  return false;
+}
+
 // 用户数据云端同步：拉取
 // ★ V0.6.1.hs: 本地为空时从云端拉取作为主数据源（不再回退到 _DEFAULT_USERS）
 function syncUsersFromCloud(){
@@ -4780,6 +4795,8 @@ function syncUsersFromCloud(){
           if(!row.user_data||!row.user_data.name)continue;
           var cloudUpd=row.updated_at||'';
           if(!localData[row.uid]){
+            // ★ V0.7.3h：岗位排除云端闸门——被排除岗位的用户不复活
+            if(_cloudUserPositionExcluded(row.user_data)){console.log('[users] 跳过排除岗位用户(不复活):',row.user_data.name);continue;}
             localData[row.uid]=row.user_data;
             localData[row.uid]._cloudUpdated=cloudUpd;
             changed=true;
@@ -4804,6 +4821,8 @@ function syncUsersFromCloud(){
         for(var j=0;j<resp.data.length;j++){
           var cr=resp.data[j];
           if(cr.user_data&&cr.user_data.name){
+            // ★ V0.7.3h：岗位排除云端闸门——被排除岗位的用户不复活
+            if(_cloudUserPositionExcluded(cr.user_data))continue;
             USERS[cr.uid]=cr.user_data;
             // ★ V0.7.1fv: 恢复时盖时间戳，避免之后每次登录都被云端无意义覆盖
             USERS[cr.uid]._cloudUpdated=cr.updated_at||'';
@@ -4824,7 +4843,8 @@ function syncUsersFromCloud(){
         var n=0;
         for(var uid in snap.users){
           if(hasLocalDirectory&&USERS[uid])continue;
-          if(snap.users[uid]&&snap.users[uid].name){USERS[uid]=snap.users[uid];n++;}
+          // ★ V0.7.3h：岗位排除云端闸门——被排除岗位的用户不复活
+          if(snap.users[uid]&&snap.users[uid].name&&!_cloudUserPositionExcluded(snap.users[uid])){USERS[uid]=snap.users[uid];n++;}
         }
         if(n>0){
           _storeUsersDirectoryLocal();
@@ -5020,7 +5040,7 @@ function verifyLogin(){
           'users-cloud-login-timeout'
         );
         if(resp.error)throw new Error(resp.error.message); // ★ 云端报错（含网络失败）不能误报成"密码错误"，转快照兜底
-        if(resp.data&&resp.data.length>0){
+        if(resp.data&&resp.data.length>0&&!(typeof _cloudUserPositionExcluded==='function'&&_cloudUserPositionExcluded(resp.data[0].user_data))){
           var cloudUser=resp.data[0].user_data;
           USERS[username]=cloudUser;
           try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));}catch(e){}
@@ -9363,7 +9383,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
 <script src="js/modules/rdpm.js?v=11"></script>
-<script src="js/modules/system.js?v=72x"></script>
+<script src="js/modules/system.js?v=73h"></script>
 <script src="js/modules/dashboard.js?v=73g"></script>
 <script src="js/modules/learning.js?v=72h"></script>
 <script>
