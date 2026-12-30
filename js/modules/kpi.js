@@ -35,12 +35,12 @@ function loadKPIModule() {
 
 // ---- 骨架：页眉 + 左侧导航 + 右侧（按钮+表格）----
 function _collabRenderShell(view) {
+  _collabEnsureCss();
+  _collabBindDoc();
   // ★ Tiger 2026-12-30 V0.7.2k：协同任务不跨年、以自然年度为分割——年份范围=当前年～当前年+1
   // （如进入 2027 年后仅可选 2027/2028，2026 年的协同任务不再显示）
   var curY = new Date().getFullYear();
   if (_collabState.year < curY || _collabState.year > curY + 1) _collabState.year = curY;
-  var yearOpts = '';
-  for (var y = curY; y <= curY + 1; y++) yearOpts += '<option value="' + y + '"' + (y === _collabState.year ? ' selected' : '') + '>' + y + '年</option>';
 
   var html = '<div style="display:flex;flex-direction:column;height:100%;background:var(--bg)">';
   // ★ Tiger 2026-12-30 V0.7.2l：补日期行——与目标管理一致（V0.7.1gx renderModuleDateBars 注入的 bar 会被本函数 innerHTML 重写清掉，
@@ -49,19 +49,17 @@ function _collabRenderShell(view) {
   var _dbLabel = (typeof formatDateBarLabel === 'function') ? formatDateBarLabel(new Date(), _dbUser) : '';
   if (_dbLabel) html += '<div id="moduleDatebar_kpiView" class="module-datebar">' + _collabEsc(_dbLabel) + '</div>';
   // 页眉
-  // ★ Tiger 2026-12-30 V0.7.2j：页眉改为与其他模块一致的 pm-header 结构（h1标题+英文副标题同行+返回首页按钮，深蓝渐变背景）
-  html += '<div class="pm-header" style="padding:14px 20px;flex-shrink:0;position:relative;z-index:2">';
-  html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px">';
-  html += '<div style="display:flex;align-items:center;gap:12px">';
-  html += '<h1 style="font-size:16px;font-weight:600;color:#fff;margin:0;letter-spacing:.3px">协同中心</h1>';
-  html += '<span style="font-size:13px;color:rgba(255,255,255,.7);letter-spacing:.3px">Collaboration Center</span>';
-  html += '</div>';
-  html += '<button onclick="goHome()" class="btn btn-return-mbo" style="margin:0">← 返回首页</button>';
+  // ★ Tiger 2026-12-30 V0.7.2q：页头与月度工作协同完全同款（header/pm-header/wp-header + header-inner +
+  //   wp-header-title 线性图标结构），删除英文副标题 Collaboration Center；返回按钮统一 pm-btn-ghost 风格。
+  html += '<div class="header pm-header wp-header" id="collabHeader" style="flex-shrink:0;position:relative;z-index:2">';
+  html += '<div class="header-inner">';
+  html += '<h1 class="wp-header-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>协同中心</h1>';
+  html += '<button onclick="goHome()" class="pm-btn-ghost wp-header-save"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:2px"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>返回首页</button>';
   html += '</div></div>';
   // 主体
   html += '<div style="display:flex;flex:1;overflow:hidden">';
   // 左侧功能区（引用月度协同左侧导航结构）
-  html += '<div class="wp-sidebar" style="width:220px;flex-shrink:0;background:var(--card);border-right:1px solid var(--border);padding:14px 12px;overflow-y:auto">';
+  html += '<div class="wp-sidebar" style="width:220px;flex-shrink:0;background:var(--card);border-right:1px solid var(--border);padding:14px 12px;overflow-y:auto;display:flex;flex-direction:column">';
   html += '<div class="wp-sidebar-label" style="font-size:14px;color:#526B82;font-weight:600;letter-spacing:.5px">导航</div>';
   html += '<div style="font-size:12px;color:#8AA0B4;margin:6px 0 8px">选择协同周期：</div>';
   html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
@@ -70,11 +68,11 @@ function _collabRenderShell(view) {
     html += '<div onclick="_collabSelectPeriod(\'' + m + '\')" style="padding:8px 6px;text-align:center;border:1px solid ' + (on ? '#3B7DB4' : '#E2E8F0') + ';border-radius:4px;background:' + (on ? '#EAF3FB' : '#fff') + ';color:' + (on ? '#1D4E79' : '#40566B') + ';font-size:13px;cursor:pointer;font-weight:' + (on ? '600' : '400') + '">' + _collabPeriodLabel(m) + '</div>';
   });
   html += '</div>';
-  // 年度选择器（★ V0.7.2k：套用「▼字符小三角」统一规范，与筛选区下拉同款）
+  // 年度选择器（★ V0.7.2q：改自定义毛玻璃下拉——面板与触发器左右对齐、底色统一半透明毛玻璃）
   html += '<div style="margin-top:16px;font-size:12px;color:#526B82;font-weight:600">年度</div>';
-  html += '<span class="sys-select-shell" style="display:block;position:relative;margin-top:6px"><select onchange="_collabYearChange(this.value)" style="width:100%;appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #E2E8F0;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none">' + yearOpts + '</select><span class="sys-select-arrow" aria-hidden="true">▼</span></span>';
-  // ★ Tiger 2026-12-30 V0.7.2i：左侧年份下增加「目标管理」按钮，点击直达目标计划管理页面
-  html += '<button onclick="enterModule(\'workplan\')" title="进入目标计划管理页面" style="width:100%;margin-top:14px;padding:9px;background:#3B7DB4;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;letter-spacing:1px">目标管理</button>';
+  html += '<div style="margin-top:6px">' + _collabCustomSelect('year', _collabYearOpts(curY), _collabState.year, _collabState.year + '年', true) + '</div>';
+  // ★ Tiger 2026-12-30 V0.7.2q：按钮改「进入目标管理」并下移到侧边栏底部（flex 布局 margin-top:auto 吸底）
+  html += '<button onclick="enterModule(\'workplan\')" title="进入目标计划管理页面" style="width:100%;margin-top:auto;padding:9px;background:#3B7DB4;color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;letter-spacing:1px;flex-shrink:0">进入目标管理</button>';
   html += '</div>';
   // 右侧
   html += '<div style="flex:1;overflow-y:auto;padding:18px 20px">';
@@ -84,17 +82,13 @@ function _collabRenderShell(view) {
   html += '<button onclick="_collabSelectDir(\'sent\')" style="' + _collabDirBtnStyle('sent') + '">我发起的协同</button>';
   html += '<button onclick="_collabSelectDir(\'received\')" style="' + _collabDirBtnStyle('received') + '">我收到的协同</button>';
   html += '<span style="width:1px;height:20px;background:#DDE5EC;margin:0 4px;flex-shrink:0"></span>';
-  html += _collabFilterSelect('year', yearOpts);
-  var stOpts = '<option value="">全部状态</option>';
-  ['进行中', '按时完成', '逾期完成', '暂停中', '未做'].forEach(function (s) {
-    stOpts += '<option value="' + s + '"' + (_collabState.statusFilter === s ? ' selected' : '') + '>' + s + '</option>';
-  });
-  html += _collabFilterSelect('status', stOpts);
-  var prOpts = '<option value="">全部优先级</option>';
-  ['重要紧急', '重要不急', '日常紧急', '日常事项'].forEach(function (s) {
-    prOpts += '<option value="' + s + '"' + (_collabState.priorityFilter === s ? ' selected' : '') + '>' + s + '</option>';
-  });
-  html += _collabFilterSelect('priority', prOpts);
+  html += _collabCustomSelect('year', _collabYearOpts(curY), _collabState.year, _collabState.year + '年', false);
+  var stArr = [{ v: '', label: '全部状态' }];
+  ['进行中', '按时完成', '逾期完成', '暂停中', '未做'].forEach(function (s) { stArr.push({ v: s, label: s }); });
+  html += _collabCustomSelect('status', stArr, _collabState.statusFilter, _collabState.statusFilter || '全部状态', false);
+  var prArr = [{ v: '', label: '全部优先级' }];
+  ['重要紧急', '重要不急', '日常紧急', '日常事项'].forEach(function (s) { prArr.push({ v: s, label: s }); });
+  html += _collabCustomSelect('priority', prArr, _collabState.priorityFilter, _collabState.priorityFilter || '全部优先级', false);
   html += '<button onclick="_collabResetFilters()" title="清除状态与优先级筛选" style="padding:7px 14px;border:1px solid #D1D5DB;border-radius:4px;background:#fff;color:#6B7A8D;font-size:13px;cursor:pointer;transition:all .15s">重置</button>';
   html += '</div>';
   // 协同任务工作表容器
@@ -108,13 +102,62 @@ function _collabDirBtnStyle(dir) {
   return 'padding:8px 18px;border-radius:4px;font-size:13px;cursor:pointer;font-weight:500;border:1px solid ' + (on ? '#3B7DB4' : '#D1D5DB') + ';background:' + (on ? '#3B7DB4' : '#fff') + ';color:' + (on ? '#fff' : '#40566B') + ';transition:all .15s';
 }
 
-// ---- 筛选下拉（复用「▼字符小三角」统一规范：sys-select-shell + sys-select-arrow，10px 浅灰，文字右内距≥32px）----
-function _collabFilterSelect(kind, optsHtml) {
-  return '<span class="sys-select-shell" style="display:inline-block;position:relative;flex-shrink:0">'
-    + '<select onchange="_collabFilterChange(\'' + kind + '\',this.value)" style="appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #D1D5DB;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none;line-height:1.4">'
-    + optsHtml + '</select>'
-    + '<span class="sys-select-arrow" aria-hidden="true">▼</span>'
+// ---- 自定义下拉（★ Tiger 2026-12-30 V0.7.2q：原生 select 的 macOS 系统弹层位置不可控、底色不可改，
+//   导致「对齐方式不对、左右不对齐」；改为按钮触发+自定义面板——面板与触发器左右对齐（top:100% left:0 width:100%），
+//   底色统一为带透明度的毛玻璃（backdrop-filter blur + rgba 白））----
+var _collabCssDone = false;
+function _collabEnsureCss() {
+  if (_collabCssDone) return;
+  _collabCssDone = true;
+  var st = document.createElement('style');
+  st.textContent =
+    '.collab-panel{position:absolute;top:calc(100% + 5px);left:0;width:100%;z-index:1000;padding:4px 0;' +
+    'background:rgba(255,255,255,.66);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);' +
+    'border:1px solid rgba(255,255,255,.55);border-radius:6px;box-shadow:0 8px 24px rgba(10,30,60,.16);overflow-x:hidden}' +
+    '.collab-opt{display:flex;align-items:center;gap:4px;padding:8px 10px;font-size:13px;color:#40566B;cursor:pointer;white-space:nowrap;line-height:1.4;transition:background .12s}' +
+    '.collab-opt:hover{background:rgba(59,125,180,.14)}' +
+    '.collab-opt.sel{color:#1D4E79;font-weight:600;background:rgba(59,125,180,.10)}' +
+    '.collab-opt .tick{width:12px;flex-shrink:0;color:#3B7DB4;font-weight:600}';
+  document.head.appendChild(st);
+}
+var _collabDocBound = false;
+function _collabBindDoc() {
+  if (_collabDocBound) return;
+  _collabDocBound = true;
+  document.addEventListener('click', _collabClosePanels);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') _collabClosePanels(); });
+}
+function _collabYearOpts(curY) {
+  return [{ v: curY, label: curY + '年' }, { v: curY + 1, label: (curY + 1) + '年' }];
+}
+function _collabCustomSelect(kind, opts, curVal, label, fullWidth) {
+  // 触发器沿用「▼字符小三角」统一规范视觉；面板 = 下拉内容，与触发器左右对齐
+  var panel = '<div class="collab-panel" id="collabPanel_' + kind + '" style="display:none">';
+  opts.forEach(function (it) {
+    var sel = String(it.v) === String(curVal);
+    panel += '<div class="collab-opt' + (sel ? ' sel' : '') + '" onclick="_collabPick(event,\'' + kind + '\',\'' + String(it.v).replace(/'/g, "\\'") + '\')"><span class="tick">' + (sel ? '✓' : '') + '</span>' + _collabEsc(it.label) + '</div>';
+  });
+  panel += '</div>';
+  return '<span class="collab-select" style="position:relative;flex-shrink:0' + (fullWidth ? ';display:block' : ';display:inline-block') + '">'
+    + '<button type="button" onclick="_collabToggle(event,\'' + kind + '\')" style="position:relative;appearance:none;-webkit-appearance:none;padding:7px 32px 7px 10px;border:1px solid #D1D5DB;border-radius:4px;font-size:13px;background:#fff;color:#40566B;cursor:pointer;outline:none;line-height:1.4;white-space:nowrap;text-align:left' + (fullWidth ? ';width:100%' : '') + '">' + _collabEsc(label) + '<span class="sys-select-arrow" aria-hidden="true">▼</span></button>'
+    + panel
     + '</span>';
+}
+function _collabToggle(e, kind) {
+  e.stopPropagation();
+  var p = document.getElementById('collabPanel_' + kind);
+  var willOpen = p && p.style.display !== 'block';
+  _collabClosePanels();
+  if (willOpen) p.style.display = 'block';
+}
+function _collabClosePanels() {
+  var ps = document.querySelectorAll('.collab-panel');
+  for (var i = 0; i < ps.length; i++) ps[i].style.display = 'none';
+}
+function _collabPick(e, kind, v) {
+  e.stopPropagation();
+  _collabClosePanels();
+  if (kind === 'year') { _collabYearChange(v); } else { _collabFilterChange(kind, v); }
 }
 function _collabFilterChange(kind, v) {
   if (kind === 'year') { _collabState.year = parseInt(v, 10) || new Date().getFullYear(); _collabRenderShell(document.getElementById('kpiView')); _collabRefresh(); return; }
