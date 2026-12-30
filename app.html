@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.2b" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-30-09-40 -->
+<meta name="version" content="V0.7.2c" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-30-09-55 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -4289,9 +4289,37 @@ window.supabaseClient=supabase;  // 暴露给模块访问
 // Supabase小写→JS驼峰映射
 var SB2JS={empid:'empId',entrydate:'entryDate',idcard:'idCard',birthdate:'birthDate',politicalstatus:'politicalStatus',regulardate:'regularDate',householdtype:'householdType',resigndate:'resignDate',workyears:'workYears'};
 var JS2SB={};Object.keys(SB2JS).forEach(function(k){JS2SB[SB2JS[k]]=k;});
-
+// ★ V0.7.2c: 修复云端推送——完整字段映射（驼峰→表列小写）+ 丢弃表中不存在的列
+// 根因：员工对象的 archiveComplete/birthday 等字段在 hwm_employees 表无对应列，upsert 报 PGRST204「列不存在」整批失败，导致云端一直为空、多端数据各自存本地不一致。
+var _sbDropCols={};  // 表中不存在的列名(小写)，推送报 PGRST204 时自动登记并跳过
+var _sbSpecialColMap={'archiveComplete':'archivescomplete'};  // 字段名小写化后与表列不一致的特殊映射
+// ★ V0.7.2c: date 类型列集合 + 日期归一（员工数据含中文日期"1970年09月19日"/Excel序列号，date 列只接受 YYYY-MM-DD 或 null，否则报 22007）
+var _SB_DATE_COLS={entrydate:1,birthdate:1,resigndate:1,regulardate:1,graduationdate:1,highestgraduationdate:1,lastsalaryadjdate:1,fatherbirthday:1,motherbirthday:1,child1birthday:1,child2birthday:1};
+function _toSBDate(v){
+  if(v===null||v===undefined||v==='')return null;
+  if(typeof v==='number'){var d=new Date((v-25569)*86400*1000);return isNaN(d.getTime())?null:d.toISOString().slice(0,10);}
+  var s=String(v).trim();if(!s)return null;
+  var m=s.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+  m=s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+  if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+  return null;
+}
 function normFromSB(emps){return emps.map(function(e){Object.keys(SB2JS).forEach(function(k){if(e[k]!==undefined){e[SB2JS[k]]=e[k];delete e[k];}});return e;});}
-function normToSB(emp){var o={};Object.keys(emp).forEach(function(k){if(k.charAt(0)==='_')return;o[JS2SB[k]||k]=emp[k];});return o;}
+function normToSB(emp){
+  var o={};
+  Object.keys(emp).forEach(function(k){
+    if(k.charAt(0)==='_')return;
+    var col=JS2SB[k]||_sbSpecialColMap[k]||k.toLowerCase();
+    if(_sbDropCols[col])return;  // 丢弃表中不存在的列
+    var val=emp[k];
+    if(_SB_DATE_COLS[col])val=_toSBDate(val);          // date 列归一为 YYYY-MM-DD
+    else if(val===''||val===undefined)val=null;        // 数值/date 列不接受空字符串
+    o[col]=val;
+  });
+  return o;
+}
 
 // 合并云端离职状态：本地存在尚未成功同步的状态修改时，本地优先，防止旧云端状态回滚新修改。
 function _mergeHRStatusFromCloud(localEmployees,cloudRows){
@@ -7180,7 +7208,20 @@ async function syncAllToSupabase(employees,retries){
         delete o._id;return o;
       });
       var resp=await supabase.from(SUPABASE_TABLE).upsert(batch,{onConflict:'empid'});
-      if(resp&&resp.error)throw new Error(resp.error.message||'员工批量同步失败');
+      if(resp&&resp.error){
+        // ★ V0.7.2c: PGRST204「列不存在」→ 提取列名登记丢弃，重写本批重试（自适应，防未来新增字段再次卡死推送）
+        var msg=resp.error.message||'';
+        var m=msg.match(/Could not find the '([^']+)' column/);
+        if(resp.error.code==='PGRST204'&&m&&m[1]){
+          _sbDropCols[m[1]]=1;
+          console.warn('[v14] 表中无列「'+m[1]+'」，丢弃后重试本批');
+          var retryBatch=employees.slice(i,i+50).map(function(e){var o=normToSB(e);delete o._id;return o;});
+          resp=await supabase.from(SUPABASE_TABLE).upsert(retryBatch,{onConflict:'empid'});
+          if(resp&&resp.error)throw new Error(resp.error.message||'员工批量同步失败');
+        }else{
+          throw new Error(msg||'员工批量同步失败');
+        }
+      }
     }
     console.log('Synced '+employees.length+' to Supabase');
   }catch(e){
