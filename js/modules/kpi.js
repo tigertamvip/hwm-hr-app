@@ -198,7 +198,7 @@ function _collabCollectTasks() {
     var plans = _collabOwnerPlans(owner);
     plans.forEach(function (p) {
       var plan = p.plan;
-      (plan.tasks || []).forEach(function (t) {
+      (plan.tasks || []).forEach(function (t, ti) {
         var sup = (t.supporters || '').trim();
         if (!sup) return; // 无协同人跳过
         var supList = sup.split(/[,，、;；\s]+/).filter(function (s) { return s; });
@@ -227,7 +227,12 @@ function _collabCollectTasks() {
           plannedDate: t.plannedDate || '',
           actualDate: t.actualDate || '',
           progress: t.score || '',
-          remarks: t.remarks || ''
+          remarks: t.remarks || '',
+          // ★ V0.7.3b：「我发起的协同」表换协同人列+加协同状态列——带原始协同人串、他人名单、计划引用与任务序号
+          supportersRaw: sup,
+          supportersOthers: supList.filter(function (s) { return s !== myName; }),
+          planRef: plan,
+          taskIndex: ti
         });
       });
     });
@@ -286,27 +291,24 @@ function _collabRenderTable(tasks) {
   var extra = _collabExtra();
   var html = '<div style="background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden">';
   html += '<div style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;color:#40566B"><strong>' + dirLabel + '</strong> · ' + periodLabel + '（' + _collabState.year + '年）· 共 ' + tasks.length + ' 项' + chipHtml + '</div>';
-  // ★ Tiger 2026-12-30 V0.7.2k：优先级列加宽至92px（徽章完整显示，状态/协同事项自然右移，消除内容重叠）
+  // ★ Tiger 2026-12-30 V0.7.3b：「我发起的协同」表——不要发起人列，改为协同人列，右侧加协同状态列（同步计划页徽章）；
+  //   「我收到的协同」表保持原样（发起人列不变）。
+  var isSent = (_collabState.direction === 'sent');
   html += '<div style="overflow-x:auto"><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px">';
-  html += '<colgroup>'
-    + '<col style="width:44px">'
-    + '<col style="width:92px">'
-    + '<col style="width:90px">'
-    + '<col>'
-    + '<col style="width:82px">'
-    + '<col style="width:98px">'
-    + '<col style="width:98px">'
-    + '<col style="width:98px">'
-    + '<col style="width:200px">'
-    + '<col style="width:150px">'
-    + '</colgroup>';
-  // ★ 协同任务工作表标题：序号/优先级/状态/协同事项/发起人/启动日期/交付日期/实际完成日/阶段性进展/所需支持；表头吸顶锁止
+  var colsDef = '<col style="width:44px"><col style="width:92px"><col style="width:90px"><col>'
+    + (isSent
+      ? '<col style="width:110px"><col style="width:110px">'
+      : '<col style="width:82px">')
+    + '<col style="width:98px"><col style="width:98px"><col style="width:98px"><col style="width:200px"><col style="width:150px">';
+  html += '<colgroup>' + colsDef + '</colgroup>';
   html += '<thead style="position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--border)"><tr style="background:#F5F8FA">'
     + '<th style="padding:9px 8px;text-align:center">序号</th>'
     + '<th style="padding:9px 8px;text-align:left">优先级</th>'
     + '<th style="padding:9px 8px;text-align:left">状态</th>'
     + '<th style="padding:9px 8px;text-align:left">协同事项</th>'
-    + '<th style="padding:9px 8px;text-align:left">发起人</th>'
+    + (isSent
+      ? '<th style="padding:9px 8px;text-align:left">协同人</th><th style="padding:9px 8px;text-align:left">协同状态</th>'
+      : '<th style="padding:9px 8px;text-align:left">发起人</th>')
     + '<th style="padding:9px 8px;text-align:left">启动日期</th>'
     + '<th style="padding:9px 8px;text-align:left">交付日期</th>'
     + '<th style="padding:9px 8px;text-align:left">实际完成日</th>'
@@ -327,7 +329,16 @@ function _collabRenderTable(tasks) {
     html += '<td style="padding:8px;cursor:pointer" title="点击跳转到该任务所在的目标计划页面" onclick="_collabJumpTask(\'' + t.key.replace(/'/g, "\\'") + '\')">'
       + '<div style="font-size:13px;color:#2F6FA8;font-weight:500;text-decoration:underline;text-decoration-color:rgba(47,111,168,.3);text-underline-offset:2px">' + _collabEsc(t.work || '—') + '</div>'
       + '<div style="font-size:10px;color:#9ca3af;margin-top:2px">' + _collabEsc(t.periodLabel) + '</div></td>';
-    html += '<td style="padding:8px;color:#2F6FA8;font-weight:500">' + _collabEsc(t.initiator || '—') + '</td>';
+    if (isSent) {
+      // ★ V0.7.3b：协同人（他人名单）+ 协同状态（周计划用 mbo 徽章、期计划用 pp 徽章，与计划页同源）
+      html += '<td style="padding:8px;color:#2F6FA8;font-weight:500">' + _collabEsc((t.supportersOthers || []).join('、') || '—') + '</td>';
+      var statusCell = (t.period === 'week')
+        ? _renderCollabStatusCell(t.planRef, t.taskIndex, t.supportersRaw)
+        : _ppRenderCollabStatusCell(t.planRef, t.taskIndex, t.supportersRaw);
+      html += '<td style="padding:8px">' + statusCell + '</td>';
+    } else {
+      html += '<td style="padding:8px;color:#2F6FA8;font-weight:500">' + _collabEsc(t.initiator || '—') + '</td>';
+    }
     html += '<td style="padding:8px">' + _collabEsc(t.startDate || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.plannedDate || '—') + '</td>';
     html += '<td style="padding:8px">' + _collabEsc(t.actualDate || '—') + '</td>';
