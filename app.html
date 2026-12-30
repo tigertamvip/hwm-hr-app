@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.2a" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-29-20-20 -->
+<meta name="version" content="V0.7.2b" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-30-09-40 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -7029,24 +7029,30 @@ async function initApp(){
     // 1. 优先从 IndexedDB 加载
     if(dbData.length===0) dbData=await loadAllFromDB();
     if(dbData.length>0){
-      console.log('[v9] Loaded '+dbData.length+' from IndexedDB');
-      // 2. 从 Supabase 拉取 status/resignDate，只做状态合并（绝不覆盖本地员工列表）
-      try{
-        var sbStatus=await supabase.from(SUPABASE_TABLE).select('empid,status,resigndate');
-        if(sbStatus.error)throw new Error(sbStatus.error.message||'员工状态读取失败');
-        if(sbStatus.data&&sbStatus.data.length>0){
-          var merged=_mergeHRStatusFromCloud(dbData,sbStatus.data);
-          if(merged>0){
-            await saveAllToDB(dbData);
-            console.log('[v13] Merged '+merged+' status changes from Supabase (no full replace)');
-            showToast('已同步'+merged+'条状态变更');
-          }else{
-            console.log('[v13] Status in sync with Supabase');
-          }
+      console.log('[v9] Loaded '+dbData.length+' from IndexedDB (先用本地缓存快速渲染)');
+      // ★ V0.7.2b: 花名册以 Supabase 为权威源，双向收敛保证手机/PC多端一致：
+      //   云端记录≥本地 → 云端权威覆盖本地（拉到最新）；
+      //   云端为空或云端<本地 → 本地更全/更新 → 推本地到云端（播种/补齐，让其他端能拉到）。
+      // （原逻辑"只合状态status+后台把本地反推云端"会让旧缓存覆盖云端新数据，导致手机端显示旧数据、多端不一致）
+      _pullFullRosterFromCloud().then(function(cloudData){
+        var localCount=dbData.length;
+        var cloudCount=(cloudData&&cloudData.length)||0;
+        if(cloudCount===0){
+          console.log('[v14] 云端花名册为空，推送本地 '+localCount+' 条到云端（播种，建立权威源）');
+          syncAllToSupabase(dbData).catch(function(e){console.warn('[v14] 云端播种失败',e);});
+        }else if(cloudCount<localCount){
+          console.log('[v14] 云端('+cloudCount+')少于本地('+localCount+')，推送本地到云端补齐');
+          syncAllToSupabase(dbData).catch(function(e){console.warn('[v14] 云端补齐失败',e);});
+        }else{
+          saveAllToDB(cloudData).then(function(){
+            allEmployees=applyPhotos(cloudData);
+            window.dbData=cloudData;
+            if(typeof renderAll==='function')renderAll();
+            if(typeof _refreshPortalData==='function')_refreshPortalData();
+            console.log('[v14] 已从云端同步最新花名册 '+cloudCount+' 条（覆盖本地缓存）');
+          });
         }
-      }catch(e){console.warn('[v13] Status merge failed',e);}
-      // 后台静默同步到 Supabase（将本地最新数据推上去）
-      syncAllToSupabase(dbData).catch(function(e){console.warn('[v13] Background sync failed',e);});
+      }).catch(function(e){console.warn('[v14] 云端花名册同步失败（沿用本地缓存）',e);});
     } else {
       // 本地无数据，优先从预加载数据恢复（最快最可靠）
       var preloaded=window.__PRELOADED_EMPLOYEES__;
@@ -7123,6 +7129,24 @@ async function forceRefreshFromCloud(){
     showToast('刷新失败：'+e.message);
     console.error('[v9] forceRefreshFromCloud error:',e);
   }
+}
+
+// ★ V0.7.2b: 静默从云端拉取全量花名册（无 toast，供启动时自动同步用）
+// 复用 forceRefreshFromCloud 逻辑：Supabase 为权威源，保留本地独有的 photo/notes 字段
+async function _pullFullRosterFromCloud(){
+  if(typeof supabase==='undefined'||!supabase||!supabase.from)return null;
+  try{
+    var r=await supabase.from(SUPABASE_TABLE).select('*',{count:'exact'});
+    if(!r.data||r.data.length===0)return null;
+    var localMap={};
+    try{var oldData=await loadAllFromDB();oldData.forEach(function(e){localMap[e.empId+':::'+(e.name||'')]=e;});}catch(e){}
+    var newData=ensureHRFields(normFromSB(r.data));
+    newData.forEach(function(e){
+      var local=localMap[e.empId+':::'+(e.name||'')]||localMap[e.empId];
+      if(local){if(local.photo&&!e.photo)e.photo=local.photo;if(local.notes&&!e.notes)e.notes=local.notes;}
+    });
+    return newData;
+  }catch(e){console.warn('[v14] 云端花名册拉取失败（沿用本地缓存）',e);return null;}
 }
 
 // 批量同步全部数据到云端（带重试）
