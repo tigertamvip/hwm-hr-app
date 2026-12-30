@@ -693,7 +693,13 @@ function _ppBuildTable(plan) {
   var lockAll = _ppEditingLocked(plan);
   var bossCanEdit = !_ppState.viewingShared && (isMySubordinate(plan.name) || !_ppState.viewingSub);
   var html = '<div class="wp-table-x-scroll"><div class="wp-table-area"><div class="wp-table-wrap"><table class="wp-table wp-main-table pp-table"><colgroup><col style="width:56px"><col style="width:90px"><col style="width:180px"><col style="width:80px"><col style="width:115px"><col style="width:115px"><col style="width:80px"><col style="width:115px"><col style="width:48px"><col style="width:72px"><col style="width:90px"><col style="width:90px"><col style="width:150px"></colgroup><thead><tr>';
-  html += '<th class="col-num"></th><th class="col-status">状态</th><th class="col-work">任务项</th><th class="col-goal">优先级</th><th class="col-hours">启动日</th><th class="col-hours">交付日</th><th class="col-remaining" style="min-width:80px">剩余日</th><th class="col-hours">实际完成日</th><th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级阅评</th>';
+  // ★ Tiger 2026-12-30 V0.7.2h：任务项按周期改名（年度→关键目标/季度→重点工作/月度→关键事项）；年度协同任务区删上级阅评、积分列移到最后改称「阶段性进展」
+  var _isYearMode = plan.mode === 'year';
+  var _workColLabel = plan.mode === 'year' ? '关键目标' : plan.mode === 'quarter' ? '重点工作' : '关键事项';
+  html += '<th class="col-num"></th><th class="col-status">状态</th><th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-hours">启动日</th><th class="col-hours">交付日</th><th class="col-remaining" style="min-width:80px">剩余日</th><th class="col-hours">实际完成日</th>' +
+    (_isYearMode
+      ? '<th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-score">阶段性进展</th>'
+      : '<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级阅评</th>');
   html += '</tr></thead><tbody>';
   var seq = 0;
   var rowRender = function (jj, isCarried) {
@@ -720,13 +726,20 @@ function _ppBuildTable(plan) {
     r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.plannedDate" data-type="date"' + edClick + '>' + (tt.plannedDate ? _h(tt.plannedDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
     r += '<td class="col-remaining" style="text-align:center;font-size:12px">' + _calcRemainingDays(tt.plannedDate || '', tt.actualDate || '') + '</td>';
     r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.actualDate" data-type="date"' + edClick + '>' + (tt.actualDate ? _h(tt.actualDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
-    // ★ Tiger 2026-12-29 修正：_renderTaskScoreCell 返回完整 <td>，不能再包外层 td（嵌套 td 导致整行从积分列起错位）
-    r += _renderTaskScoreCell(plan, jj);
+    // ★ V0.7.2h：季度/月度积分列在中间（原位置），年度则移到「上级阅评」位置并删上级阅评
+    if (!_isYearMode) {
+      r += _renderTaskScoreCell(plan, jj);
+    }
     r += '<td class="' + edCls + ' col-supporters" data-field="tasks.' + jj + '.supporters" data-type="supporters"' + edClick + '>' + _renderSupportersCell(plan, jj, tt.supporters) + '</td>';
     r += '<td class="col-collab-status">' + _ppRenderCollabStatusCell(plan, jj, tt.supporters) + '</td>';
     r += '<td class="' + edCls + ' col-remarks" data-field="tasks.' + jj + '.remarks" data-type="textarea"' + edClick + '>' + (tt.remarks ? _h(tt.remarks) : '<span style="color:var(--placeholder);font-style:normal">所需支持</span>') + '</td>';
-    var bossEditable = bossCanEdit && !lockAll;
-    r += '<td class="col-boss' + (bossEditable ? ' editable' : '') + '"' + (bossEditable ? ' data-field="tasks.' + jj + '.bossFeedback" data-type="textarea" onclick="ppStartEditCell(this)"' : '') + '>' + (tt.bossFeedback ? _h(tt.bossFeedback) : '<span style="color:var(--placeholder);font-style:normal">上级建议</span>') + '</td>';
+    if (_isYearMode) {
+      // 年度协同任务区：积分列移到「上级阅评」位置（列头改称「阶段性进展」），删除上级阅评
+      r += _renderTaskScoreCell(plan, jj);
+    } else {
+      var bossEditable = bossCanEdit && !lockAll;
+      r += '<td class="col-boss' + (bossEditable ? ' editable' : '') + '"' + (bossEditable ? ' data-field="tasks.' + jj + '.bossFeedback" data-type="textarea" onclick="ppStartEditCell(this)"' : '') + '>' + (tt.bossFeedback ? _h(tt.bossFeedback) : '<span style="color:var(--placeholder);font-style:normal">上级建议</span>') + '</td>';
+    }
     r += '</tr>';
     return r;
   };

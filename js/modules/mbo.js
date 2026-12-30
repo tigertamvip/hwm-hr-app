@@ -3767,7 +3767,7 @@ function renderWPTable(plan){
     var _arr=_wpSort.dir==='asc'?' ↑':' ↓';
     switch(_wpSort.col){case'priority':_sPri=_arr;break;case'startDate':_sSd=_arr;break;case'plannedDate':_sPd=_arr;break;case'remainingDays':_sRd=_arr;break;case'actualDate':_sAd=_arr;break;case'status':_sSt=_arr;break;}
   }
-  html+='<th class="col-num"></th><th class="col-status wp-sortable" ondblclick="toggleWPSort(\'status\')" title="双击排序" style="cursor:pointer">状态'+_sSt+'</th><th class="col-work">任务项</th>';
+  html+='<th class="col-num"></th><th class="col-status wp-sortable" ondblclick="toggleWPSort(\'status\')" title="双击排序" style="cursor:pointer">状态'+_sSt+'</th><th class="col-work">重点事项</th>';
   html+='<th class="col-goal wp-sortable" ondblclick="toggleWPSort(\'priority\')" title="💡 双击表头切换排序" style="cursor:pointer">优先级 <span style="opacity:.75;font-size:9px;color:#A0AEB8">⇅</span>'+_sPri+'</th>';
   html+='<th class="col-hours wp-sortable" ondblclick="toggleWPSort(\'startDate\')" title="💡 双击表头切换排序" style="cursor:pointer">启动日 <span style="opacity:.75;font-size:9px;color:#A0AEB8">⇅</span>'+_sSd+'</th>';
   html+='<th class="col-hours wp-sortable" ondblclick="toggleWPSort(\'plannedDate\')" title="💡 双击表头切换排序" style="cursor:pointer">交付日 <span style="opacity:.75;font-size:9px;color:#A0AEB8">⇅</span>'+_sPd+'</th>';
