@@ -1464,10 +1464,12 @@ function ppTeamRiskDel(idx) {
 function _ppExecRole(plan) {
   function isCH(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && (USERS[uid].org_role === 'center_head' || USERS[uid].role === 'center_head')); }
   function isGM(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && USERS[uid].position === '总经理'); }
+  function isAdminRole(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && USERS[uid].role === 'admin'); }
   var ownerUid = (typeof _getWPPlanOwnerUid === 'function') ? _getWPPlanOwnerUid(plan) : null;
   var viewerUid = (typeof currentUser !== 'undefined' && currentUser && currentUser._uid) || '';
   var viewerAdmin = !!(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
-  var ownerOK = isCH(ownerUid) || isGM(ownerUid);
+  // ★ V0.7.3p：归属人侧加入 admin（系统管理员本人页面可见，Tiger 验收反馈）——保密边界不变，普通员工仍零渲染
+  var ownerOK = isCH(ownerUid) || isGM(ownerUid) || isAdminRole(ownerUid);
   var viewerOK = isCH(viewerUid) || isGM(viewerUid) || viewerAdmin;
   return { show: ownerOK && viewerOK, canEditBiz: isGM(viewerUid) };
 }
