@@ -1665,7 +1665,10 @@ function _ppAlignFetch(plan) {
 function _ppFirstNonEmpty(items) { for (var i = 0; i < (items || []).length; i++) { if (String(items[i] || '').trim()) return items[i]; } return ''; }
 function ppToggleAlignDetail() { _ppAlignState.expanded = !_ppAlignState.expanded; ppRenderView(); }
 
-// ---------- 功能区渲染（image 2：统计卡 + 目标对齐地图 + 我的团队紧凑卡） ----------
+// ---------- 功能区渲染（image 2：统计卡 + 目标对齐地图 + 预警与待办卡） ----------
+// 预警列表展开/收起状态（V0.7.3r）
+var _ppAlertExpanded = false;
+function ppToggleAlertDetail() { _ppAlertExpanded = !_ppAlertExpanded; ppRenderView(); }
 function _ppRenderCockpitSection(plan) {
   if (!plan || plan.mode !== 'year') return '';
   var role = _ppExecRole(plan);
@@ -1726,27 +1729,50 @@ function _ppRenderCockpitSection(plan) {
     html += '</div></div>';
   }
   html += '</div>';
-  // ---------- 我的团队紧凑卡 ----------
-  var team = _ppTeamPanelData(plan);
-  var memberNames = team ? team.direct.concat(team.indirect) : [];
-  var dirs = [];
-  var rowsHtml = '';
-  var checkSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#23754E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
-  for (i = 0; i < memberNames.length; i++) {
-    var m = _ppTeamMemberRow(memberNames[i], plan.year);
-    if (m.keyWork && dirs.indexOf(m.keyWork) < 0 && dirs.length < 3) dirs.push(m.keyWork);
+  // ---------- 预警与待办卡（V0.7.3r，Tiger 定稿方案A：右上角行动聚焦，与底部「我的团队」不再重复） ----------
+  // 预警任务=本人计划延期交付/未完成（最多3条，超出「查看全部」就地展开）；待协调=本人发起协同待响应（含等待天数）
+  var alerts = [];
+  for (i = 0; i < tasks.length; i++) {
+    var at = tasks[i];
+    if (!at || !at.work || !String(at.work).trim()) continue;
+    if (at.status === '延期交付' || at.status === '未完成') alerts.push(at);
   }
-  for (i = 0; i < Math.min(memberNames.length, 5); i++) {
-    var mm = _ppTeamMemberRow(memberNames[i], plan.year);
-    var photo = (typeof window !== 'undefined' && window.__EMPLOYEE_PHOTOS__ && window.__EMPLOYEE_PHOTOS__[mm.name]) || '';
-    var badge = mm.pct === null ? { t: '未填写', c: 'idle' } : mm.pct === 100 ? { t: '已完成', c: 'ok' } : mm.pct > 0 ? { t: '进行中', c: 'doing' } : { t: '待推进', c: 'warn' };
-    rowsHtml += '<div class="pp-team-mini-row"><span class="pp-team-avatar">' + (photo ? '<img src="' + photo + '" alt="">' : _h(mm.name.charAt(0))) + '</span><div class="pp-team-mini-body"><div class="pp-team-mini-name">' + _h(mm.name) + (mm.position ? ' · ' + _h(mm.position) : '') + '</div><div class="pp-team-mini-work">' + (mm.keyWork ? _h(mm.keyWork) : '—') + '</div></div>' + (mm.pct === null ? '<span class="pp-team-empty">—</span>' : '<div class="pp-progress" style="min-width:80px"><div class="pp-progress-track"><div class="pp-progress-fill' + (mm.pct === 100 ? ' done' : '') + '" style="width:' + mm.pct + '%"></div></div><span class="pp-progress-num">' + mm.pct + '%</span></div>') + '<span class="pp-mini-badge pp-mini-badge--' + badge.c + '">' + badge.t + '</span></div>';
+  var pendings = [];
+  if (typeof _wpCollabRequests !== 'undefined' && Array.isArray(_wpCollabRequests)) {
+    for (var ci = 0; ci < _wpCollabRequests.length; ci++) {
+      var cr2 = _wpCollabRequests[ci];
+      if (cr2 && cr2.week_id === periodId && cr2.owner_uid === ownerUid && cr2.status === 'pending') pendings.push(cr2);
+    }
   }
-  html += '<div class="pp-align-card"><div class="pp-card-head"><span class="pp-card-title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>我的团队</span></div>';
-  html += '<div class="pp-team-mini-head"><div class="pp-team-mini-count"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2E6A9A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="pp-team-mini-num">' + memberNames.length + ' 人</span><span class="pp-team-mini-cap">我的团队成员</span></div><div class="pp-team-mini-dirs"><div class="pp-team-mini-dirs-title">团队年度重点方向</div>' + (dirs.length ? '' : '<div class="pp-team-empty">—</div>');
-  for (i = 0; i < dirs.length; i++) html += '<div class="pp-team-mini-dir">' + checkSvg + '<span>' + _h(dirs[i]) + '</span></div>';
-  html += '</div></div>' + (rowsHtml || '<div class="pp-team-empty">暂无团队成员</div>') + '</div>';
-  html += '</div></section>';
+  var bellSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  var triSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  var clockSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var okSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
+  html += '<div class="pp-align-card"><div class="pp-card-head"><span class="pp-card-title">' + bellSvg + '预警与待办</span><span class="pp-card-sub">延期 / 未完成 与 待协调事项</span>';
+  if (alerts.length > 3) html += '<span class="pp-team-more" onclick="ppToggleAlertDetail()">' + (_ppAlertExpanded ? '收起' : '查看全部') + arrowSvg + '</span>';
+  html += '</div>';
+  if (!alerts.length) {
+    html += '<div class="pp-alert-empty">' + okSvg + '暂无预警事项，一切按计划推进</div>';
+  } else {
+    var shownAlerts = _ppAlertExpanded ? alerts : alerts.slice(0, 3);
+    html += '<div class="pp-alert-list">';
+    for (i = 0; i < shownAlerts.length; i++) {
+      var isRed = shownAlerts[i].status === '未完成';
+      html += '<div class="pp-alert-row' + (isRed ? ' pp-alert-row--red' : '') + '">' + triSvg + '<span class="pp-alert-work">' + _h(shownAlerts[i].work) + '</span><span class="pp-mini-badge pp-mini-badge--' + (isRed ? 'red' : 'warn') + '">' + _h(shownAlerts[i].status) + '</span><span class="pp-alert-date">' + (shownAlerts[i].plannedDate ? _h(shownAlerts[i].plannedDate) : '') + '</span></div>';
+    }
+    html += '</div>';
+  }
+  if (pendings.length) {
+    html += '<div class="pp-pending-block"><div class="pp-pending-title">' + clockSvg + '待协调（对方未响应）</div>';
+    for (i = 0; i < pendings.length; i++) {
+      var pd = pendings[i];
+      var waitMs = Date.parse(pd.updated_at || '');
+      var waitDays = isNaN(waitMs) ? '' : (Math.floor((Date.now() - waitMs) / 86400000) <= 0 ? '今天' : '等待 ' + Math.floor((Date.now() - waitMs) / 86400000) + ' 天');
+      html += '<div class="pp-pending-row"><span class="pp-pending-name">' + _h(pd.receiver_name || '') + '</span><span class="pp-pending-work">' + _h((pd.task_snapshot && pd.task_snapshot.work) || '(无任务描述)') + '</span><span class="pp-pending-wait">' + waitDays + '</span></div>';
+    }
+    html += '</div>';
+  }
+  html += '</div></div></section>';
   return html;
 }
 
