@@ -17,12 +17,12 @@ var _ppData = {}; // { ppId: plan } — 与 mbo.js 的 _wpData 完全隔离
 var _PP_STATUS_OPTIONS = (typeof WP_STATUS_OPTIONS !== 'undefined') ? WP_STATUS_OPTIONS : ['进行中', '已完成', '延期交付', '暂缓 / 搁置', '未完成'];
 var _PP_GOAL_OPTIONS = (typeof WP_GOAL_OPTIONS !== 'undefined') ? WP_GOAL_OPTIONS : ['重要紧急', '重要不急', '日常紧急', '日常事项'];
 // ★ Tiger 2026-12-31 V0.7.3j：年度工作目标表单重构——优先级改四类（高/中/低/待定），
-// 新增「目标关联类型 / 关联经营指标 / 预期成果及完成标准 / 当前进度」四列，列名与顺序按 Tiger 定版。
+// 新增「关联经营指标 / 预期成果及完成标准 / 当前进度」三列，列名与顺序按 Tiger 定版。
 // 仅年度模式生效，季度/月度表单与选项保持不变。
+// ★ V0.7.3k：Tiger 验收反馈——「目标关联类型」整列删除（含导出表头）；goalType 字段保留在数据模型中做存量兼容，不再渲染。
 var _PP_YEAR_GOAL_OPTIONS = ['高', '中', '低', '待定'];
-var _PP_YEAR_GOAL_TYPE_OPTIONS = ['经营增长与市场拓展', '客户体验与服务质量', '产品与技术创新', '强化领导力与管理能力', '人才培养与能力提升', '组织效能与流程优化', '关键人才保留与梯队建设', '数字化与系统能力提升', '合规、风控与安全', '成本控制与预算管理', '协同与跨部门推进', '可持续发展与ESG'];
 var _PP_YEAR_BIZ_METRIC_OPTIONS = ['营业收入', '利润提升', '客户满意', '成本控制', '技术创新', '品质提升', '团队能力', '风险防控', '营运合规', '文化建设'];
-var _PP_YEAR_EXCEL_HEADERS = ['姓名', '部门', '岗位', '序号', '状态', '重点工作', '优先级', '目标关联类型', '关联经营指标', '预期成果及完成标准', '开始时间', '计划完成时间', '协同人', '协同状态', '上级建议与反馈', '当前进度'];
+var _PP_YEAR_EXCEL_HEADERS = ['姓名', '部门', '岗位', '序号', '状态', '重点工作', '优先级', '关联经营指标', '预期成果及完成标准', '开始时间', '计划完成时间', '协同人', '协同状态', '上级建议与反馈', '当前进度'];
 
 // ---------- 存储键（独立命名空间，周数据物理隔离） ----------
 function _ppUserName() { return (currentUser && currentUser.name) || ''; }
@@ -442,6 +442,8 @@ function _closePPDropdowns() {
 
 // ---------- 视图渲染 ----------
 function ppRenderView() {
+  // ★ V0.7.3k：重绘前关闭可能残留的下拉面板（body 级节点，防止孤儿面板）
+  if (typeof _ppCloseSelectPanel === 'function') _ppCloseSelectPanel(true);
   var mode = _ppState.mode;
   if (mode === 'week') return;
   var plan = _ppEnsurePlan(mode, _ppState.year, _ppState.quarter, _ppState.month);
@@ -726,17 +728,18 @@ function _ppBuildTable(plan) {
   var curLabel = plan.mode === 'year' ? '本年' : plan.mode === 'quarter' ? '本季' : '本月';
   var lockAll = _ppEditingLocked(plan);
   var bossCanEdit = !_ppState.viewingShared && (isMySubordinate(plan.name) || !_ppState.viewingSub);
-  // ★ Tiger 2026-12-31 V0.7.3j：年度表单按 Tiger 定版列序重构——
-  // 序号/状态/重点工作/优先级(高中低待定)/目标关联类型/关联经营指标/预期成果及完成标准/开始时间/计划完成时间/协同人/协同状态/上级建议与反馈/当前进度（共13列）。
+  // ★ Tiger 2026-12-31 V0.7.3k：年度表单列序定版——
+  // 序号/状态/重点工作/优先级(高中低待定)/关联经营指标/预期成果及完成标准/开始时间/计划完成时间/协同人/协同状态/上级建议与反馈/当前进度（共12列，目标关联类型已删）。
   // 季度/月度保持原列结构（启动日/交付日/剩余日/实际完成日/积分/上级支持与反馈）不变。
   var _isYearMode = plan.mode === 'year';
-  var _colgroupYear = '<colgroup><col style="width:56px"><col style="width:90px"><col style="width:180px"><col style="width:80px"><col style="width:150px"><col style="width:120px"><col style="width:180px"><col style="width:115px"><col style="width:115px"><col style="width:72px"><col style="width:90px"><col style="width:150px"><col style="width:150px"></colgroup>';
+  var _colCount = _isYearMode ? 12 : 13;
+  var _colgroupYear = '<colgroup><col style="width:56px"><col style="width:90px"><col style="width:180px"><col style="width:80px"><col style="width:120px"><col style="width:180px"><col style="width:115px"><col style="width:115px"><col style="width:72px"><col style="width:90px"><col style="width:150px"><col style="width:150px"></colgroup>';
   var _colgroupOther = '<colgroup><col style="width:56px"><col style="width:90px"><col style="width:180px"><col style="width:80px"><col style="width:115px"><col style="width:115px"><col style="width:80px"><col style="width:115px"><col style="width:48px"><col style="width:72px"><col style="width:90px"><col style="width:90px"><col style="width:150px"></colgroup>';
   var html = '<div class="wp-table-x-scroll"><div class="wp-table-area"><div class="wp-table-wrap"><table class="wp-table wp-main-table pp-table">' + (_isYearMode ? _colgroupYear : _colgroupOther) + '<thead><tr>';
   var _workColLabel = plan.mode === 'month' ? '关键事项' : '重点工作';
   html += '<th class="col-num"></th><th class="col-status">状态</th>' +
     (_isYearMode
-      ? '<th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-goaltype">目标关联类型</th><th class="col-bizmetric">关联经营指标</th><th class="col-expect">预期成果及完成标准</th><th class="col-hours">开始时间</th><th class="col-hours">计划完成时间</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">上级建议与反馈</th><th class="col-progress">当前进度</th>'
+      ? '<th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-bizmetric">关联经营指标</th><th class="col-expect">预期成果及完成标准</th><th class="col-hours">开始时间</th><th class="col-hours">计划完成时间</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">上级建议与反馈</th><th class="col-progress">当前进度</th>'
       : '<th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-hours">启动日</th><th class="col-hours">交付日</th><th class="col-remaining" style="min-width:80px">剩余日</th><th class="col-hours">实际完成日</th>' +
         '<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级支持与反馈</th>');
   html += '</tr></thead><tbody>';
@@ -760,11 +763,9 @@ function _ppBuildTable(plan) {
     r += '<td class="' + edCls + ' col-work" data-field="tasks.' + jj + '.work" data-type="textarea"' + edClick + '>' + (tt.work ? _h(tt.work) : '<span style="color:var(--placeholder);font-style:normal">点击填写</span>') + cfTag + '</td>';
     var goalRaw = tt.goal || '';
     if (_isYearMode) {
-      // ★ V0.7.3j 年度列序：优先级(高/中/低/待定) → 目标关联类型 → 关联经营指标 → 预期成果及完成标准 → 开始/计划完成时间 → 协同 → 上级建议与反馈 → 当前进度
+      // ★ V0.7.3k 年度列序：优先级(高/中/低/待定) → 关联经营指标 → 预期成果及完成标准 → 开始/计划完成时间 → 协同 → 上级建议与反馈 → 当前进度
       var goalPriClassY = _ppYearGoalClass(goalRaw);
       r += '<td class="' + edCls + ' col-goal ' + goalPriClassY + '" data-field="tasks.' + jj + '.goal" data-type="select" data-opts="' + _PP_YEAR_GOAL_OPTIONS.join(',') + '"' + edClick + '>' + (goalRaw ? _ppRenderYearGoalValue(goalRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
-      var gtRaw = tt.goalType || '';
-      r += '<td class="' + edCls + ' col-goaltype" data-field="tasks.' + jj + '.goalType" data-type="select" data-opts="' + _PP_YEAR_GOAL_TYPE_OPTIONS.join(',') + '"' + edClick + '>' + (gtRaw ? _h(gtRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
       var bmRaw = tt.bizMetric || '';
       r += '<td class="' + edCls + ' col-bizmetric" data-field="tasks.' + jj + '.bizMetric" data-type="select" data-opts="' + _PP_YEAR_BIZ_METRIC_OPTIONS.join(',') + '"' + edClick + '>' + (bmRaw ? _h(bmRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
       r += '<td class="' + edCls + ' col-expect" data-field="tasks.' + jj + '.expectResult" data-type="textarea"' + edClick + '>' + (tt.expectResult ? _h(tt.expectResult) : '<span style="color:var(--placeholder);font-style:normal">点击填写</span>') + '</td>';
@@ -792,14 +793,14 @@ function _ppBuildTable(plan) {
     return r;
   };
   if (carried.length > 0) {
-    html += '<tr class="wp-section-header" style="background:#FAFCFD"><td colspan="13" style="padding:8px 12px;background:#FAFCFD;font-size:12px;font-weight:500;color:#6E8CA0;border-bottom:1px solid #E5EDF2">' + prevLabel + '转入（' + carried.length + '项）</td></tr>';
+    html += '<tr class="wp-section-header" style="background:#FAFCFD"><td colspan="' + _colCount + '" style="padding:8px 12px;background:#FAFCFD;font-size:12px;font-weight:500;color:#6E8CA0;border-bottom:1px solid #E5EDF2">' + prevLabel + '转入（' + carried.length + '项）</td></tr>';
     for (var ci = 0; ci < carried.length; ci++) html += rowRender(carried[ci], true);
   }
-  html += '<tr class="wp-section-header" style="background:#FAFCFD"><td colspan="13" style="padding:8px 12px;background:#FAFCFD;font-size:12px;font-weight:500;color:#6E8CA0;border-bottom:1px solid #E5EDF2"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#6E8CA0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px"><path d="M12 5v14M5 12h14"/></svg>' + curLabel + '新增（' + fresh.length + '项）</td></tr>';
+  // ★ Tiger 2026-12-31 V0.7.3k：删除「本年/本季/本月新增（N项）」分组行——任务直接连续排布，更简洁
   for (var ni = 0; ni < fresh.length; ni++) html += rowRender(fresh[ni], false);
   // 空白占位行（点击任意单元格新增）
   if (!lockAll && !_ppState.viewingShared && !_ppState.viewingSub) {
-    html += '<tr class="pp-blank-row" style="cursor:pointer" onclick="ppInsertRow(' + (plan.tasks.length - 1) + ')"><td class="col-num" style="text-align:center;color:#9ca3af">+</td><td colspan="12" style="color:#9ca3af;font-size:12px;font-style:normal">点击添加一行…</td></tr>';
+    html += '<tr class="pp-blank-row" style="cursor:pointer" onclick="ppInsertRow(' + (plan.tasks.length - 1) + ')"><td class="col-num" style="text-align:center;color:#9ca3af">+</td><td colspan="' + (_colCount - 1) + '" style="color:#9ca3af;font-size:12px;font-style:normal">点击添加一行…</td></tr>';
   }
   html += '</tbody></table></div></div></div>';
   return html;
@@ -843,6 +844,73 @@ function _ppSetField(plan, field, val) {
     plan[field] = val;
   }
 }
+// ★ Tiger 2026-12-31 V0.7.3k：自定义单元格下拉面板（替代原生 select 弹窗）——
+// 浅色高透明毛玻璃底、默认向上展开（顶部空间不足才向下）、左右边缘与触发单元格严格对齐
+// （width=cellRect.width + box-sizing:border-box，遵循下拉面板对齐强制规则）；勾选标记用线性 SVG 图标。
+var _ppSelectPanelCtl = null;
+function _ppCloseSelectPanel(commit) {
+  if (!_ppSelectPanelCtl) return;
+  var ctl = _ppSelectPanelCtl;
+  _ppSelectPanelCtl = null;
+  document.removeEventListener('mousedown', ctl.onDocDown, true);
+  document.removeEventListener('keydown', ctl.onKey, true);
+  window.removeEventListener('resize', ctl.onWin);
+  if (ctl.panel.parentNode) ctl.panel.parentNode.removeChild(ctl.panel);
+  if (!commit) {
+    // 取消语义：恢复单元格原始展示，不落值
+    ctl.cell.classList.remove('editing');
+    _ppState.editCell = null;
+    setTimeout(function () { if (!_ppState.editCell) ppRenderView(); }, 0);
+  }
+}
+function _ppOpenSelectPanel(cell, input, curVal) {
+  var opts = (cell.dataset.opts || '').split(',');
+  // 单元格内保持当前值可见（编辑态）
+  var disp = document.createElement('div');
+  disp.style.cssText = 'font-size:12px;color:#1f2937;padding:2px 0';
+  disp.textContent = curVal || '—';
+  cell.appendChild(disp);
+  var panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;z-index:99999;box-sizing:border-box;background:rgba(255,255,255,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(209,213,219,.95);border-radius:4px;box-shadow:0 6px 20px rgba(23,50,77,.14);max-height:216px;overflow-y:auto;padding:4px 0;font-size:12px;line-height:1';
+  var checkSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px"><path d="M20 6L9 17l-5-5"/></svg>';
+  function onDocDown(e) {
+    if (panel.contains(e.target) || cell.contains(e.target)) return;
+    _ppCloseSelectPanel(false);
+  }
+  function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); _ppCloseSelectPanel(false); } }
+  function onWin() { _ppCloseSelectPanel(false); }
+  function addItem(val, label) {
+    var item = document.createElement('div');
+    var sel = val === curVal;
+    item.style.cssText = 'padding:7px 10px;cursor:pointer;color:' + (sel ? '#1B6EC4' : '#374151') + ';font-weight:' + (sel ? '600' : '400') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    item.innerHTML = (sel ? checkSvg : '<span style="display:inline-block;width:12px;margin-right:6px"></span>') + _h(label);
+    item.onmouseover = function () { item.style.background = 'rgba(232,240,254,.85)'; };
+    item.onmouseout = function () { item.style.background = 'transparent'; };
+    item.onmousedown = function (e) {
+      e.preventDefault(); e.stopPropagation();
+      input.value = val;
+      _ppCloseSelectPanel(true);
+      ppCommitEditCell(input);
+    };
+    panel.appendChild(item);
+  }
+  addItem('', '—');
+  for (var i = 0; i < opts.length; i++) addItem(opts[i], opts[i]);
+  document.body.appendChild(panel);
+  // 定位：左右与单元格对齐，默认向上展开，顶部空间不足才向下
+  var rect = cell.getBoundingClientRect();
+  var ph = Math.min(panel.offsetHeight || 216, 216);
+  var topUp = rect.top - ph - 2;
+  panel.style.left = rect.left + 'px';
+  panel.style.width = rect.width + 'px';
+  panel.style.top = (topUp >= 4 ? topUp : rect.bottom + 2) + 'px';
+  setTimeout(function () {
+    document.addEventListener('mousedown', onDocDown, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', onWin);
+  }, 0);
+  _ppSelectPanelCtl = { panel: panel, cell: cell, onDocDown: onDocDown, onKey: onKey, onWin: onWin };
+}
 function ppStartEditCell(cell) {
   var plan = _ppState.plan; if (!plan) return;
   if (_ppEditingLocked(plan)) { _showAlert('本期小结已提交，如需修改请先撤回提交小结。', '提示', 2000); return; }
@@ -860,10 +928,10 @@ function ppStartEditCell(cell) {
     input = document.createElement('textarea');
     input.value = curVal; input.rows = 2;
   } else if (type === 'select') {
-    var opts = (cell.dataset.opts || '').split(',');
-    input = document.createElement('select');
-    var blank = document.createElement('option'); blank.value = ''; blank.text = '—'; input.appendChild(blank);
-    for (var i = 0; i < opts.length; i++) { var o = document.createElement('option'); o.value = opts[i]; o.text = opts[i]; if (opts[i] === curVal) o.selected = true; input.appendChild(o); }
+    // ★ V0.7.3k：原生 select 弹窗无法定制样式，改用隐藏 input + 自定义毛玻璃面板（见 _ppOpenSelectPanel）
+    input = document.createElement('input');
+    input.type = 'hidden';
+    input.value = curVal;
   } else if (type === 'date') {
     input = document.createElement('input'); input.type = 'date'; input.value = curVal;
   } else {
@@ -974,9 +1042,13 @@ function ppStartEditCell(cell) {
     // 协同人编辑器自管提交时机（blur 延迟 200ms），不走通用 handler
     return;
   }
+  // ★ V0.7.3k：下拉类单元格打开自定义面板，提交时机=点选项，不走通用 blur/onchange handler
+  if (type === 'select') {
+    _ppOpenSelectPanel(cell, input, curVal);
+    return;
+  }
   input.onblur = function () { ppCommitEditCell(input); };
   input.onkeydown = function (e) { if (e.key === 'Enter' && type !== 'textarea') { e.preventDefault(); ppCommitEditCell(input); } else if (e.key === 'Escape') { cell.classList.remove('editing'); _ppState.editCell = null; ppRenderView(); } };
-  if (type === 'select') input.onchange = function () { ppCommitEditCell(input); };
 }
 async function ppCommitEditCell(el) {
   var cell = el ? el.closest('td.editing') : _ppState.editCell;
@@ -1403,7 +1475,7 @@ function _ppBuildExcelRows(p) {
     if (p.mode === 'year') {
       rows.push([
         p.name || '', p.dept || '', p.position || '', i + 1, t.status || '', t.work || '', t.goal || '',
-        t.goalType || '', t.bizMetric || '', t.expectResult || '', t.startDate || '', t.plannedDate || '',
+        t.bizMetric || '', t.expectResult || '', t.startDate || '', t.plannedDate || '',
         supporters, _ppExcelCollabStatusText(p, i, t.supporters), t.remarks || '', t.progressText || ''
       ]);
     } else {
@@ -1435,7 +1507,7 @@ function _ppExportPlanToExcel(p) {
     var rows = _ppBuildExcelRows(p), hdrs = _ppExcelHeaders(p.mode), taskCount = p.tasks.length;
     var ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = p.mode === 'year'
-      ? [{ wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 6 }, { wch: 12 }, { wch: 40 }, { wch: 9 }, { wch: 20 }, { wch: 12 }, { wch: 30 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 26 }, { wch: 26 }, { wch: 22 }]
+      ? [{ wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 6 }, { wch: 12 }, { wch: 40 }, { wch: 9 }, { wch: 12 }, { wch: 30 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 26 }, { wch: 26 }, { wch: 22 }]
       : [{ wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 6 }, { wch: 12 }, { wch: 48 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 20 }, { wch: 28 }, { wch: 30 }, { wch: 34 }];
     ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: hdrs.length - 1 } }];
     if (taskCount > 1) {
@@ -1465,8 +1537,8 @@ function _ppExportPlanToExcel(p) {
         if (r === 1) { ws[ref].s = headStyle; continue; }
         var isTask = r >= 2 && r < 2 + taskCount;
         var isFeedbackLabel = !isTask && Object.keys(WP_EXCEL_LABELS).some(function (k) { return ws[ref].v === WP_EXCEL_LABELS[k]; });
-        // 年度新列序左对齐列：重点工作(5)/目标关联类型(7)/关联经营指标(8)/预期成果及完成标准(9)/上级建议与反馈(14)/当前进度(15)
-        var leftCols = p.mode === 'year' ? [5, 7, 8, 9, 14, 15] : [5, 13, 14, 15];
+        // 年度新列序左对齐列：重点工作(5)/预期成果及完成标准(8)/上级建议与反馈(13)/当前进度(14)
+        var leftCols = p.mode === 'year' ? [5, 8, 13, 14] : [5, 13, 14, 15];
         ws[ref].s = {
           font: { sz: 9, name: 'Microsoft YaHei', bold: isFeedbackLabel },
           fill: { fgColor: { rgb: isFeedbackLabel ? 'F0F5F8' : (isTask && (r % 2 === 0) ? 'F5F8FC' : 'FFFFFF') } },
