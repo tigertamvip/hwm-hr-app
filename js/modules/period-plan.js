@@ -1471,7 +1471,21 @@ function _ppExecRole(plan) {
   // ★ V0.7.3p：归属人侧加入 admin（系统管理员本人页面可见，Tiger 验收反馈）——保密边界不变，普通员工仍零渲染
   var ownerOK = isCH(ownerUid) || isGM(ownerUid) || isAdminRole(ownerUid);
   var viewerOK = isCH(viewerUid) || isGM(viewerUid) || viewerAdmin;
-  return { show: ownerOK && viewerOK, canEditBiz: isGM(viewerUid) };
+  return { show: ownerOK && viewerOK, ownerOK: ownerOK, canEditBiz: isGM(viewerUid) };
+}
+// ★ Tiger 2027-01-01 V0.7.3t：经营业绩区查看者闸门扩展——
+// 指标级授权机制取代「强制全员开放给中心负责人」后，董事长/部门经理级被授权时也要能看到，
+// 故 biz 区查看者范围扩为：董事长 / 总经理 / 中心负责人 / 部门经理级 / admin；
+// 具体每个指标是否对该人可见，再由 _ppBizIndVisible 按 GM 授权名单过滤（未授权行不渲染）。
+// 注意：本闸门仅用于经营业绩区，驾驶舱功能区仍沿用 _ppExecRole.show（中心负责人/总经理/admin）。
+function _ppBizViewerOK(viewerUid) {
+  if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') return true;
+  var u = (viewerUid && typeof USERS !== 'undefined' && USERS[viewerUid]) || null;
+  if (!u) return false;
+  if (/总经理/.test(u.position || '')) return true;
+  if (u.org_role === 'center_head' || u.role === 'center_head') return true;
+  var orgRole = (typeof getUserOrgRole === 'function') ? getUserOrgRole(u) : 'staff';
+  return orgRole === 'chairman' || orgRole === 'center_head' || orgRole === 'dept_manager';
 }
 
 // ---------- 经营业绩数据层 ----------
@@ -1625,10 +1639,10 @@ function _ppBizStatus(ind) {
   var timeProg = Math.round((new Date().getMonth() + 1) / 12 * 100);
   return p >= timeProg ? { text: '进行中', cls: 'ok' } : { text: '预警', cls: 'warn' };
 }
-// 圆环=三项正向指标完成率均值（Tiger 定稿，成本费用率管控指标不计入）
-function _ppBizGauge(data) {
+// 圆环=正向指标完成率均值（Tiger 定稿，成本费用率管控指标不计入；V0.7.3t 起按查看者可见指标计算）
+function _ppBizGauge(inds) {
   var ups = [];
-  var inds = (data && data.indicators) || [];
+  inds = inds || [];
   for (var i = 0; i < inds.length; i++) {
     if (inds[i].direction === 'down') continue;
     var p = _ppBizProgress(inds[i]);
@@ -1638,38 +1652,121 @@ function _ppBizGauge(data) {
   var sum = 0; for (var i = 0; i < ups.length; i++) sum += ups[i];
   return Math.round(sum / ups.length);
 }
+// ★ Tiger 2027-01-01 V0.7.3t：指标级可见授权（取代强制全员开放）——
+// ind.visibleTo = undefined：未配置，管理层默认可见（兼容旧数据）；
+// ind.visibleTo = []：GM 明确不授权任何人 → 仅总经理本人可见；
+// ind.visibleTo = [姓名...]：仅名单内人员 + 总经理本人可见。
+function _ppBizIndVisible(ind, viewerUid) {
+  var u = (viewerUid && typeof USERS !== 'undefined' && USERS[viewerUid]) || (typeof currentUser !== 'undefined' ? currentUser : null) || {};
+  if (/总经理/.test(u.position || '')) return true;
+  if (!Array.isArray(ind.visibleTo)) return true;
+  return ind.visibleTo.indexOf(u.name || '') >= 0;
+}
+// 授权候选：董事长 / 中心负责人 / 部门经理级（总经理本人恒可见不入候选；其他员工不出现）
+function _ppBizAuthCandidates() {
+  var list = [], seen = {};
+  if (typeof USERS === 'undefined') return list;
+  for (var uid in USERS) {
+    var u = USERS[uid];
+    if (!u || !u.name || seen[u.name]) continue;
+    var orgRole = (typeof getUserOrgRole === 'function') ? getUserOrgRole(u) : 'staff';
+    if (orgRole !== 'chairman' && orgRole !== 'center_head' && orgRole !== 'dept_manager') continue;
+    seen[u.name] = 1;
+    list.push({ name: u.name, position: u.position || '', role: orgRole });
+  }
+  var order = { chairman: 0, center_head: 1, dept_manager: 2 };
+  list.sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.name < b.name ? -1 : 1); });
+  return list;
+}
+// GM 眼睛按钮 → 授权弹层（毛玻璃，与下拉面板同款；勾选即保存，关闭时刷新角标）
+var _ppBizAuthPanel = null;
+function ppBizCloseAuthPanel() {
+  if (_ppBizAuthPanel) { try { _ppBizAuthPanel.remove(); } catch (e) {} _ppBizAuthPanel = null; ppRenderView(); }
+}
+function ppBizOpenAuthPanel(btn, idx) {
+  var data = _ppBizState.data; if (!data) return;
+  var ind = data.indicators[idx]; if (!ind) return;
+  if (_ppBizAuthPanel) { try { _ppBizAuthPanel.remove(); } catch (e) {} _ppBizAuthPanel = null; }
+  var panel = document.createElement('div');
+  panel.className = 'pp-biz-auth-panel';
+  if (!Array.isArray(ind.visibleTo)) ind.visibleTo = null; // 保持「未配置」语义，勾选时才转数组
+  var roleLabel = { chairman: '董事长', center_head: '中心负责人', dept_manager: '部门经理' };
+  var cands = _ppBizAuthCandidates();
+  var html = '<div class="pp-biz-auth-title">可见范围授权 · ' + _h(ind.name || '指标') + '</div>' +
+    '<div class="pp-biz-auth-desc">勾选允许查看本指标的人员；不勾选任何人时，仅总经理本人可见。总经理本人始终可见，无需勾选。</div>';
+  if (!cands.length) html += '<div class="pp-biz-auth-empty">暂无可授权人员（候选范围：董事长 / 中心负责人 / 部门经理级）</div>';
+  for (var i = 0; i < cands.length; i++) {
+    var c = cands[i];
+    var checked = Array.isArray(ind.visibleTo) && ind.visibleTo.indexOf(c.name) >= 0;
+    html += '<label class="pp-biz-auth-opt"><input type="checkbox" data-auth-name="' + _h(c.name) + '"' + (checked ? ' checked' : '') + '><span class="pp-biz-auth-name">' + _h(c.name) + '</span><span class="pp-biz-auth-role">' + _h(c.position || roleLabel[c.role] || '') + '</span></label>';
+  }
+  panel.innerHTML = html;
+  panel.addEventListener('click', function (e) { e.stopPropagation(); });
+  panel.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || !t.dataset || !t.dataset.authName) return;
+    if (!Array.isArray(ind.visibleTo)) ind.visibleTo = [];
+    var pos = ind.visibleTo.indexOf(t.dataset.authName);
+    if (t.checked && pos < 0) ind.visibleTo.push(t.dataset.authName);
+    if (!t.checked && pos >= 0) ind.visibleTo.splice(pos, 1);
+    _ppBizPersist(); // 勾选即保存（防抖上云），关闭弹层时才 re-render 刷新角标
+  });
+  document.body.appendChild(panel);
+  var rect = btn.getBoundingClientRect();
+  panel.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 292)) + 'px';
+  panel.style.top = (rect.bottom + 6) + 'px';
+  _ppBizAuthPanel = panel;
+  setTimeout(function () {
+    document.addEventListener('click', ppBizCloseAuthPanel, { once: true });
+  }, 0);
+  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { ppBizCloseAuthPanel(); document.removeEventListener('keydown', esc); } });
+}
 // ---------- 经营业绩区渲染（image 1：圆环+副标题+指标表） ----------
 function _ppRenderBizSection(plan) {
   if (!plan || plan.mode !== 'year') return '';
   var role = _ppExecRole(plan);
-  if (!role.show) return '';
+  var viewerUid = (typeof currentUser !== 'undefined' && currentUser && currentUser._uid) || '';
+  // ★ V0.7.3t：归属人闸门不变；查看者闸门改用 _ppBizViewerOK（含董事长/部门经理级，配套指标级授权）
+  if (!role.ownerOK || !_ppBizViewerOK(viewerUid)) return '';
   var data = _ppBizState.data || _ppBizDefaults();
   var editable = role.canEditBiz;
-  var gauge = _ppBizGauge(data);
+  // ★ V0.7.3t：按查看者过滤可见指标（GM 全见；被授权人只见授权行；未配置指标管理层默认可见）
+  var allInds = data.indicators || [];
+  var inds = editable ? allInds : allInds.filter(function (x) { return _ppBizIndVisible(x, viewerUid); });
+  // 非 GM 且无任何可见指标 → 整块不渲染（不留空壳）
+  if (!editable && !inds.length) return '';
+  var gauge = _ppBizGauge(inds);
   // 圆环 SVG（周长 2πr，r=52）
   var R = 52, C = Math.round(2 * Math.PI * R);
   var dash = gauge === null ? 0 : Math.round(C * Math.min(gauge, 100) / 100);
   var html = '<section class="pp-biz-wrap"><div class="pp-card-head"><span class="pp-card-title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 4-7"/></svg>经营业绩</span><span class="pp-card-sub">以经营结果为导向 · 可量化 KPI' + (editable ? '（总经理可编辑，全员实时同步）' : '（总经理录入 · 实时同步）') + '</span></div>';
-  html += '<div class="pp-biz-body"><div class="pp-biz-gauge"><svg viewBox="0 0 130 130" width="112" height="112"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#E5EDF2" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#2E6A9A" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#17324D">' + (gauge === null ? '—' : gauge + '%') + '</text><text x="65" y="80" text-anchor="middle" font-size="9" fill="#8AA0B4">年度完成率</text></svg>';
+  html += '<div class="pp-biz-body"><div class="pp-biz-gauge"><svg viewBox="0 0 130 130" width="96" height="96"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#E5EDF2" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#2E6A9A" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#17324D">' + (gauge === null ? '—' : gauge + '%') + '</text><text x="65" y="80" text-anchor="middle" font-size="9" fill="#8AA0B4">年度完成率</text></svg>';
   var subVal = data.subtitle || '';
   html += editable
     ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><input class="pp-biz-subtitle-input" data-biz-field="subtitle" value="' + _h(subVal) + '" placeholder="如：实现营业收入同比增长15%" onblur="ppBizEdit(this)"></div>'
     : '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>' + (subVal ? _h(subVal) : '<span class="pp-team-empty">待总经理填写年度目标</span>') + '</div>';
-  html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:110px"><col style="width:90px"><col style="width:90px"><col style="width:110px"><col style="width:90px"><col style="width:70px"><col style="width:64px"></colgroup><thead><tr><th>经营指标</th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
-  var inds = data.indicators || [];
+  html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:150px"><col style="width:86px"><col style="width:86px"><col style="width:120px"><col style="width:88px"><col style="width:74px"><col style="width:66px"></colgroup><thead><tr><th>经营指标</th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
   for (var i = 0; i < inds.length; i++) {
     var ind = inds[i];
     var p = _ppBizProgress(ind);
     var st = _ppBizStatus(ind);
-    // ★ Tiger 2027-01-01：完成率条按状态着色——正常/好于目标=蓝，进度不佳/偏离目标=红
-    var barCls = st.cls === 'warn' ? ' warn' : '';
+    // ★ Tiger 2027-01-01 V0.7.3t：完成率条三档着色——优于目标(达成/超额或管控达标)=绿、正常进行=蓝、预警偏离=红
+    var tNum = _ppBizNum(ind.target), aNum = _ppBizNum(ind.actual);
+    var beat = false;
+    if (st.cls === 'ok' && tNum !== null && aNum !== null) {
+      beat = ind.direction === 'down' ? (aNum <= tNum) : (p !== null && p >= 100);
+    }
+    var barCls = st.cls === 'warn' ? ' warn' : (beat ? ' done' : '');
     var bar = p === null
       ? '<span class="pp-team-empty">—</span>'
       : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + barCls + '" style="width:' + Math.min(p, 100) + '%"></div></div><span class="pp-progress-num">' + p + '%</span></div>';
-    // 指标名：GM 可编辑（input），只读用户悬停显示「计算逻辑+决策意义」毛玻璃弹层
+    // 指标名：GM 可编辑（input + 眼睛授权 + 删除），只读用户悬停显示「计算逻辑+决策意义」毛玻璃弹层
     var nameCell;
     if (editable) {
+      var authCnt = Array.isArray(ind.visibleTo) ? ind.visibleTo.length : null;
+      var eyeCls = authCnt === null ? '' : (authCnt > 0 ? ' pp-biz-eye--set' : ' pp-biz-eye--none');
       nameCell = '<div class="pp-biz-name-edit"><input class="pp-biz-input pp-biz-input--name" data-biz-idx="' + i + '" data-biz-field="name" value="' + _h(ind.name || '') + '" placeholder="指标名称" onblur="ppBizEdit(this)">' +
+        '<button class="pp-biz-eye' + eyeCls + '" title="可见范围授权" onclick="ppBizOpenAuthPanel(this,' + i + ')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + (authCnt !== null ? '<span class="pp-biz-eye-num">' + authCnt + '</span>' : '') + '</button>' +
         '<button class="pp-biz-row-del" title="删除该指标" onclick="ppBizRemoveIndicator(' + i + ')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>';
     } else {
       var tip = _PP_BIZ_IND_TIPS[ind.key] || _PP_BIZ_IND_TIP_CUSTOM;
