@@ -1487,10 +1487,21 @@ function _ppBizDefaults() {
       { key: 'revenue', name: '营业收入', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' },
       { key: 'profit', name: '利润总额', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' },
       { key: 'costrate', name: '成本费用率', target: '', actual: '', dept: '财务部', direction: 'down', unit: '%' },
-      { key: 'cashflow', name: '经营现金流', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' }
+      { key: 'cashflow', name: '经营现金流', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' },
+      { key: 'fpy', name: '全年产品一次合格率', target: '', actual: '', dept: '品质部', direction: 'up', unit: '%' }
     ]
   };
 }
+// ★ Tiger 2027-01-01：指标悬停解释（计算逻辑 + 经营管理决策意义），毛玻璃弹层与下拉面板同款风格
+var _PP_BIZ_IND_TIPS = {
+  revenue: { calc: '统计期内企业销售商品、提供劳务确认的全部收入（以财务确认口径为准）。完成率 = 当前实际 ÷ 年度目标 × 100%。', meaning: '经营规模与市场地位的温度计。完成率持续低于时间进度，说明增长动能不足——需检视销售策略、客户结构与产能匹配，必要时调整年度经营节奏。' },
+  profit: { calc: '营业收入扣除成本、费用、税金后的经营盈余。完成率 = 当前实际 ÷ 年度目标 × 100%。', meaning: '盈利能力的直接体现。若利润增速持续低于收入增速，说明成本费用在侵蚀利润——应启动降本专项或价格体系复盘。' },
+  costrate: { calc: '期间成本费用总额 ÷ 营业收入 × 100%。本指标为逆向管控指标：实际 ≤ 目标为正常，超标即预警（完成率越高说明超支越严重）。', meaning: '费用管控的闸门。率值上升说明存在跑冒滴漏——应锁定超支责任部门，冻结非必要支出，把费用弹性让给增长性投入。' },
+  cashflow: { calc: '经营活动产生的现金净流入（销售收现 − 经营付现）。完成率 = 当前实际 ÷ 年度目标 × 100%。', meaning: '企业的血液。利润再高、现金断流也是纸面富贵——低于时间进度应加速回款、收紧账期、控制库存与在制品占用。' },
+  fpy: { calc: '一次检验合格的产品数量（或批次）÷ 全部报检数量（或批次）× 100%，全年累计口径。', meaning: '质量能力与交付信誉的综合体现。合格率下滑直接推高返工成本与客诉风险——应追溯到具体工序与供应商，启动质量改进专项。' }
+};
+// 自定义指标通用解释
+var _PP_BIZ_IND_TIP_CUSTOM = { calc: '由总经理根据年度经营重点自定义配置，数据由责任部门按确认口径填报。', meaning: '用于跟踪公司阶段性重点专项（如新市场开拓、降本项目、数字化建设等），让经营驾驶舱与当年战略焦点保持一致。' };
 // 云端 payload 与默认结构合并（保证四个默认指标齐全、字段齐全）
 function _ppBizMerge(payload) {
   var base = _ppBizDefaults();
@@ -1540,17 +1551,9 @@ function _ppBizSubscribe() {
     }).subscribe();
   } catch (e) { _ppBizChannel = null; }
 }
-// GM 编辑（blur 保存）：subtitle / target / actual / dept
-function ppBizEdit(el) {
+// ★ 共享保存：本地缓存 + 防抖 upsert 云端（编辑/增删行共用）
+function _ppBizPersist() {
   var data = _ppBizState.data; if (!data) return;
-  var f = el.dataset.bizField, idx = el.dataset.bizIdx;
-  if (f === 'subtitle') { data.subtitle = el.value; }
-  else if (idx !== undefined && f) {
-    var ind = data.indicators[parseInt(idx, 10)];
-    if (!ind) return;
-    if (f === 'target' || f === 'actual') ind[f] = el.value.replace(/[^\d.]/g, '');
-    else ind[f] = el.value;
-  }
   var year = _ppBizState.year;
   try { localStorage.setItem(_ppBizCacheKey(year), JSON.stringify(data)); } catch (e) {}
   if (_ppBizSaveTimer) clearTimeout(_ppBizSaveTimer);
@@ -1560,7 +1563,35 @@ function ppBizEdit(el) {
       if (r.error && typeof showToast === 'function') showToast('⚠️ 经营数据同步失败：' + r.error.message);
     });
   }, 600);
+}
+// GM 编辑（blur 保存）：subtitle / name / target / actual / dept
+function ppBizEdit(el) {
+  var data = _ppBizState.data; if (!data) return;
+  var f = el.dataset.bizField, idx = el.dataset.bizIdx;
+  if (f === 'subtitle') { data.subtitle = el.value; }
+  else if (idx !== undefined && f) {
+    var ind = data.indicators[parseInt(idx, 10)];
+    if (!ind) return;
+    if (f === 'target' || f === 'actual') ind[f] = el.value.replace(/[^\d.]/g, '');
+    else if (f === 'name') ind[f] = el.value.trim() || ind[f];
+    else ind[f] = el.value;
+  }
+  _ppBizPersist();
   if (!_ppState.editCell) ppRenderView();
+}
+// ★ Tiger 2027-01-01：GM 手动增减指标行（周计划 +/- 同款交互）
+function ppBizAddIndicator() {
+  var data = _ppBizState.data; if (!data) return;
+  data.indicators.push({ key: 'custom' + Date.now(), name: '', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' });
+  _ppBizPersist();
+  ppRenderView();
+}
+function ppBizRemoveIndicator(idx) {
+  var data = _ppBizState.data; if (!data) return;
+  if (data.indicators.length <= 1) { if (typeof showToast === 'function') showToast('⚠️ 至少保留一项经营指标'); return; }
+  data.indicators.splice(idx, 1);
+  _ppBizPersist();
+  ppRenderView();
 }
 // ---------- 经营业绩计算 ----------
 function _ppBizNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.-]/g, '')); return isNaN(n) ? null : n; }
@@ -1630,13 +1661,31 @@ function _ppRenderBizSection(plan) {
     var ind = inds[i];
     var p = _ppBizProgress(ind);
     var st = _ppBizStatus(ind);
+    // ★ Tiger 2027-01-01：完成率条按状态着色——正常/好于目标=蓝，进度不佳/偏离目标=红
+    var barCls = st.cls === 'warn' ? ' warn' : '';
     var bar = p === null
       ? '<span class="pp-team-empty">—</span>'
-      : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + (ind.direction === 'down' && st.cls === 'warn' ? ' warn' : '') + '" style="width:' + Math.min(p, 100) + '%"></div></div><span class="pp-progress-num">' + p + '%</span></div>';
+      : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + barCls + '" style="width:' + Math.min(p, 100) + '%"></div></div><span class="pp-progress-num">' + p + '%</span></div>';
+    // 指标名：GM 可编辑（input），只读用户悬停显示「计算逻辑+决策意义」毛玻璃弹层
+    var nameCell;
+    if (editable) {
+      nameCell = '<div class="pp-biz-name-edit"><input class="pp-biz-input pp-biz-input--name" data-biz-idx="' + i + '" data-biz-field="name" value="' + _h(ind.name || '') + '" placeholder="指标名称" onblur="ppBizEdit(this)">' +
+        '<button class="pp-biz-row-del" title="删除该指标" onclick="ppBizRemoveIndicator(' + i + ')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>';
+    } else {
+      var tip = _PP_BIZ_IND_TIPS[ind.key] || _PP_BIZ_IND_TIP_CUSTOM;
+      nameCell = '<span class="pp-biz-ind-name">' + _h(ind.name || '—') +
+        '<span class="pp-biz-ind-tip"><span class="pp-biz-ind-tip-title">' + _h(ind.name || '指标') + '</span>' +
+        '<span class="pp-biz-ind-tip-label">计算逻辑</span><span class="pp-biz-ind-tip-text">' + _h(tip.calc) + '</span>' +
+        '<span class="pp-biz-ind-tip-label">经营决策意义</span><span class="pp-biz-ind-tip-text">' + _h(tip.meaning) + '</span></span></span>';
+    }
     var targetCell = editable ? '<input class="pp-biz-input" data-biz-idx="' + i + '" data-biz-field="target" value="' + _h(ind.target || '') + '" placeholder="目标" onblur="ppBizEdit(this)">' : _ppBizFmt(ind.target, ind.unit);
     var actualCell = editable ? '<input class="pp-biz-input" data-biz-idx="' + i + '" data-biz-field="actual" value="' + _h(ind.actual || '') + '" placeholder="实际" onblur="ppBizEdit(this)">' : _ppBizFmt(ind.actual, ind.unit);
     var deptCell = editable ? '<input class="pp-biz-input pp-biz-input--dept" data-biz-idx="' + i + '" data-biz-field="dept" value="' + _h(ind.dept || '') + '" onblur="ppBizEdit(this)">' : _h(ind.dept || '—');
-    html += '<tr><td style="font-weight:600;color:#1F2937">' + _h(ind.name) + '</td><td>' + targetCell + '</td><td>' + actualCell + '</td><td>' + bar + '</td><td>' + _ppBizGap(ind) + '</td><td>' + deptCell + '</td><td><span class="pp-biz-badge pp-biz-badge--' + st.cls + '">' + st.text + '</span></td></tr>';
+    html += '<tr><td>' + nameCell + '</td><td>' + targetCell + '</td><td>' + actualCell + '</td><td>' + bar + '</td><td>' + _ppBizGap(ind) + '</td><td>' + deptCell + '</td><td><span class="pp-biz-badge pp-biz-badge--' + st.cls + '">' + st.text + '</span></td></tr>';
+  }
+  // ★ GM 专属：表尾「+ 添加指标」行（周计划 +/- 同款交互）
+  if (editable) {
+    html += '<tr class="pp-biz-add-row" onclick="ppBizAddIndicator()"><td colspan="7"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加指标</td></tr>';
   }
   html += '</tbody></table></div></div></section>';
   return html;
