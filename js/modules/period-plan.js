@@ -16,6 +16,13 @@ var _ppState = { mode: 'week', year: new Date().getFullYear(), quarter: 1, month
 var _ppData = {}; // { ppId: plan } — 与 mbo.js 的 _wpData 完全隔离
 var _PP_STATUS_OPTIONS = (typeof WP_STATUS_OPTIONS !== 'undefined') ? WP_STATUS_OPTIONS : ['进行中', '已完成', '延期交付', '暂缓 / 搁置', '未完成'];
 var _PP_GOAL_OPTIONS = (typeof WP_GOAL_OPTIONS !== 'undefined') ? WP_GOAL_OPTIONS : ['重要紧急', '重要不急', '日常紧急', '日常事项'];
+// ★ Tiger 2026-12-31 V0.7.3j：年度工作目标表单重构——优先级改四类（高/中/低/待定），
+// 新增「目标关联类型 / 关联经营指标 / 预期成果及完成标准 / 当前进度」四列，列名与顺序按 Tiger 定版。
+// 仅年度模式生效，季度/月度表单与选项保持不变。
+var _PP_YEAR_GOAL_OPTIONS = ['高', '中', '低', '待定'];
+var _PP_YEAR_GOAL_TYPE_OPTIONS = ['经营增长与市场拓展', '客户体验与服务质量', '产品与技术创新', '强化领导力与管理能力', '人才培养与能力提升', '组织效能与流程优化', '关键人才保留与梯队建设', '数字化与系统能力提升', '合规、风控与安全', '成本控制与预算管理', '协同与跨部门推进', '可持续发展与ESG'];
+var _PP_YEAR_BIZ_METRIC_OPTIONS = ['营业收入', '利润提升', '客户满意', '成本控制', '技术创新', '品质提升', '团队能力', '风险防控', '营运合规', '文化建设'];
+var _PP_YEAR_EXCEL_HEADERS = ['姓名', '部门', '岗位', '序号', '状态', '重点工作', '优先级', '目标关联类型', '关联经营指标', '预期成果及完成标准', '开始时间', '计划完成时间', '协同人', '协同状态', '上级建议与反馈', '当前进度'];
 
 // ---------- 存储键（独立命名空间，周数据物理隔离） ----------
 function _ppUserName() { return (currentUser && currentUser.name) || ''; }
@@ -32,7 +39,7 @@ function _ppDeletedKey(name, mode, id) { return 'hwm_plan_' + mode + '_deleted_'
 
 // ---------- 数据层 ----------
 function _ppBlankTask(seq) {
-  return { seq: seq || 0, work: '', goal: '', startDate: '', plannedDate: '', actualDate: '', estimatedHours: '', status: '', supporters: '', problems: '', problemType: '', remarks: '', needBoss: '', bossFeedback: '', aiSuggestion: '', score: '' };
+  return { seq: seq || 0, work: '', goal: '', startDate: '', plannedDate: '', actualDate: '', estimatedHours: '', status: '', supporters: '', problems: '', problemType: '', remarks: '', needBoss: '', bossFeedback: '', aiSuggestion: '', score: '', goalType: '', bizMetric: '', expectResult: '', progressText: '' };
 }
 function _ppLoadAll(mode, name) {
   var key = _ppStorageKey(mode, name);
@@ -693,6 +700,23 @@ function _ppCollabText(t) {
   if (!t.supporters || !String(t.supporters).trim()) return '—';
   return '协同中';
 }
+// ★ V0.7.3j 年度优先级：新四类值（高/中/低/待定）按色阶映射既有 pri-* 样式；旧值（重要紧急等）兼容显示
+function _ppYearGoalClass(raw) {
+  if (raw === '高') return 'pri-urgent';
+  if (raw === '中') return 'pri-important';
+  if (raw === '低') return 'pri-daily-urgent';
+  if (raw === '待定') return 'pri-daily-routine';
+  if (raw === '重要紧急') return 'pri-urgent';
+  if (raw === '重要不急') return 'pri-important';
+  if (raw === '日常紧急') return 'pri-daily-urgent';
+  if (raw === '日常事项') return 'pri-daily-routine';
+  return '';
+}
+function _ppRenderYearGoalValue(raw) {
+  if (!raw) return '';
+  var cls = _ppYearGoalClass(raw) || 'pri-daily-routine';
+  return '<span class="wp-priority-tag ' + cls + '"><span class="wp-priority-dot" aria-hidden="true"></span>' + _h(raw) + '</span>';
+}
 function _ppBuildTable(plan) {
   var carried = [], fresh = [];
   for (var j = 0; j < plan.tasks.length; j++) {
@@ -702,14 +726,19 @@ function _ppBuildTable(plan) {
   var curLabel = plan.mode === 'year' ? '本年' : plan.mode === 'quarter' ? '本季' : '本月';
   var lockAll = _ppEditingLocked(plan);
   var bossCanEdit = !_ppState.viewingShared && (isMySubordinate(plan.name) || !_ppState.viewingSub);
-  var html = '<div class="wp-table-x-scroll"><div class="wp-table-area"><div class="wp-table-wrap"><table class="wp-table wp-main-table pp-table"><colgroup><col style="width:56px"><col style="width:90px"><col style="width:180px"><col style="width:80px"><col style="width:115px"><col style="width:115px"><col style="width:80px"><col style="width:115px"><col style="width:48px"><col style="width:72px"><col style="width:90px"><col style="width:90px"><col style="width:150px"></colgroup><thead><tr>';
-  // ★ Tiger 2026-12-30 V0.7.2h：任务项按周期改名（年度→关键目标/季度→重点工作/月度→关键事项）；年度协同任务区删上级阅评、积分列移到最后改称「阶段性进展」
+  // ★ Tiger 2026-12-31 V0.7.3j：年度表单按 Tiger 定版列序重构——
+  // 序号/状态/重点工作/优先级(高中低待定)/目标关联类型/关联经营指标/预期成果及完成标准/开始时间/计划完成时间/协同人/协同状态/上级建议与反馈/当前进度（共13列）。
+  // 季度/月度保持原列结构（启动日/交付日/剩余日/实际完成日/积分/上级支持与反馈）不变。
   var _isYearMode = plan.mode === 'year';
-  var _workColLabel = plan.mode === 'year' ? '关键目标' : plan.mode === 'quarter' ? '重点工作' : '关键事项';
-  html += '<th class="col-num"></th><th class="col-status">状态</th><th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-hours">启动日</th><th class="col-hours">交付日</th><th class="col-remaining" style="min-width:80px">剩余日</th><th class="col-hours">实际完成日</th>' +
+  var _colgroupYear = '<colgroup><col style="width:56px"><col style="width:90px"><col style="width:180px"><col style="width:80px"><col style="width:150px"><col style="width:120px"><col style="width:180px"><col style="width:115px"><col style="width:115px"><col style="width:72px"><col style="width:90px"><col style="width:150px"><col style="width:150px"></colgroup>';
+  var _colgroupOther = '<colgroup><col style="width:56px"><col style="width:90px"><col style="width:180px"><col style="width:80px"><col style="width:115px"><col style="width:115px"><col style="width:80px"><col style="width:115px"><col style="width:48px"><col style="width:72px"><col style="width:90px"><col style="width:90px"><col style="width:150px"></colgroup>';
+  var html = '<div class="wp-table-x-scroll"><div class="wp-table-area"><div class="wp-table-wrap"><table class="wp-table wp-main-table pp-table">' + (_isYearMode ? _colgroupYear : _colgroupOther) + '<thead><tr>';
+  var _workColLabel = plan.mode === 'month' ? '关键事项' : '重点工作';
+  html += '<th class="col-num"></th><th class="col-status">状态</th>' +
     (_isYearMode
-      ? '<th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-score">阶段性进展</th>'
-      : '<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级支持与反馈</th>');
+      ? '<th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-goaltype">目标关联类型</th><th class="col-bizmetric">关联经营指标</th><th class="col-expect">预期成果及完成标准</th><th class="col-hours">开始时间</th><th class="col-hours">计划完成时间</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">上级建议与反馈</th><th class="col-progress">当前进度</th>'
+      : '<th class="col-work">' + _workColLabel + '</th><th class="col-goal">优先级</th><th class="col-hours">启动日</th><th class="col-hours">交付日</th><th class="col-remaining" style="min-width:80px">剩余日</th><th class="col-hours">实际完成日</th>' +
+        '<th class="col-score">积分</th><th class="col-supporters">协同人</th><th class="col-collab-status">协同状态</th><th class="col-remarks">所需支持</th><th class="col-boss" style="white-space:normal;overflow:visible">上级支持与反馈</th>');
   html += '</tr></thead><tbody>';
   var seq = 0;
   var rowRender = function (jj, isCarried) {
@@ -730,23 +759,32 @@ function _ppBuildTable(plan) {
     r += '<td class="' + edCls + ' col-status" data-field="tasks.' + jj + '.status" data-type="select" data-opts="' + _PP_STATUS_OPTIONS.join(',') + '"' + edClick + '>' + (tt.status ? _renderStatusDot(tt.status) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
     r += '<td class="' + edCls + ' col-work" data-field="tasks.' + jj + '.work" data-type="textarea"' + edClick + '>' + (tt.work ? _h(tt.work) : '<span style="color:var(--placeholder);font-style:normal">点击填写</span>') + cfTag + '</td>';
     var goalRaw = tt.goal || '';
-    var goalPriClass = goalRaw === '重要紧急' ? 'pri-urgent' : goalRaw === '重要不急' ? 'pri-important' : goalRaw === '日常紧急' ? 'pri-daily-urgent' : goalRaw === '日常事项' ? 'pri-daily-routine' : '';
-    r += '<td class="' + edCls + ' col-goal ' + goalPriClass + '" data-field="tasks.' + jj + '.goal" data-type="select" data-opts="' + _PP_GOAL_OPTIONS.join(',') + '"' + edClick + '>' + (goalRaw ? _renderWPPriorityValue(goalRaw, goalRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
-    r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.startDate" data-type="date"' + edClick + '>' + (tt.startDate ? _h(tt.startDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
-    r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.plannedDate" data-type="date"' + edClick + '>' + (tt.plannedDate ? _h(tt.plannedDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
-    r += '<td class="col-remaining" style="text-align:center;font-size:12px">' + _calcRemainingDays(tt.plannedDate || '', tt.actualDate || '') + '</td>';
-    r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.actualDate" data-type="date"' + edClick + '>' + (tt.actualDate ? _h(tt.actualDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
-    // ★ V0.7.2h：季度/月度积分列在中间（原位置），年度则移到「上级阅评」位置并删上级阅评
-    if (!_isYearMode) {
-      r += _renderTaskScoreCell(plan, jj);
-    }
-    r += '<td class="' + edCls + ' col-supporters" data-field="tasks.' + jj + '.supporters" data-type="supporters"' + edClick + '>' + _renderSupportersCell(plan, jj, tt.supporters) + '</td>';
-    r += '<td class="col-collab-status">' + _ppRenderCollabStatusCell(plan, jj, tt.supporters) + '</td>';
-    r += '<td class="' + edCls + ' col-remarks" data-field="tasks.' + jj + '.remarks" data-type="textarea"' + edClick + '>' + (tt.remarks ? _h(tt.remarks) : '<span style="color:var(--placeholder);font-style:normal">所需支持</span>') + '</td>';
     if (_isYearMode) {
-      // 年度协同任务区：积分列移到「上级阅评」位置（列头改称「阶段性进展」），删除上级阅评
-      r += _renderTaskScoreCell(plan, jj);
+      // ★ V0.7.3j 年度列序：优先级(高/中/低/待定) → 目标关联类型 → 关联经营指标 → 预期成果及完成标准 → 开始/计划完成时间 → 协同 → 上级建议与反馈 → 当前进度
+      var goalPriClassY = _ppYearGoalClass(goalRaw);
+      r += '<td class="' + edCls + ' col-goal ' + goalPriClassY + '" data-field="tasks.' + jj + '.goal" data-type="select" data-opts="' + _PP_YEAR_GOAL_OPTIONS.join(',') + '"' + edClick + '>' + (goalRaw ? _ppRenderYearGoalValue(goalRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
+      var gtRaw = tt.goalType || '';
+      r += '<td class="' + edCls + ' col-goaltype" data-field="tasks.' + jj + '.goalType" data-type="select" data-opts="' + _PP_YEAR_GOAL_TYPE_OPTIONS.join(',') + '"' + edClick + '>' + (gtRaw ? _h(gtRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
+      var bmRaw = tt.bizMetric || '';
+      r += '<td class="' + edCls + ' col-bizmetric" data-field="tasks.' + jj + '.bizMetric" data-type="select" data-opts="' + _PP_YEAR_BIZ_METRIC_OPTIONS.join(',') + '"' + edClick + '>' + (bmRaw ? _h(bmRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
+      r += '<td class="' + edCls + ' col-expect" data-field="tasks.' + jj + '.expectResult" data-type="textarea"' + edClick + '>' + (tt.expectResult ? _h(tt.expectResult) : '<span style="color:var(--placeholder);font-style:normal">点击填写</span>') + '</td>';
+      r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.startDate" data-type="date"' + edClick + '>' + (tt.startDate ? _h(tt.startDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
+      r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.plannedDate" data-type="date"' + edClick + '>' + (tt.plannedDate ? _h(tt.plannedDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
+      r += '<td class="' + edCls + ' col-supporters" data-field="tasks.' + jj + '.supporters" data-type="supporters"' + edClick + '>' + _renderSupportersCell(plan, jj, tt.supporters) + '</td>';
+      r += '<td class="col-collab-status">' + _ppRenderCollabStatusCell(plan, jj, tt.supporters) + '</td>';
+      r += '<td class="' + edCls + ' col-remarks" data-field="tasks.' + jj + '.remarks" data-type="textarea"' + edClick + '>' + (tt.remarks ? _h(tt.remarks) : '<span style="color:var(--placeholder);font-style:normal">上级建议与反馈</span>') + '</td>';
+      r += '<td class="' + edCls + ' col-progress" data-field="tasks.' + jj + '.progressText" data-type="textarea"' + edClick + '>' + (tt.progressText ? _h(tt.progressText) : '<span style="color:var(--placeholder);font-style:normal">点击填写</span>') + '</td>';
     } else {
+      var goalPriClass = goalRaw === '重要紧急' ? 'pri-urgent' : goalRaw === '重要不急' ? 'pri-important' : goalRaw === '日常紧急' ? 'pri-daily-urgent' : goalRaw === '日常事项' ? 'pri-daily-routine' : '';
+      r += '<td class="' + edCls + ' col-goal ' + goalPriClass + '" data-field="tasks.' + jj + '.goal" data-type="select" data-opts="' + _PP_GOAL_OPTIONS.join(',') + '"' + edClick + '>' + (goalRaw ? _renderWPPriorityValue(goalRaw, goalRaw) : '<span style="color:var(--placeholder);font-style:normal">选择</span>') + '</td>';
+      r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.startDate" data-type="date"' + edClick + '>' + (tt.startDate ? _h(tt.startDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
+      r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.plannedDate" data-type="date"' + edClick + '>' + (tt.plannedDate ? _h(tt.plannedDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
+      r += '<td class="col-remaining" style="text-align:center;font-size:12px">' + _calcRemainingDays(tt.plannedDate || '', tt.actualDate || '') + '</td>';
+      r += '<td class="' + edCls + ' col-hours" data-field="tasks.' + jj + '.actualDate" data-type="date"' + edClick + '>' + (tt.actualDate ? _h(tt.actualDate) : '<span style="color:var(--placeholder);font-style:normal">点击选择日期</span>') + '</td>';
+      r += _renderTaskScoreCell(plan, jj);
+      r += '<td class="' + edCls + ' col-supporters" data-field="tasks.' + jj + '.supporters" data-type="supporters"' + edClick + '>' + _renderSupportersCell(plan, jj, tt.supporters) + '</td>';
+      r += '<td class="col-collab-status">' + _ppRenderCollabStatusCell(plan, jj, tt.supporters) + '</td>';
+      r += '<td class="' + edCls + ' col-remarks" data-field="tasks.' + jj + '.remarks" data-type="textarea"' + edClick + '>' + (tt.remarks ? _h(tt.remarks) : '<span style="color:var(--placeholder);font-style:normal">所需支持</span>') + '</td>';
       var bossEditable = bossCanEdit && !lockAll;
       r += '<td class="col-boss' + (bossEditable ? ' editable' : '') + '"' + (bossEditable ? ' data-field="tasks.' + jj + '.bossFeedback" data-type="textarea" onclick="ppStartEditCell(this)"' : '') + '>' + (tt.bossFeedback ? _h(tt.bossFeedback) : '<span style="color:var(--placeholder);font-style:normal">上级建议</span>') + '</td>';
     }
@@ -1296,8 +1334,8 @@ function _ppCalcScore(plan) {
     if (!tt.work || !tt.work.trim()) { scores.push(0); continue; }
     if (tt.collab_from) { scores.push(0); continue; }
     if (!tt.goal || !tt.plannedDate) { scores.push(0); continue; }
-    var sc = _TASK_SCORE_MAP[tt.goal];
-    if (!sc) { scores.push(0); continue; }
+    // ★ V0.7.3j：年度新优先级（高/中/低/待定）不在积分表内——状态照常自动推导，积分按 0 计
+    var sc = _TASK_SCORE_MAP[tt.goal] || { onTime: 0, overdue: 0, notDone: 0 };
     var actualDate = tt.actualDate || '';
     if (tt.status === '暂缓 / 搁置') {
       // 暂缓 / 搁置 → 0分，不自动判定
@@ -1352,19 +1390,29 @@ function _ppExcelCollabStatusText(plan, taskIndex, rawSupporters) {
   }
   return result.join('、');
 }
-// 行构建：复用周计划表头 WP_EXCEL_TASK_HEADERS 与标签 WP_EXCEL_LABELS
+// 行构建：复用周计划表头 WP_EXCEL_TASK_HEADERS 与标签 WP_EXCEL_LABELS；★ V0.7.3j 年度改用年度专属表头
+function _ppExcelHeaders(mode) { return mode === 'year' ? _PP_YEAR_EXCEL_HEADERS : WP_EXCEL_TASK_HEADERS; }
 function _ppBuildExcelRows(p) {
   if (typeof _ppCalcScore === 'function') _ppCalcScore(p);
   var title = p.name + ' ' + _ppPeriodExportLabel(p) + PP_MODES[p.mode] + '工作计划';
-  var rows = [[title], WP_EXCEL_TASK_HEADERS.slice()];
+  var hdrs = _ppExcelHeaders(p.mode);
+  var rows = [[title], hdrs.slice()];
   for (var i = 0; i < p.tasks.length; i++) {
     var t = p.tasks[i] || {};
     var supporters = _getTaskSupportersForDisplay(p, i, t.supporters).map(function (s) { return s.name; }).join('、');
-    rows.push([
-      p.name || '', p.dept || '', p.position || '', i + 1, t.status || '', t.work || '', t.goal || '',
-      t.startDate || '', t.plannedDate || '', _getWPRemainingDaysText(t.plannedDate || '', t.actualDate || ''),
-      t.actualDate || '', (p._taskScores && typeof p._taskScores[i] !== 'undefined' ? p._taskScores[i] : ''), supporters, _ppExcelCollabStatusText(p, i, t.supporters), t.remarks || '', t.bossFeedback || ''
-    ]);
+    if (p.mode === 'year') {
+      rows.push([
+        p.name || '', p.dept || '', p.position || '', i + 1, t.status || '', t.work || '', t.goal || '',
+        t.goalType || '', t.bizMetric || '', t.expectResult || '', t.startDate || '', t.plannedDate || '',
+        supporters, _ppExcelCollabStatusText(p, i, t.supporters), t.remarks || '', t.progressText || ''
+      ]);
+    } else {
+      rows.push([
+        p.name || '', p.dept || '', p.position || '', i + 1, t.status || '', t.work || '', t.goal || '',
+        t.startDate || '', t.plannedDate || '', _getWPRemainingDaysText(t.plannedDate || '', t.actualDate || ''),
+        t.actualDate || '', (p._taskScores && typeof p._taskScores[i] !== 'undefined' ? p._taskScores[i] : ''), supporters, _ppExcelCollabStatusText(p, i, t.supporters), t.remarks || '', t.bossFeedback || ''
+      ]);
+    }
   }
   function sparseRow(values) { var row = new Array(WP_EXCEL_TASK_HEADERS.length).fill(''); for (var key in values) row[Number(key)] = values[key]; return row; }
   rows.push([]);
@@ -1384,9 +1432,11 @@ function _ppExportPlanToExcel(p) {
   if (!p) { _showAlert('请先选择要导出的计划', '提示', 2000); return; }
   if (typeof XLSX === 'undefined' || typeof XLSX.utils === 'undefined') { _showAlert('Excel导出组件未加载完成，请稍后重试', '提示', 2000); return; }
   try {
-    var rows = _ppBuildExcelRows(p), hdrs = WP_EXCEL_TASK_HEADERS, taskCount = p.tasks.length;
+    var rows = _ppBuildExcelRows(p), hdrs = _ppExcelHeaders(p.mode), taskCount = p.tasks.length;
     var ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 6 }, { wch: 12 }, { wch: 48 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 20 }, { wch: 28 }, { wch: 30 }, { wch: 34 }];
+    ws['!cols'] = p.mode === 'year'
+      ? [{ wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 6 }, { wch: 12 }, { wch: 40 }, { wch: 9 }, { wch: 20 }, { wch: 12 }, { wch: 30 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 26 }, { wch: 26 }, { wch: 22 }]
+      : [{ wch: 9 }, { wch: 12 }, { wch: 16 }, { wch: 6 }, { wch: 12 }, { wch: 48 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 20 }, { wch: 28 }, { wch: 30 }, { wch: 34 }];
     ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: hdrs.length - 1 } }];
     if (taskCount > 1) {
       for (var mc = 0; mc < 3; mc++) ws['!merges'].push({ s: { r: 2, c: mc }, e: { r: 1 + taskCount, c: mc } });
@@ -1415,10 +1465,12 @@ function _ppExportPlanToExcel(p) {
         if (r === 1) { ws[ref].s = headStyle; continue; }
         var isTask = r >= 2 && r < 2 + taskCount;
         var isFeedbackLabel = !isTask && Object.keys(WP_EXCEL_LABELS).some(function (k) { return ws[ref].v === WP_EXCEL_LABELS[k]; });
+        // 年度新列序左对齐列：重点工作(5)/目标关联类型(7)/关联经营指标(8)/预期成果及完成标准(9)/上级建议与反馈(14)/当前进度(15)
+        var leftCols = p.mode === 'year' ? [5, 7, 8, 9, 14, 15] : [5, 13, 14, 15];
         ws[ref].s = {
           font: { sz: 9, name: 'Microsoft YaHei', bold: isFeedbackLabel },
           fill: { fgColor: { rgb: isFeedbackLabel ? 'F0F5F8' : (isTask && (r % 2 === 0) ? 'F5F8FC' : 'FFFFFF') } },
-          alignment: { horizontal: isTask && [5, 13, 14, 15].indexOf(c) < 0 ? 'center' : 'left', vertical: isTask || isFeedbackLabel ? 'center' : 'top', wrapText: true },
+          alignment: { horizontal: isTask && leftCols.indexOf(c) < 0 ? 'center' : 'left', vertical: isTask || isFeedbackLabel ? 'center' : 'top', wrapText: true },
           border: headStyle.border
         };
       }
@@ -1439,6 +1491,38 @@ function ppImportPlan() {
   var input = document.getElementById('ppImportFileInput');
   if (input) input.click();
 }
+// ★ V0.7.3j：按表头名构建列映射（见 handlePPImport 注释），新旧模板与两种导出布局均可解析
+function _ppImportColMap(headerRow) {
+  var map = {};
+  for (var c = 0; c < headerRow.length; c++) {
+    var h = String(headerRow[c] || '').replace(/\s/g, '');
+    if (h === '序号') map.seq = c;
+    else if (h === '完成状态' || h === '状态') map.status = c;
+    else if (h === '任务项' || h === '关键目标' || h === '重点工作') map.work = c;
+    else if (h === '优先级') map.goal = c;
+    else if (h === '目标关联类型') map.goalType = c;
+    else if (h === '关联经营指标') map.bizMetric = c;
+    else if (h === '预期成果及完成标准' || h === '预期成果') map.expectResult = c;
+    else if (h === '启动日' || h === '启动日期' || h === '开始时间') map.startDate = c;
+    else if (h === '交付日' || h === '计划完成时间' || h === '计划完成日期') map.plannedDate = c;
+    else if (h === '实际完成日') map.actualDate = c;
+    else if (h === '积分' || h === '阶段性进展') map.score = c;
+    else if (h === '协同人') map.supporters = c;
+    else if (h === '所需支持' || h === '上级建议与反馈') map.remarks = c;
+    else if (h === '上级支持与反馈') map.bossFeedback = c;
+    else if (h === '当前进度') map.progressText = c;
+  }
+  return map;
+}
+// 年度旧优先级值归一到新四类（重要紧急→高、重要不急→中、日常紧急→低、日常事项→待定），新值原样保留
+function _ppNormalizeYearGoal(raw) {
+  var v = String(raw || '').trim();
+  if (v === '重要紧急') return '高';
+  if (v === '重要不急') return '中';
+  if (v === '日常紧急') return '低';
+  if (v === '日常事项') return '待定';
+  return v;
+}
 async function handlePPImport(input) {
   var plan = _ppState.plan; if (!plan) { input.value = ''; return; }
   if (typeof XLSX === 'undefined') { _showAlert('Excel 组件未加载，请稍后重试。', '提示', 2000); input.value = ''; return; }
@@ -1449,18 +1533,49 @@ async function handlePPImport(input) {
     var wb = XLSX.read(new Uint8Array(buffer), { type: 'array' });
     var ws = wb.Sheets[wb.SheetNames[0]];
     var data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    // ★ V0.7.3j 导入归一：按表头名定位表头行与列（不再依赖固定列位），
+    // 兼容年度新模板（重点工作/开始时间/计划完成时间/上级建议与反馈/当前进度）与旧模板（任务项/关键目标/启动日/交付日/所需支持/上级支持与反馈），
+    // 同时兼容带或不带姓名/部门/岗位三列两种导出布局；季度/月度导入路径随之统一。
     var headerIdx = -1;
-    for (var i = 0; i < data.length; i++) { if (data[i][0] === '序号' && data[i][2] === '任务项') { headerIdx = i; break; } }
-    if (headerIdx < 0) { _showAlert('未找到任务表头（序号/任务项），请使用导出的计划文件格式。', '⚠️ 导入失败', true); input.value = ''; return; }
+    for (var i = 0; i < data.length; i++) {
+      var hr = data[i];
+      if (!hr) continue;
+      var hasSeq = false, hasWork = false;
+      for (var hc = 0; hc < hr.length; hc++) {
+        var htext = String(hr[hc] || '').replace(/\s/g, '');
+        if (htext === '序号') hasSeq = true;
+        if (htext === '任务项' || htext === '关键目标' || htext === '重点工作') hasWork = true;
+      }
+      if (hasSeq && hasWork) { headerIdx = i; break; }
+    }
+    if (headerIdx < 0) { _showAlert('未找到任务表头（序号/任务项/重点工作），请使用导出的计划文件格式。', '⚠️ 导入失败', true); input.value = ''; return; }
+    var colMap = _ppImportColMap(data[headerIdx]);
+    function _cell(row, c) { return (typeof c === 'number' && c >= 0 && c < row.length) ? row[c] : ''; }
     var tasks = [];
     for (var r = headerIdx + 1; r < data.length; r++) {
       var row = data[r];
-      if (!row[2] && !row[0]) { if (String(row[0] || '').indexOf('【') === 0) break; continue; }
+      if (!row) continue;
       if (String(row[0] || '').indexOf('【') === 0) break;
+      var workVal = String(_cell(row, colMap.work) || '');
+      var seqVal = String(_cell(row, colMap.seq) || '');
+      if (!workVal && !seqVal) continue;
       var t = _ppBlankTask(0);
-      t.status = row[1] || ''; t.work = String(row[2] || ''); t.goal = row[3] || '';
-      t.startDate = row[4] || ''; t.plannedDate = row[5] || ''; t.actualDate = row[7] || '';
-      t.score = row[8] === '—' ? '' : row[8]; t.supporters = row[9] || ''; t.remarks = row[10] || ''; t.bossFeedback = row[11] || '';
+      t.status = String(_cell(row, colMap.status) || '').trim();
+      t.work = workVal;
+      t.goal = String(_cell(row, colMap.goal) || '').trim();
+      if (plan.mode === 'year') t.goal = _ppNormalizeYearGoal(t.goal);
+      t.goalType = String(_cell(row, colMap.goalType) || '').trim();
+      t.bizMetric = String(_cell(row, colMap.bizMetric) || '').trim();
+      t.expectResult = String(_cell(row, colMap.expectResult) || '');
+      t.startDate = String(_cell(row, colMap.startDate) || '').trim();
+      t.plannedDate = String(_cell(row, colMap.plannedDate) || '').trim();
+      t.actualDate = String(_cell(row, colMap.actualDate) || '').trim();
+      var scoreVal = _cell(row, colMap.score);
+      t.score = scoreVal === '—' ? '' : String(scoreVal || '');
+      t.supporters = String(_cell(row, colMap.supporters) || '').trim();
+      t.remarks = String(_cell(row, colMap.remarks) || '');
+      t.bossFeedback = String(_cell(row, colMap.bossFeedback) || '');
+      t.progressText = String(_cell(row, colMap.progressText) || '');
       if (t.work || t.status || t.goal) tasks.push(t);
     }
     if (!tasks.length) { _showAlert('文件中没有可导入的任务行。', '提示', 2000); input.value = ''; return; }
