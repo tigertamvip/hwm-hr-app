@@ -466,6 +466,16 @@ function ppRenderView() {
     if (_ppCollabViewState.key !== ck || _ppCollabViewState.status === 'error') _ppLoadCollabRequests();
   } catch (e) {}
   if (typeof _apRefreshPanel === 'function') { try { _apRefreshPanel(); } catch (e) {} }
+  // ★ V0.7.3o：驾驶舱/经营业绩的异步数据加载（对齐地图 + 经营数据，授权后按年/部门缓存命中跳过）
+  try {
+    if (plan.mode === 'year' && typeof _ppExecRole === 'function') {
+      var execRole = _ppExecRole(plan);
+      if (execRole.show) {
+        if (typeof _ppBizLoad === 'function' && _ppBizState.year !== plan.year) _ppBizLoad(plan.year);
+        if (typeof _ppAlignFetch === 'function') _ppAlignFetch(plan);
+      }
+    }
+  } catch (e) {}
 }
 
 function _ppBuildHTML(plan) {
@@ -520,6 +530,9 @@ function _ppBuildHTML(plan) {
   }
   html += '</div>';
   html += '</div>';
+  // ★ V0.7.3o：中心负责人驾驶舱（功能区）→ 经营业绩区（保密数据），Tiger 2026-12-31 定稿；双闸门函数内部自行判定，未授权返回空串
+  html += _ppRenderCockpitSection(plan);
+  html += _ppRenderBizSection(plan);
   // 备忘录（输入即自动保存，四期共用样式）
   var memoEditable = !viewingName;
   html += '<div class="wp-overview-memo wp-overview-memo--always wp-overview-memo--' + plan.mode + '"><div class="wp-overview-memo-title">备忘录' + (memoEditable ? '<span>（输入即自动保存）</span>' : '') + '</div><textarea id="wpMemoPad" data-mode="' + plan.mode + '" oninput="ppMemoInput(this)"' + (memoEditable ? '' : ' readonly') + ' placeholder="' + (memoEditable ? '随手记一笔：待办提醒、临时想法、要跟进的小事…' : '（本期暂无便签）') + '">' + _h(plan.memo || '') + '</textarea></div>';
@@ -1440,6 +1453,292 @@ function ppTeamRiskDel(idx) {
   plan.risks.splice(idx, 1);
   savePPPlan(plan);
   ppRenderView();
+}
+
+// ---------- 中心负责人驾驶舱（功能区）+ 经营业绩区（Tiger 2026-12-31 定稿，V0.7.3o） ----------
+// 保密边界：仅年度计划页、且归属人=中心负责人/总经理、且查看者=中心负责人/总经理/admin 时渲染；
+// 普通员工/部门负责人页面连 HTML 都不生成。经营数据只有总经理可编辑，中心负责人只读。
+// 数据链路：Supabase hwm_biz_performance 表（单年单行）+ localStorage 缓存 + realtime 订阅实时同步。
+
+// ---------- 角色闸门 ----------
+function _ppExecRole(plan) {
+  function isCH(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && (USERS[uid].org_role === 'center_head' || USERS[uid].role === 'center_head')); }
+  function isGM(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && USERS[uid].position === '总经理'); }
+  var ownerUid = (typeof _getWPPlanOwnerUid === 'function') ? _getWPPlanOwnerUid(plan) : null;
+  var viewerUid = (typeof currentUser !== 'undefined' && currentUser && currentUser._uid) || '';
+  var viewerAdmin = !!(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+  var ownerOK = isCH(ownerUid) || isGM(ownerUid);
+  var viewerOK = isCH(viewerUid) || isGM(viewerUid) || viewerAdmin;
+  return { show: ownerOK && viewerOK, canEditBiz: isGM(viewerUid) };
+}
+
+// ---------- 经营业绩数据层 ----------
+var _ppBizState = { year: null, data: null, status: 'idle' };
+var _ppBizChannel = null;
+var _ppBizSaveTimer = null;
+function _ppBizTable() { return window.SUPABASE_BIZ_PERFORMANCE_TABLE || 'hwm_biz_performance'; }
+function _ppBizCacheKey(y) { return 'hwm_biz_perf_' + y; }
+function _ppBizDefaults() {
+  return {
+    subtitle: '',
+    indicators: [
+      { key: 'revenue', name: '营业收入', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' },
+      { key: 'profit', name: '利润总额', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' },
+      { key: 'costrate', name: '成本费用率', target: '', actual: '', dept: '财务部', direction: 'down', unit: '%' },
+      { key: 'cashflow', name: '经营现金流', target: '', actual: '', dept: '财务部', direction: 'up', unit: '万' }
+    ]
+  };
+}
+// 云端 payload 与默认结构合并（保证四个默认指标齐全、字段齐全）
+function _ppBizMerge(payload) {
+  var base = _ppBizDefaults();
+  if (!payload || typeof payload !== 'object') return base;
+  if (typeof payload.subtitle === 'string') base.subtitle = payload.subtitle;
+  if (Array.isArray(payload.indicators) && payload.indicators.length) {
+    var merged = [];
+    for (var i = 0; i < payload.indicators.length; i++) {
+      var ind = payload.indicators[i] || {};
+      merged.push({
+        key: ind.key || ('ind' + i), name: ind.name || '',
+        target: ind.target != null ? String(ind.target) : '', actual: ind.actual != null ? String(ind.actual) : '',
+        dept: ind.dept || '财务部', direction: ind.direction === 'down' ? 'down' : 'up', unit: ind.unit || '万'
+      });
+    }
+    base.indicators = merged;
+  }
+  return base;
+}
+function _ppBizLoad(year) {
+  _ppBizState.year = year;
+  _ppBizState.status = 'loading';
+  try { var c = localStorage.getItem(_ppBizCacheKey(year)); if (c) _ppBizState.data = _ppBizMerge(JSON.parse(c)); } catch (e) {}
+  if (!_ppBizState.data) _ppBizState.data = _ppBizDefaults();
+  _ppBizState.status = 'ready';
+  if (typeof supabase === 'undefined' || !supabase || !supabase.from) return;
+  supabase.from(_ppBizTable()).select('*').eq('year', year).limit(1).then(function (resp) {
+    if (resp.error || !resp.data || !resp.data.length || !resp.data[0].payload) return;
+    _ppBizState.data = _ppBizMerge(resp.data[0].payload);
+    try { localStorage.setItem(_ppBizCacheKey(year), JSON.stringify(_ppBizState.data)); } catch (e) {}
+    if (!_ppState.editCell) ppRenderView();
+  });
+  _ppBizSubscribe();
+}
+function _ppBizSubscribe() {
+  if (_ppBizChannel || typeof supabase === 'undefined' || !supabase || !supabase.channel) return;
+  try {
+    _ppBizChannel = supabase.channel('hwm-biz-performance-live').on('postgres_changes', { event: '*', schema: 'public', table: _ppBizTable() }, function () {
+      var y = _ppBizState.year;
+      if (!y) return;
+      supabase.from(_ppBizTable()).select('*').eq('year', y).limit(1).then(function (resp) {
+        if (resp.error || !resp.data || !resp.data.length || !resp.data[0].payload) return;
+        _ppBizState.data = _ppBizMerge(resp.data[0].payload);
+        try { localStorage.setItem(_ppBizCacheKey(y), JSON.stringify(_ppBizState.data)); } catch (e) {}
+        if (!_ppState.editCell) ppRenderView();
+      });
+    }).subscribe();
+  } catch (e) { _ppBizChannel = null; }
+}
+// GM 编辑（blur 保存）：subtitle / target / actual / dept
+function ppBizEdit(el) {
+  var data = _ppBizState.data; if (!data) return;
+  var f = el.dataset.bizField, idx = el.dataset.bizIdx;
+  if (f === 'subtitle') { data.subtitle = el.value; }
+  else if (idx !== undefined && f) {
+    var ind = data.indicators[parseInt(idx, 10)];
+    if (!ind) return;
+    if (f === 'target' || f === 'actual') ind[f] = el.value.replace(/[^\d.]/g, '');
+    else ind[f] = el.value;
+  }
+  var year = _ppBizState.year;
+  try { localStorage.setItem(_ppBizCacheKey(year), JSON.stringify(data)); } catch (e) {}
+  if (_ppBizSaveTimer) clearTimeout(_ppBizSaveTimer);
+  _ppBizSaveTimer = setTimeout(function () {
+    if (typeof supabase === 'undefined' || !supabase || !supabase.from) return;
+    supabase.from(_ppBizTable()).upsert({ year: year, payload: data, updated_by: (currentUser && currentUser.name) || '', updated_at: new Date().toISOString() }, { onConflict: 'year' }).then(function (r) {
+      if (r.error && typeof showToast === 'function') showToast('⚠️ 经营数据同步失败：' + r.error.message);
+    });
+  }, 600);
+  if (!_ppState.editCell) ppRenderView();
+}
+// ---------- 经营业绩计算 ----------
+function _ppBizNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.-]/g, '')); return isNaN(n) ? null : n; }
+function _ppBizFmt(v, unit) {
+  var n = _ppBizNum(v); if (n === null) return '—';
+  var s = String(Math.round(n * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return s + (unit ? ' ' + unit : '');
+}
+function _ppBizGap(ind) {
+  var t = _ppBizNum(ind.target), a = _ppBizNum(ind.actual);
+  if (t === null || a === null) return '—';
+  var d = Math.round((a - t) * 100) / 100;
+  var s = (d >= 0 ? '+' : '') + String(d).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return s + (ind.unit ? ' ' + ind.unit : '');
+}
+// 完成率：正/逆向统一 actual÷target（成本费用率 74/72=103% 超支语义，与截图一致）
+function _ppBizProgress(ind) {
+  var t = _ppBizNum(ind.target), a = _ppBizNum(ind.actual);
+  if (!t || a === null) return null;
+  return Math.round(a / t * 100);
+}
+// 状态推导（Tiger 定稿）：正向=完成率≥时间进度→进行中、落后→预警；逆向=实际≤目标→进行中、超标→预警
+function _ppBizStatus(ind) {
+  var t = _ppBizNum(ind.target), a = _ppBizNum(ind.actual);
+  if (ind.direction === 'down') {
+    if (t === null || a === null) return { text: '待填写', cls: 'idle' };
+    return a > t ? { text: '预警', cls: 'warn' } : { text: '进行中', cls: 'ok' };
+  }
+  var p = _ppBizProgress(ind);
+  if (p === null) return { text: '待填写', cls: 'idle' };
+  var timeProg = Math.round((new Date().getMonth() + 1) / 12 * 100);
+  return p >= timeProg ? { text: '进行中', cls: 'ok' } : { text: '预警', cls: 'warn' };
+}
+// 圆环=三项正向指标完成率均值（Tiger 定稿，成本费用率管控指标不计入）
+function _ppBizGauge(data) {
+  var ups = [];
+  var inds = (data && data.indicators) || [];
+  for (var i = 0; i < inds.length; i++) {
+    if (inds[i].direction === 'down') continue;
+    var p = _ppBizProgress(inds[i]);
+    if (p !== null) ups.push(p);
+  }
+  if (!ups.length) return null;
+  var sum = 0; for (var i = 0; i < ups.length; i++) sum += ups[i];
+  return Math.round(sum / ups.length);
+}
+// ---------- 经营业绩区渲染（image 1：圆环+副标题+指标表） ----------
+function _ppRenderBizSection(plan) {
+  if (!plan || plan.mode !== 'year') return '';
+  var role = _ppExecRole(plan);
+  if (!role.show) return '';
+  var data = _ppBizState.data || _ppBizDefaults();
+  var editable = role.canEditBiz;
+  var gauge = _ppBizGauge(data);
+  // 圆环 SVG（周长 2πr，r=52）
+  var R = 52, C = Math.round(2 * Math.PI * R);
+  var dash = gauge === null ? 0 : Math.round(C * Math.min(gauge, 100) / 100);
+  var html = '<section class="pp-biz-wrap"><div class="pp-card-head"><span class="pp-card-title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 4-7"/></svg>经营业绩</span><span class="pp-card-sub">以经营结果为导向 · 可量化 KPI' + (editable ? '（总经理可编辑，全员实时同步）' : '（总经理录入 · 实时同步）') + '</span></div>';
+  html += '<div class="pp-biz-body"><div class="pp-biz-gauge"><svg viewBox="0 0 130 130" width="112" height="112"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#E5EDF2" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#2E6A9A" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#17324D">' + (gauge === null ? '—' : gauge + '%') + '</text><text x="65" y="80" text-anchor="middle" font-size="9" fill="#8AA0B4">年度完成率</text></svg>';
+  var subVal = data.subtitle || '';
+  html += editable
+    ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><input class="pp-biz-subtitle-input" data-biz-field="subtitle" value="' + _h(subVal) + '" placeholder="如：实现营业收入同比增长15%" onblur="ppBizEdit(this)"></div>'
+    : '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>' + (subVal ? _h(subVal) : '<span class="pp-team-empty">待总经理填写年度目标</span>') + '</div>';
+  html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:110px"><col style="width:90px"><col style="width:90px"><col style="width:110px"><col style="width:90px"><col style="width:70px"><col style="width:64px"></colgroup><thead><tr><th>经营指标</th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
+  var inds = data.indicators || [];
+  for (var i = 0; i < inds.length; i++) {
+    var ind = inds[i];
+    var p = _ppBizProgress(ind);
+    var st = _ppBizStatus(ind);
+    var bar = p === null
+      ? '<span class="pp-team-empty">—</span>'
+      : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + (ind.direction === 'down' && st.cls === 'warn' ? ' warn' : '') + '" style="width:' + Math.min(p, 100) + '%"></div></div><span class="pp-progress-num">' + p + '%</span></div>';
+    var targetCell = editable ? '<input class="pp-biz-input" data-biz-idx="' + i + '" data-biz-field="target" value="' + _h(ind.target || '') + '" placeholder="目标" onblur="ppBizEdit(this)">' : _ppBizFmt(ind.target, ind.unit);
+    var actualCell = editable ? '<input class="pp-biz-input" data-biz-idx="' + i + '" data-biz-field="actual" value="' + _h(ind.actual || '') + '" placeholder="实际" onblur="ppBizEdit(this)">' : _ppBizFmt(ind.actual, ind.unit);
+    var deptCell = editable ? '<input class="pp-biz-input pp-biz-input--dept" data-biz-idx="' + i + '" data-biz-field="dept" value="' + _h(ind.dept || '') + '" onblur="ppBizEdit(this)">' : _h(ind.dept || '—');
+    html += '<tr><td style="font-weight:600;color:#1F2937">' + _h(ind.name) + '</td><td>' + targetCell + '</td><td>' + actualCell + '</td><td>' + bar + '</td><td>' + _ppBizGap(ind) + '</td><td>' + deptCell + '</td><td><span class="pp-biz-badge pp-biz-badge--' + st.cls + '">' + st.text + '</span></td></tr>';
+  }
+  html += '</tbody></table></div></div></section>';
+  return html;
+}
+
+// ---------- 目标对齐地图数据（读 hwm_annual_priorities 现成表，自给自足不依赖模块状态） ----------
+var _ppAlignState = { year: null, company: [], dept: [], deptName: '', status: 'idle', expanded: false };
+function _ppAlignFetch(plan) {
+  if (!plan || plan.mode !== 'year' || typeof supabase === 'undefined' || !supabase || !supabase.from) return;
+  var y = plan.year, dept = plan.dept || '';
+  if (_ppAlignState.year === y && _ppAlignState.deptName === dept && _ppAlignState.status === 'ready') return;
+  _ppAlignState.year = y; _ppAlignState.deptName = dept; _ppAlignState.status = 'loading';
+  supabase.from('hwm_annual_priorities').select('*').eq('year', y).then(function (resp) {
+    if (resp.error) { _ppAlignState.status = 'error'; return; }
+    var rows = resp.data || [];
+    var company = [], deptItems = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.scope === 'company') company = Array.isArray(r.items) ? r.items : [];
+      if (r.scope === 'dept' && r.scope_key === dept) deptItems = Array.isArray(r.items) ? r.items : [];
+    }
+    _ppAlignState.company = company; _ppAlignState.dept = deptItems; _ppAlignState.status = 'ready';
+    if (!_ppState.editCell) ppRenderView();
+  });
+}
+function _ppFirstNonEmpty(items) { for (var i = 0; i < (items || []).length; i++) { if (String(items[i] || '').trim()) return items[i]; } return ''; }
+function ppToggleAlignDetail() { _ppAlignState.expanded = !_ppAlignState.expanded; ppRenderView(); }
+
+// ---------- 功能区渲染（image 2：统计卡 + 目标对齐地图 + 我的团队紧凑卡） ----------
+function _ppRenderCockpitSection(plan) {
+  if (!plan || plan.mode !== 'year') return '';
+  var role = _ppExecRole(plan);
+  if (!role.show) return '';
+  var tasks = plan.tasks || [];
+  var total = 0, done = 0, doing = 0, strategic = 0;
+  for (var i = 0; i < tasks.length; i++) {
+    var t = tasks[i]; if (!t || !t.work || !String(t.work).trim()) continue;
+    total++;
+    if (t.bizMetric) strategic++;
+    if (t.status === '已完成') done++;
+    else if (t.status === '进行中') doing++;
+  }
+  var ownerUid = (typeof _getWPPlanOwnerUid === 'function') ? _getWPPlanOwnerUid(plan) : '';
+  var periodId = _ppCollabPeriodId(plan);
+  var pending = 0;
+  if (typeof _wpCollabRequests !== 'undefined' && Array.isArray(_wpCollabRequests)) {
+    for (var r = 0; r < _wpCollabRequests.length; r++) {
+      var cr = _wpCollabRequests[r];
+      if (cr && cr.week_id === periodId && cr.owner_uid === ownerUid && cr.status === 'pending') pending++;
+    }
+  }
+  var html = '<section class="pp-cockpit-wrap">';
+  // ---------- 5 个统计卡 ----------
+  var stats = [
+    { num: strategic, label: '年度战略目标', cls: 'blue', svg: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>' },
+    { num: total, label: '重点工作', cls: 'purple', svg: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 12l2 2 4-4"/>' },
+    { num: done, label: '已完成', cls: 'green', svg: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>' },
+    { num: doing, label: '进行中', cls: 'orange', svg: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+    { num: pending, label: '待协调', cls: 'red', svg: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12.01" y2="16.5"/>' }
+  ];
+  html += '<div class="pp-stat-row">';
+  for (i = 0; i < stats.length; i++) {
+    html += '<div class="pp-stat-card"><div class="pp-stat-icon pp-stat-icon--' + stats[i].cls + '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + stats[i].svg + '</svg></div><div class="pp-stat-body"><div class="pp-stat-num">' + stats[i].num + '</div><div class="pp-stat-label">' + stats[i].label + '</div></div></div>';
+  }
+  html += '</div>';
+  // ---------- 目标对齐地图 + 我的团队紧凑卡 ----------
+  html += '<div class="pp-cockpit-grid">';
+  var companyTitle = _ppFirstNonEmpty(_ppAlignState.company) || '待总经理发布';
+  var deptTitle = _ppFirstNonEmpty(_ppAlignState.dept) || '待中心负责人发布';
+  var arrowSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>';
+  html += '<div class="pp-align-card"><div class="pp-card-head"><span class="pp-card-title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>目标对齐地图</span><span class="pp-team-more" onclick="ppToggleAlignDetail()">' + (_ppAlignState.expanded ? '收起' : '查看详情') + arrowSvg + '</span></div>';
+  html += '<div class="pp-align-tree"><div class="pp-align-node pp-align-node--top"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#B4690E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l-2 7h3l-7 11 1-8H8l2-3z" fill="none"/><path d="M8 21h8" stroke="none"/></svg><div class="pp-align-node-body"><div class="pp-align-node-title">公司战略目标</div><div class="pp-align-node-sub">' + _h(companyTitle) + '</div></div></div>';
+  html += '<div class="pp-align-branches"><div class="pp-align-node"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 4-7"/></svg><div class="pp-align-node-body"><div class="pp-align-node-title">业务发展目标</div><div class="pp-align-node-sub">实现业务持续增长</div></div></div><div class="pp-align-node"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><div class="pp-align-node-body"><div class="pp-align-node-title">组织能力目标</div><div class="pp-align-node-sub">打造高效专业团队</div></div></div></div>';
+  html += '<div class="pp-align-node pp-align-node--bottom"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#B4690E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.7 1.6 6.8-6.2-3.5-6.2 3.5 1.6-6.8L2.2 9l6.9-.7z"/></svg><div class="pp-align-node-body"><div class="pp-align-node-title">部门年度重点工作</div><div class="pp-align-node-sub">' + _h(deptTitle) + '</div></div></div></div>';
+  if (_ppAlignState.expanded) {
+    html += '<div class="pp-align-detail"><div class="pp-align-detail-col"><div class="pp-align-detail-title">公司三件大事</div>';
+    for (i = 0; i < 3; i++) html += '<div class="pp-align-detail-item">' + (String((_ppAlignState.company || [])[i] || '').trim() ? _h(_ppAlignState.company[i]) : '<span class="pp-team-empty">—</span>') + '</div>';
+    html += '</div><div class="pp-align-detail-col"><div class="pp-align-detail-title">' + _h(plan.dept || '部门') + '三件大事</div>';
+    for (i = 0; i < 3; i++) html += '<div class="pp-align-detail-item">' + (String((_ppAlignState.dept || [])[i] || '').trim() ? _h(_ppAlignState.dept[i]) : '<span class="pp-team-empty">—</span>') + '</div>';
+    html += '</div></div>';
+  }
+  html += '</div>';
+  // ---------- 我的团队紧凑卡 ----------
+  var team = _ppTeamPanelData(plan);
+  var memberNames = team ? team.direct.concat(team.indirect) : [];
+  var dirs = [];
+  var rowsHtml = '';
+  var checkSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#23754E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
+  for (i = 0; i < memberNames.length; i++) {
+    var m = _ppTeamMemberRow(memberNames[i], plan.year);
+    if (m.keyWork && dirs.indexOf(m.keyWork) < 0 && dirs.length < 3) dirs.push(m.keyWork);
+  }
+  for (i = 0; i < Math.min(memberNames.length, 5); i++) {
+    var mm = _ppTeamMemberRow(memberNames[i], plan.year);
+    var photo = (typeof window !== 'undefined' && window.__EMPLOYEE_PHOTOS__ && window.__EMPLOYEE_PHOTOS__[mm.name]) || '';
+    var badge = mm.pct === null ? { t: '未填写', c: 'idle' } : mm.pct === 100 ? { t: '已完成', c: 'ok' } : mm.pct > 0 ? { t: '进行中', c: 'doing' } : { t: '待推进', c: 'warn' };
+    rowsHtml += '<div class="pp-team-mini-row"><span class="pp-team-avatar">' + (photo ? '<img src="' + photo + '" alt="">' : _h(mm.name.charAt(0))) + '</span><div class="pp-team-mini-body"><div class="pp-team-mini-name">' + _h(mm.name) + (mm.position ? ' · ' + _h(mm.position) : '') + '</div><div class="pp-team-mini-work">' + (mm.keyWork ? _h(mm.keyWork) : '—') + '</div></div>' + (mm.pct === null ? '<span class="pp-team-empty">—</span>' : '<div class="pp-progress" style="min-width:80px"><div class="pp-progress-track"><div class="pp-progress-fill' + (mm.pct === 100 ? ' done' : '') + '" style="width:' + mm.pct + '%"></div></div><span class="pp-progress-num">' + mm.pct + '%</span></div>') + '<span class="pp-mini-badge pp-mini-badge--' + badge.c + '">' + badge.t + '</span></div>';
+  }
+  html += '<div class="pp-align-card"><div class="pp-card-head"><span class="pp-card-title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>我的团队</span></div>';
+  html += '<div class="pp-team-mini-head"><div class="pp-team-mini-count"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2E6A9A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="pp-team-mini-num">' + memberNames.length + ' 人</span><span class="pp-team-mini-cap">我的团队成员</span></div><div class="pp-team-mini-dirs"><div class="pp-team-mini-dirs-title">团队年度重点方向</div>' + (dirs.length ? '' : '<div class="pp-team-empty">—</div>');
+  for (i = 0; i < dirs.length; i++) html += '<div class="pp-team-mini-dir">' + checkSvg + '<span>' + _h(dirs[i]) + '</span></div>';
+  html += '</div></div>' + (rowsHtml || '<div class="pp-team-empty">暂无团队成员</div>') + '</div>';
+  html += '</div></section>';
+  return html;
 }
 
 // ---------- 共享 ----------

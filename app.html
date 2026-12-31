@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.3n" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-31-23-50 -->
+<meta name="version" content="V0.7.3o" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2027-01-01-00-16 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2285,6 +2285,73 @@ body{
 .pp-risk-del{cursor:pointer;color:#8AA0B4;display:inline-flex}
 .pp-risk-del:hover{color:#B4453C}
 .pp-risk-add{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#2E6A9A;cursor:pointer;margin-top:6px;background:none;border:none;padding:0;font-family:inherit}
+/* ★ V0.7.3o: 中心负责人驾驶舱（功能区）+ 经营业绩区（保密数据，仅中心负责人/总经理可见） */
+.pp-cockpit-wrap{margin:12px 0}
+.pp-stat-row{display:flex;gap:12px;margin-bottom:14px}
+.pp-stat-card{flex:1;background:#fff;border:1px solid #E5EDF2;border-radius:6px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(23,50,77,.05)}
+.pp-stat-icon{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pp-stat-icon--blue{background:#E8F0FE;color:#2E6A9A}
+.pp-stat-icon--purple{background:#F0EAF8;color:#6B5B95}
+.pp-stat-icon--green{background:#E7F5EE;color:#23754E}
+.pp-stat-icon--orange{background:#FDF3E3;color:#B4690E}
+.pp-stat-icon--red{background:#FBEAE9;color:#B4453C}
+.pp-stat-num{font-size:20px;font-weight:700;color:#17324D;line-height:1.1}
+.pp-stat-label{font-size:11px;color:#8AA0B4;margin-top:2px}
+.pp-cockpit-grid{display:flex;gap:14px;align-items:stretch}
+@media(max-width:1100px){.pp-cockpit-grid{flex-direction:column}}
+.pp-align-card{flex:1;background:#fff;border:1px solid #E5EDF2;border-radius:6px;padding:16px 18px;box-shadow:0 1px 3px rgba(23,50,77,.05)}
+.pp-align-tree{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pp-align-node{display:flex;align-items:center;gap:8px;background:#F5F7FA;border:1px solid #E5EDF2;border-radius:4px;padding:8px 14px;max-width:100%;box-sizing:border-box}
+.pp-align-node--top{background:#EFF4FA;border-color:#B9CCDD}
+.pp-align-node--bottom{background:#F3F8F4;border-color:#BFDCC8}
+.pp-align-branches{display:flex;gap:24px;position:relative;padding-top:8px}
+.pp-align-branches::before{content:"";position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:60%;height:10px;border-left:1.5px solid #B9CCDD;border-right:1.5px solid #B9CCDD;border-top:1.5px solid #B9CCDD;border-radius:4px 4px 0 0}
+.pp-align-node-title{font-size:12px;font-weight:600;color:#17324D;white-space:nowrap}
+.pp-align-node-sub{font-size:11px;color:#5A6B7D;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-align-detail{display:flex;gap:14px;margin-top:12px;border-top:1px solid #E5EDF2;padding-top:12px}
+.pp-align-detail-col{flex:1}
+.pp-align-detail-title{font-size:11px;font-weight:600;color:#8AA0B4;margin-bottom:6px}
+.pp-align-detail-item{font-size:12px;color:#1F2937;padding:4px 8px;background:#F5F7FA;border-radius:4px;margin-bottom:4px}
+.pp-team-mini-head{display:flex;gap:16px;margin-bottom:12px}
+.pp-team-mini-count{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#F5F7FA;border:1px solid #E5EDF2;border-radius:4px;padding:10px 14px;min-width:86px;flex-shrink:0}
+.pp-team-mini-num{font-size:17px;font-weight:700;color:#17324D;margin-top:2px}
+.pp-team-mini-cap{font-size:10px;color:#8AA0B4;margin-top:2px}
+.pp-team-mini-dirs{flex:1;min-width:0}
+.pp-team-mini-dirs-title{font-size:11px;font-weight:600;color:#8AA0B4;margin-bottom:6px}
+.pp-team-mini-dir{display:flex;align-items:center;gap:6px;font-size:12px;color:#1F2937;margin-bottom:4px}
+.pp-team-mini-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #F1F4F9}
+.pp-team-mini-body{flex:1;min-width:0}
+.pp-team-mini-name{font-size:12px;font-weight:600;color:#1F2937}
+.pp-team-mini-work{font-size:11px;color:#8AA0B4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-mini-badge{font-size:10px;padding:2px 8px;border-radius:4px;white-space:nowrap;flex-shrink:0}
+.pp-mini-badge--ok{background:#E7F5EE;color:#23754E}
+.pp-mini-badge--doing{background:#E8F0FE;color:#2E6A9A}
+.pp-mini-badge--warn{background:#FDF3E3;color:#B4690E}
+.pp-mini-badge--idle{background:#F1F4F9;color:#8AA0B4}
+.pp-biz-wrap{margin:0 0 14px;background:#fff;border:1px solid #E5EDF2;border-radius:6px;padding:16px 18px;box-shadow:0 1px 3px rgba(23,50,77,.05)}
+.pp-biz-body{display:flex;gap:20px;align-items:flex-start}
+@media(max-width:1100px){.pp-biz-body{flex-direction:column}}
+.pp-biz-gauge{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:4px}
+.pp-biz-subtitle{display:flex;align-items:center;gap:5px;font-size:11px;color:#5A6B7D;max-width:180px}
+.pp-biz-subtitle svg{color:#2E6A9A;flex-shrink:0}
+.pp-biz-subtitle-input{width:140px;border:1px solid transparent;border-radius:4px;padding:3px 6px;font-size:11px;font-family:inherit;color:#1F2937;background:transparent;box-sizing:border-box}
+.pp-biz-subtitle-input:hover{border-color:#D8E0E8}
+.pp-biz-subtitle-input:focus{border-color:#3B7DB4;outline:none;background:#fff}
+.pp-biz-subtitle-input::placeholder{color:#B7C3CF;font-style:italic}
+.pp-biz-table-wrap{flex:1;min-width:0;overflow-x:auto}
+.pp-biz-table{width:100%;border-collapse:collapse;font-size:12px}
+.pp-biz-table th{text-align:left;color:#8AA0B4;font-weight:500;padding:6px 8px;border-bottom:1px solid #E5EDF2;font-size:11px}
+.pp-biz-table td{padding:8px;border-bottom:1px solid #F1F4F9;vertical-align:middle;color:#1F2937}
+.pp-biz-input{width:64px;border:1px solid transparent;border-radius:4px;padding:3px 6px;font-size:12px;font-family:inherit;color:#17324D;font-weight:600;background:transparent;text-align:right;box-sizing:border-box}
+.pp-biz-input:hover{border-color:#D8E0E8}
+.pp-biz-input:focus{border-color:#3B7DB4;outline:none;background:#fff}
+.pp-biz-input::placeholder{color:#B7C3CF;font-style:italic;font-weight:400}
+.pp-biz-input--dept{text-align:left;font-weight:400;width:56px}
+.pp-biz-badge{font-size:10px;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.pp-biz-badge--ok{background:#E8F0FE;color:#2E6A9A}
+.pp-biz-badge--warn{background:#FDF3E3;color:#B4690E}
+.pp-biz-badge--idle{background:#F1F4F9;color:#8AA0B4}
+.pp-progress-fill.warn{background:#B4690E}
 /* ★ V0.4.91n: 表头自定义 tooltip（JS动态创建，避免sticky+overflow裁剪） */
 .wp-tooltip{
   position:fixed;
@@ -9431,7 +9498,7 @@ if('serviceWorker' in navigator){
 <script>
 </script>
 <script src="js/modules/mbo.js?v=73g"></script>
-<script src="js/modules/period-plan.js?v=73n"></script>
+<script src="js/modules/period-plan.js?v=73o"></script>
 <script src="js/modules/annual-priorities.js?v=73i"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
