@@ -23,3 +23,13 @@ end $$;
 
 -- 注释
 comment on table public.hwm_biz_performance is 'MBO+AI：经营业绩信息区共享数据（总经理录入，中心负责人只读）';
+
+-- RLS 策略（2027-01-01 补配，与 20270101_biz_performance_rls.sql 一致）
+-- Supabase 新表默认开启 RLS，漏配会导致保存报 "new row violates row-level security policy"
+alter table public.hwm_biz_performance enable row level security;
+drop policy if exists "biz_perf_select_all" on public.hwm_biz_performance;
+drop policy if exists "biz_perf_insert_all" on public.hwm_biz_performance;
+drop policy if exists "biz_perf_update_all" on public.hwm_biz_performance;
+create policy "biz_perf_select_all" on public.hwm_biz_performance for select using (true);
+create policy "biz_perf_insert_all" on public.hwm_biz_performance for insert with check (true);
+create policy "biz_perf_update_all" on public.hwm_biz_performance for update using (true) with check (true);
