@@ -529,6 +529,8 @@ function _ppBuildHTML(plan) {
   html += _ppBuildTable(plan);
   // ★ 任务协同面板（周计划同款引擎移植，Tiger 2026-12-28 方案A）
   html += _ppRenderCollabTasksSection(plan);
+  // ★ V0.7.3m「我的团队 / 资源与风险」面板（仅年度计划、归属人有下属时渲染，Tiger 2026-12-31 定稿）
+  html += _ppRenderTeamPanel(plan);
   return html;
 }
 
@@ -1277,6 +1279,166 @@ function _ppRenderSubDD() {
     }
   }
   dd.innerHTML = html;
+}
+
+// ---------- 我的团队 / 资源与风险（Tiger 2026-12-31 定稿，V0.7.3m） ----------
+// 仅年度计划页、且当前计划归属人有下属（直属+间接）时展示，位于任务协同区下方；
+// 成员/岗位/年度重点工作/进度 全部自动取数（下属关系 + 花名册 + 下属当年计划），
+// 发展计划/资源需求/重大风险 为主管本人可编辑（查看下属或共享时只读），存于计划对象随云端同步。
+var _ppTeamExpandState = {}; // { ownerUid|year: bool } 查看全部展开状态
+// 团队名单组装：直属在前、间接在后并打「间接」徽章；无下属返回 null（面板整体不渲染）
+function _ppTeamPanelData(plan) {
+  var ownerUid = (typeof _getWPPlanOwnerUid === 'function') ? _getWPPlanOwnerUid(plan) : null;
+  if (!ownerUid || typeof getSubordinatesDetail !== 'function') return null;
+  var notResigned = function (s) { return typeof _isResignedByName !== 'function' || !_isResignedByName(s); };
+  var detail = getSubordinatesDetail(ownerUid) || {};
+  var direct = [], indirect = [];
+  for (var name in detail) {
+    if (!name || name === plan.name || !notResigned(name)) continue;
+    if (detail[name] === 'indirect') indirect.push(name); else direct.push(name);
+  }
+  // 递归补充更深层级（与「查看下属计划」下拉同口径）
+  if (typeof getAllIndirectSubordinates === 'function') {
+    var deeper = getAllIndirectSubordinates(ownerUid) || [];
+    for (var i = 0; i < deeper.length; i++) {
+      if (direct.indexOf(deeper[i]) < 0 && indirect.indexOf(deeper[i]) < 0 && deeper[i] !== plan.name && notResigned(deeper[i])) indirect.push(deeper[i]);
+    }
+  }
+  if (!direct.length && !indirect.length) return null;
+  return { ownerUid: ownerUid, direct: direct, indirect: indirect };
+}
+// 成员行数据：岗位（花名册）+ 年度重点工作（高优先级优先，否则首条非空）+ 进度（已完成 ÷ 有内容任务数）
+function _ppTeamMemberRow(name, year) {
+  var emp = null;
+  if (typeof allEmployees !== 'undefined' && Array.isArray(allEmployees)) {
+    for (var i = 0; i < allEmployees.length; i++) { if (allEmployees[i] && allEmployees[i].name === name) { emp = allEmployees[i]; break; } }
+  }
+  var keyWork = '', pct = null;
+  var sub = getPPPlan('year', year, null, null, name);
+  if (sub && Array.isArray(sub.tasks)) {
+    var total = 0, done = 0, firstWork = '', highWork = '';
+    for (var j = 0; j < sub.tasks.length; j++) {
+      var t = sub.tasks[j];
+      if (!t || !t.work || !String(t.work).trim()) continue;
+      total++;
+      if (t.status === '已完成') done++;
+      if (!firstWork) firstWork = t.work;
+      if (!highWork && t.goal === '高') highWork = t.work;
+    }
+    keyWork = highWork || firstWork;
+    if (total > 0) pct = Math.round(done / total * 100);
+  }
+  return { name: name, position: emp ? (emp.position || '') : '', keyWork: keyWork, pct: pct };
+}
+// 面板主渲染
+function _ppRenderTeamPanel(plan) {
+  if (!plan || plan.mode !== 'year') return '';
+  var team = _ppTeamPanelData(plan);
+  if (!team) return '';
+  var editable = !_ppState.viewingShared && !_ppState.viewingSub && !_ppEditingLocked(plan);
+  var members = [];
+  var mi;
+  for (mi = 0; mi < team.direct.length; mi++) members.push({ name: team.direct[mi], type: 'direct' });
+  for (mi = 0; mi < team.indirect.length; mi++) members.push({ name: team.indirect[mi], type: 'indirect' });
+  var expandKey = team.ownerUid + '|' + plan.year;
+  var expanded = !!_ppTeamExpandState[expandKey];
+  var MAX_SHOWN = 5;
+  var shown = expanded ? members : members.slice(0, MAX_SHOWN);
+  var devPlan = plan.teamDevPlan || {};
+  // ---------- 我的团队卡 ----------
+  var teamSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+  var html = '<div class="pp-team-wrap"><section class="pp-team-card">';
+  html += '<div class="pp-card-head"><span class="pp-card-title">' + teamSvg + '我的团队</span><span class="pp-card-sub">科学安排团队工作，助力成员成功</span>';
+  if (members.length > MAX_SHOWN) html += '<span class="pp-team-more" onclick="ppToggleTeamPanel(\'' + expandKey.replace(/'/g, "\\'") + '\')">' + (expanded ? '收起' : '查看全部') + '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></span>';
+  html += '</div><table class="pp-team-table"><colgroup><col style="width:110px"><col style="width:110px"><col><col style="width:120px"><col style="width:170px"></colgroup><thead><tr><th>成员</th><th>岗位</th><th>年度重点工作</th><th>进度</th><th>发展计划</th></tr></thead><tbody>';
+  for (mi = 0; mi < shown.length; mi++) {
+    var m = _ppTeamMemberRow(shown[mi].name, plan.year);
+    var photo = (typeof window !== 'undefined' && window.__EMPLOYEE_PHOTOS__ && window.__EMPLOYEE_PHOTOS__[m.name]) || '';
+    var avatar = '<span class="pp-team-avatar">' + (photo ? '<img src="' + photo + '" alt="">' : _h(m.name.charAt(0))) + '</span>';
+    var badge = shown[mi].type === 'indirect' ? '<span class="pp-team-badge">间接</span>' : '';
+    var progress = (m.pct === null)
+      ? '<span class="pp-team-empty">—</span>'
+      : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + (m.pct === 100 ? ' done' : '') + '" style="width:' + m.pct + '%"></div></div><span class="pp-progress-num">' + m.pct + '%</span></div>';
+    var devVal = devPlan[m.name] || '';
+    var devCell = editable
+      ? '<textarea class="pp-team-devplan" rows="1" data-member="' + _h(m.name) + '" onblur="ppTeamDevSave(this)" placeholder="填写发展计划">' + _h(devVal) + '</textarea>'
+      : (devVal ? '<span>' + _h(devVal) + '</span>' : '<span class="pp-team-empty">—</span>');
+    html += '<tr><td><span class="pp-team-member">' + avatar + '<span style="font-weight:600;color:#1F2937">' + _h(m.name) + '</span>' + badge + '</span></td><td>' + (m.position ? _h(m.position) : '<span class="pp-team-empty">—</span>') + '</td><td><span class="pp-team-keywork">' + (m.keyWork ? _h(m.keyWork) : '<span class="pp-team-empty">—</span>') + '</span></td><td>' + progress + '</td><td>' + devCell + '</td></tr>';
+  }
+  html += '</tbody></table></section>';
+  // ---------- 资源与风险卡 ----------
+  var res = plan.resourceNeeds || {};
+  var risks = Array.isArray(plan.risks) ? plan.risks : [];
+  var layersSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>';
+  var peopleSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+  var coinSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1 1.8-2.5 2.3-2.5 1-2.5 2.3 1.1 2 2.5 2 2.5-.8 2.5-2"/></svg>';
+  var capSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4"/></svg>';
+  var alertSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  html += '<section class="pp-team-card pp-resource-card"><div class="pp-card-head"><span class="pp-card-title">' + layersSvg + '资源与风险</span><span class="pp-card-sub">合理配置资源，防范关键风险</span></div>';
+  html += '<div class="pp-resource-grid">';
+  var resDefs = [
+    { key: 'headcount', label: '人力支持', ph: '如：2人', svg: peopleSvg },
+    { key: 'budget', label: '预算资源', ph: '如：80万', svg: coinSvg },
+    { key: 'training', label: '培训资源', ph: '如：1次', svg: capSvg }
+  ];
+  for (mi = 0; mi < resDefs.length; mi++) {
+    var rv = res[resDefs[mi].key] || '';
+    var input = editable
+      ? '<input class="pp-res-input" data-res="' + resDefs[mi].key + '" value="' + _h(rv) + '" placeholder="' + resDefs[mi].ph + '" onblur="ppTeamResSave(this)">'
+      : '<div class="pp-res-value">' + (rv ? _h(rv) : '<span class="pp-team-empty">—</span>') + '</div>';
+    html += '<div class="pp-res-item">' + resDefs[mi].svg + '<div class="pp-res-label">' + resDefs[mi].label + '</div>' + input + '</div>';
+  }
+  html += '</div><div class="pp-risk-title">' + alertSvg + '重大风险</div><div class="pp-risk-list">';
+  for (mi = 0; mi < risks.length; mi++) {
+    var riskInput = editable
+      ? '<input class="pp-risk-input" data-risk-idx="' + mi + '" value="' + _h(risks[mi] || '') + '" placeholder="填写风险描述" onblur="ppTeamRiskSave(this)">'
+      : '<span>' + (risks[mi] ? _h(risks[mi]) : '<span class="pp-team-empty">—</span>') + '</span>';
+    html += '<div class="pp-risk-row">' + alertSvg + riskInput + (editable ? '<span class="pp-risk-del" title="删除此风险" onclick="ppTeamRiskDel(' + mi + ')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></span>' : '') + '</div>';
+  }
+  if (editable && risks.length < 5) html += '<button class="pp-risk-add" onclick="ppTeamRiskAdd()"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>添加风险</button>';
+  if (!risks.length && !editable) html += '<div class="pp-team-empty">—</div>';
+  html += '</div></section></div>';
+  return html;
+}
+// ---------- 团队面板交互 ----------
+function ppToggleTeamPanel(key) {
+  _ppTeamExpandState[key] = !_ppTeamExpandState[key];
+  ppRenderView();
+}
+function ppTeamDevSave(el) {
+  var plan = _ppState.plan; if (!plan) return;
+  plan.teamDevPlan = plan.teamDevPlan || {};
+  plan.teamDevPlan[el.dataset.member] = el.value;
+  savePPPlan(plan);
+  if (typeof showToast === 'function') showToast('✅ 已保存');
+}
+function ppTeamResSave(el) {
+  var plan = _ppState.plan; if (!plan) return;
+  plan.resourceNeeds = plan.resourceNeeds || {};
+  plan.resourceNeeds[el.dataset.res] = el.value;
+  savePPPlan(plan);
+  if (typeof showToast === 'function') showToast('✅ 已保存');
+}
+function ppTeamRiskSave(el) {
+  var plan = _ppState.plan; if (!plan) return;
+  if (!Array.isArray(plan.risks)) plan.risks = [];
+  plan.risks[parseInt(el.dataset.riskIdx, 10)] = el.value;
+  savePPPlan(plan);
+  if (typeof showToast === 'function') showToast('✅ 已保存');
+}
+function ppTeamRiskAdd() {
+  var plan = _ppState.plan; if (!plan) return;
+  if (!Array.isArray(plan.risks)) plan.risks = [];
+  if (plan.risks.length >= 5) { if (typeof showToast === 'function') showToast('⚠️ 最多 5 条重大风险'); return; }
+  plan.risks.push('');
+  savePPPlan(plan);
+  ppRenderView();
+}
+function ppTeamRiskDel(idx) {
+  var plan = _ppState.plan; if (!plan || !Array.isArray(plan.risks)) return;
+  plan.risks.splice(idx, 1);
+  savePPPlan(plan);
+  ppRenderView();
 }
 
 // ---------- 共享 ----------

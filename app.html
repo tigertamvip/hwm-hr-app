@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.3l" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2026-12-31-23-24 -->
+<meta name="version" content="V0.7.3m" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2026-12-31-23-45 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2236,6 +2236,51 @@ body{
 .wp-table td.col-bizmetric{min-width:110px;text-align:center;font-size:12px;white-space:normal;overflow-wrap:break-word}
 .wp-table td.col-expect{text-align:left;min-width:180px;font-weight:600;color:#1F2937;white-space:normal;overflow-wrap:break-word}
 .wp-table td.col-progress{min-width:120px;text-align:left;font-size:12px;white-space:normal;overflow-wrap:break-word}
+/* ★ V0.7.3m: 年度计划「我的团队 / 资源与风险」面板（仅有下属的各级主管可见） */
+.pp-team-wrap{display:flex;gap:14px;margin:14px 0;align-items:stretch}
+@media(max-width:1100px){.pp-team-wrap{flex-direction:column}}
+.pp-team-card{flex:1.5;background:#fff;border:1px solid #E5EDF2;border-radius:6px;padding:16px 18px;box-shadow:0 1px 3px rgba(23,50,77,.05)}
+.pp-resource-card{flex:1}
+.pp-card-head{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.pp-card-title{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#17324D}
+.pp-card-title svg{color:#2E6A9A}
+.pp-card-sub{font-size:11px;color:#8AA0B4}
+.pp-team-more{margin-left:auto;font-size:11px;color:#2E6A9A;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+.pp-team-table{width:100%;border-collapse:collapse;font-size:12px}
+.pp-team-table th{text-align:left;color:#8AA0B4;font-weight:500;padding:6px 8px;border-bottom:1px solid #E5EDF2;font-size:11px}
+.pp-team-table td{padding:8px;border-bottom:1px solid #F1F4F9;vertical-align:middle}
+.pp-team-member{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pp-team-avatar{width:26px;height:26px;border-radius:50%;background:#3B7DB4;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;overflow:hidden;flex-shrink:0}
+.pp-team-avatar img{width:100%;height:100%;object-fit:cover}
+.pp-team-badge{display:inline-block;background:#dbeafe;color:#1e40af;padding:1px 6px;border-radius:2px;font-size:10px;margin-left:4px}
+.pp-team-keywork{color:#1F2937;display:inline-block;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.pp-team-empty{color:#9ca3af}
+.pp-progress{display:flex;align-items:center;gap:8px;min-width:110px}
+.pp-progress-track{flex:1;height:6px;background:#E5EDF2;border-radius:3px;overflow:hidden}
+.pp-progress-fill{height:100%;background:#2E6A9A;border-radius:3px}
+.pp-progress-fill.done{background:#23754E}
+.pp-progress-num{font-variant-numeric:tabular-nums;color:#5A6B7D;font-size:11px}
+.pp-team-devplan{width:100%;border:1px solid transparent;border-radius:4px;padding:4px 6px;font-size:12px;font-family:inherit;color:#1F2937;background:transparent;resize:none;box-sizing:border-box;overflow:hidden}
+.pp-team-devplan:hover{border-color:#D8E0E8}
+.pp-team-devplan:focus{border-color:#3B7DB4;outline:none;background:#fff}
+.pp-resource-grid{display:flex;gap:12px;margin-bottom:14px}
+.pp-res-item{flex:1;background:#F5F7FA;border:1px solid #E5EDF2;border-radius:4px;padding:10px;text-align:center}
+.pp-res-item svg{color:#2E6A9A;margin-bottom:4px}
+.pp-res-label{font-size:11px;color:#8AA0B4;margin-bottom:4px}
+.pp-res-input{width:100%;border:none;background:transparent;text-align:center;font-size:15px;font-weight:600;color:#17324D;font-family:inherit;box-sizing:border-box}
+.pp-res-input:focus{outline:none}
+.pp-res-value{font-size:15px;font-weight:600;color:#17324D}
+.pp-risk-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#17324D;margin-bottom:8px}
+.pp-risk-title svg{color:#B4690E}
+.pp-risk-list{display:flex;flex-direction:column;gap:6px}
+.pp-risk-row{display:flex;align-items:center;gap:8px}
+.pp-risk-row>svg{color:#B4690E;flex-shrink:0}
+.pp-risk-input{flex:1;border:1px solid transparent;border-radius:4px;padding:4px 6px;font-size:12px;font-family:inherit;color:#1F2937;background:transparent;box-sizing:border-box}
+.pp-risk-input:hover{border-color:#D8E0E8}
+.pp-risk-input:focus{border-color:#3B7DB4;outline:none;background:#fff}
+.pp-risk-del{cursor:pointer;color:#8AA0B4;display:inline-flex}
+.pp-risk-del:hover{color:#B4453C}
+.pp-risk-add{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#2E6A9A;cursor:pointer;margin-top:6px;background:none;border:none;padding:0;font-family:inherit}
 /* ★ V0.4.91n: 表头自定义 tooltip（JS动态创建，避免sticky+overflow裁剪） */
 .wp-tooltip{
   position:fixed;
@@ -9382,7 +9427,7 @@ if('serviceWorker' in navigator){
 <script>
 </script>
 <script src="js/modules/mbo.js?v=73g"></script>
-<script src="js/modules/period-plan.js?v=73l"></script>
+<script src="js/modules/period-plan.js?v=73m"></script>
 <script src="js/modules/annual-priorities.js?v=73i"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
