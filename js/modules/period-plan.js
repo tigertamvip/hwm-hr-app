@@ -845,8 +845,8 @@ function _ppSetField(plan, field, val) {
   }
 }
 // ★ Tiger 2026-12-31 V0.7.3k：自定义单元格下拉面板（替代原生 select 弹窗）——
-// 浅色高透明毛玻璃底、默认向上展开（顶部空间不足才向下）、左右边缘与触发单元格严格对齐
-// （width=cellRect.width + box-sizing:border-box，遵循下拉面板对齐强制规则）；勾选标记用线性 SVG 图标。
+// 浅色高透明毛玻璃底、左右边缘与触发单元格严格对齐（width=cellRect.width + box-sizing:border-box，
+// 遵循下拉面板对齐强制规则）；V0.7.3l 起默认在单元格下方展开（底部空间不足才向上翻）；勾选标记用线性 SVG 图标。
 var _ppSelectPanelCtl = null;
 function _ppCloseSelectPanel(commit) {
   if (!_ppSelectPanelCtl) return;
@@ -897,13 +897,15 @@ function _ppOpenSelectPanel(cell, input, curVal) {
   addItem('', '—');
   for (var i = 0; i < opts.length; i++) addItem(opts[i], opts[i]);
   document.body.appendChild(panel);
-  // 定位：左右与单元格对齐，默认向上展开，顶部空间不足才向下
+  // ★ V0.7.3l：定位左右与单元格对齐，默认在单元格下方展开，底部空间不足才向上翻
   var rect = cell.getBoundingClientRect();
   var ph = Math.min(panel.offsetHeight || 216, 216);
+  var topDown = rect.bottom + 2;
   var topUp = rect.top - ph - 2;
+  var fitsDown = (topDown + ph) <= (window.innerHeight - 4);
   panel.style.left = rect.left + 'px';
   panel.style.width = rect.width + 'px';
-  panel.style.top = (topUp >= 4 ? topUp : rect.bottom + 2) + 'px';
+  panel.style.top = ((fitsDown || topUp < 4) ? topDown : topUp) + 'px';
   setTimeout(function () {
     document.addEventListener('mousedown', onDocDown, true);
     document.addEventListener('keydown', onKey, true);
