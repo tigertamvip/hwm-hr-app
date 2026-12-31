@@ -1376,10 +1376,11 @@ function _ppRenderTeamPanel(plan) {
   var alertSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
   html += '<section class="pp-team-card pp-resource-card"><div class="pp-card-head"><span class="pp-card-title">' + layersSvg + '资源与风险</span><span class="pp-card-sub">合理配置资源，防范关键风险</span></div>';
   html += '<div class="pp-resource-grid">';
+  // ★ V0.7.3n（Tiger 定稿）：placeholder 带指引文案——数字+用途，一眼看懂写什么
   var resDefs = [
-    { key: 'headcount', label: '人力支持', ph: '如：2人', svg: peopleSvg },
-    { key: 'budget', label: '预算资源', ph: '如：80万', svg: coinSvg },
-    { key: 'training', label: '培训资源', ph: '如：1次', svg: capSvg }
+    { key: 'headcount', label: '人力支持', ph: '如：2人（会计1/招聘1）', svg: peopleSvg },
+    { key: 'budget', label: '预算资源', ph: '如：80万（含激励）', svg: coinSvg },
+    { key: 'training', label: '培训资源', ph: '如：4次（每季度1次）', svg: capSvg }
   ];
   for (mi = 0; mi < resDefs.length; mi++) {
     var rv = res[resDefs[mi].key] || '';
