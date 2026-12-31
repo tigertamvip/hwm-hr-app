@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.3p" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2027-01-01-00-29 -->
+<meta name="version" content="V0.7.3q" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2027-01-01-00-34 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -2300,12 +2300,13 @@ body{
 .pp-cockpit-grid{display:flex;gap:14px;align-items:stretch}
 @media(max-width:1100px){.pp-cockpit-grid{flex-direction:column}}
 .pp-align-card{flex:1;background:#fff;border:1px solid #E5EDF2;border-radius:6px;padding:16px 18px;box-shadow:0 1px 3px rgba(23,50,77,.05)}
-.pp-align-tree{display:flex;flex-direction:column;align-items:center;gap:10px}
-.pp-align-node{display:flex;align-items:center;gap:8px;background:#F5F7FA;border:1px solid #E5EDF2;border-radius:4px;padding:8px 14px;max-width:100%;box-sizing:border-box}
-.pp-align-node--top{background:#EFF4FA;border-color:#B9CCDD}
-.pp-align-node--bottom{background:#F3F8F4;border-color:#BFDCC8}
-.pp-align-branches{display:flex;gap:24px;position:relative;padding-top:8px}
-.pp-align-branches::before{content:"";position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:60%;height:10px;border-left:1.5px solid #B9CCDD;border-right:1.5px solid #B9CCDD;border-top:1.5px solid #B9CCDD;border-radius:4px 4px 0 0}
+.pp-align-tree{display:flex;flex-direction:column;align-items:center;gap:2px;overflow-x:auto;padding-bottom:2px}
+.pp-align-node{display:flex;align-items:center;gap:8px;background:#F5F7FA;border:1px solid #E5EDF2;border-radius:4px;padding:8px 14px;box-sizing:border-box}
+.pp-align-node--top{background:#EFF4FA;border-color:#B9CCDD;width:230px}
+.pp-align-node--bottom{background:#F3F8F4;border-color:#BFDCC8;width:230px}
+.pp-align-branches{display:flex;gap:24px}
+.pp-align-branches .pp-align-node{width:230px}
+.pp-align-connector{display:block;margin:0 auto;flex-shrink:0}
 .pp-align-node-title{font-size:12px;font-weight:600;color:#17324D;white-space:nowrap}
 .pp-align-node-sub{font-size:11px;color:#5A6B7D;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pp-align-detail{display:flex;gap:14px;margin-top:12px;border-top:1px solid #E5EDF2;padding-top:12px}
@@ -9498,7 +9499,7 @@ if('serviceWorker' in navigator){
 <script>
 </script>
 <script src="js/modules/mbo.js?v=73g"></script>
-<script src="js/modules/period-plan.js?v=73p"></script>
+<script src="js/modules/period-plan.js?v=73q"></script>
 <script src="js/modules/annual-priorities.js?v=73i"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
