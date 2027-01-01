@@ -445,6 +445,7 @@ function ppRenderView() {
   // ★ V0.7.3k：重绘前关闭可能残留的下拉面板（body 级节点，防止孤儿面板）
   if (typeof _ppCloseSelectPanel === 'function') _ppCloseSelectPanel(true);
   if (typeof ppBizTipHide === 'function') ppBizTipHide(); // V0.7.4：释义面板同步清理
+  if (typeof ppBizGuideHideNow === 'function') ppBizGuideHideNow(); // V0.7.4b：参考库面板同步清理
   var mode = _ppState.mode;
   if (mode === 'week') return;
   var plan = _ppEnsurePlan(mode, _ppState.year, _ppState.quarter, _ppState.month);
@@ -1869,7 +1870,7 @@ function _ppRenderBizSection(plan) {
   html += editable
     ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><input class="pp-biz-subtitle-input" data-biz-field="subtitle" value="' + _h(subVal) + '" placeholder="年度目标一句话（如：营收同比增15%）" onblur="ppBizEdit(this)"></div>'
     : (subVal ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>' + _h(subVal) + '</div>' : '');
-  html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:150px"><col style="width:76px"><col style="width:76px"><col style="width:160px"><col style="width:88px"><col style="width:72px"><col style="width:64px"></colgroup><thead><tr><th>经营指标</th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
+  html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:150px"><col style="width:76px"><col style="width:76px"><col style="width:160px"><col style="width:88px"><col style="width:72px"><col style="width:64px"></colgroup><thead><tr><th>经营指标<span class="pp-biz-guide-ico" title="悬停查看战略指标参考" onmouseenter="ppBizGuideShow(this)" onmouseleave="_ppBizGuideScheduleHide()"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1.3 1.5 1.5 2.5h5c.2-1 .7-1.8 1.5-2.5A6 6 0 0 0 12 3z"/></svg></span></th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
   for (var i = 0; i < inds.length; i++) {
     var ind = inds[i];
     var p = _ppBizProgress(ind);
@@ -1983,6 +1984,61 @@ function ppBizSuggest(input) {
     document.addEventListener('click', ppBizCloseSuggest, { once: true });
     window.addEventListener('scroll', onScrollSug, true);
   }, 0);
+}
+
+// ★ Tiger 2027-01-01 V0.7.4b：经营指标学习参考库（研产销一体化·医疗器械企业战略性 KPI）——
+// 「经营指标」表头悬停弹出：指标 / 定义 / 计算逻辑 / 优秀企业参考值，供 GM 设定指标时学习找灵感。
+var _PP_BIZ_KPI_GUIDE = [
+  { name: '营业收入增长率', def: '本期营收相对上期的增长幅度，经营扩张速度的直接体现。', calc: '（本期营收 − 上期营收）÷ 上期营收 × 100%', range: '10%~25%；成长期优秀企业 ≥20%' },
+  { name: '毛利率', def: '扣除直接成本后的盈利空间，产品竞争力与定价权。', calc: '（营业收入 − 直接成本）÷ 营业收入 × 100%', range: '医疗器械制造 45%~65%' },
+  { name: '净利润率', def: '最终盈利占收入的比例，盈利质量的终极检验。', calc: '净利润 ÷ 营业收入 × 100%', range: '10%~20%' },
+  { name: '净资产收益率（ROE）', def: '股东投入资本的回报效率，资本运用的核心标尺。', calc: '净利润 ÷ 平均净资产 × 100%', range: '12%~20%' },
+  { name: '研发投入占比', def: '研发费用占营收的比重，对未来竞争力的投入强度。', calc: '研发费用 ÷ 营业收入 × 100%', range: '6%~15%，创新型企业偏高' },
+  { name: '人均产值', def: '员工平均创造的年营业收入，人效核心指标。', calc: '营业收入 ÷ 平均在职员工数', range: '80万~200万元 / 人·年' },
+  { name: '订单准时交付率', def: '按承诺日期交付的订单占比，交付信誉。', calc: '准时交付订单数 ÷ 订单总数 × 100%', range: '≥95%，优秀 ≥98%' },
+  { name: '产品一次合格率', def: '一次检验即合格的产品占比，质量能力综合体现。', calc: '一次检验合格数 ÷ 报检总数 × 100%', range: '≥98.5%，优秀 ≥99.5%' },
+  { name: '质量客诉率', def: '交付后发生客诉的批次占比，逆向质量警报。', calc: '客诉批次 ÷ 交付总批次 × 100%', range: '≤1%，优秀 ≤0.3%' },
+  { name: '库存周转率', def: '库存一年内的周转次数，运营效率与资金占用。', calc: '销售成本 ÷ 平均库存余额', range: '4~8 次/年' },
+  { name: '应收账款周转天数（DSO）', def: '从确认收入到实际回款的平均天数。', calc: '365 ÷（营业收入 ÷ 平均应收账款）', range: '≤60 天，优秀 ≤45 天' },
+  { name: '现金转换周期（CCC）', def: '现金投入生产到收回货款的完整周期，越短越好。', calc: '存货周转天数 + 应收周转天数 − 应付周转天数', range: '≤90 天' },
+  { name: '客户满意度（NPS）', def: '客户推荐意愿净值，领先于复购与转介绍。', calc: '推荐者占比 − 贬损者占比（定期调研）', range: '≥30 分，优秀 ≥50 分' },
+  { name: '市场占有率', def: '公司在目标细分市场的份额，竞争地位量化。', calc: '公司销售额 ÷ 目标市场总规模 × 100%', range: '细分领域前三为优' },
+  { name: '关键人才保留率', def: '关键岗位人才的留存水平，组织能力根基。', calc: '（期初关键人才数 − 流失数）÷ 期初数 × 100%', range: '≥90%' },
+  { name: '安全生产事故数', def: '统计期内安全生产事故发生起数，逆向红线指标。', calc: '按实际发生起数统计（含未遂重大险情）', range: '0 起（红线，一票否决）' }
+];
+// 参考库面板（宽版 720px 表格布局，减少滚动；图标与面板间 180ms 容错延迟，可移入面板阅读）
+var _ppBizGuidePanel = null;
+var _ppBizGuideTimer = null;
+function ppBizGuideHideNow() {
+  if (_ppBizGuideTimer) { clearTimeout(_ppBizGuideTimer); _ppBizGuideTimer = null; }
+  if (_ppBizGuidePanel) { try { _ppBizGuidePanel.remove(); } catch (e) {} _ppBizGuidePanel = null; }
+}
+function _ppBizGuideScheduleHide() {
+  if (_ppBizGuideTimer) clearTimeout(_ppBizGuideTimer);
+  _ppBizGuideTimer = setTimeout(ppBizGuideHideNow, 180);
+}
+function ppBizGuideShow(el) {
+  if (_ppBizGuideTimer) { clearTimeout(_ppBizGuideTimer); _ppBizGuideTimer = null; }
+  if (_ppBizGuidePanel) return;
+  var panel = document.createElement('div');
+  panel.className = 'pp-biz-guide-panel';
+  var html = '<div class="pp-biz-guide-title">研产销一体化企业 · 战略性经营指标参考</div>' +
+    '<div class="pp-biz-guide-desc">参考值为行业经验区间（医疗器械研产销一体化口径），仅供设定年度目标时学习参考，请结合公司发展阶段与战略重点调整。</div>' +
+    '<table class="pp-biz-guide-table"><colgroup><col style="width:128px"><col style="width:200px"><col style="width:196px"><col style="width:158px"></colgroup>' +
+    '<thead><tr><th>指标</th><th>定义</th><th>计算逻辑</th><th>优秀企业参考值</th></tr></thead><tbody>';
+  for (var i = 0; i < _PP_BIZ_KPI_GUIDE.length; i++) {
+    var k = _PP_BIZ_KPI_GUIDE[i];
+    html += '<tr><td class="g-name">' + _h(k.name) + '</td><td>' + _h(k.def) + '</td><td>' + _h(k.calc) + '</td><td class="g-range">' + _h(k.range) + '</td></tr>';
+  }
+  html += '</tbody></table>';
+  panel.innerHTML = html;
+  panel.addEventListener('mouseenter', function () { if (_ppBizGuideTimer) { clearTimeout(_ppBizGuideTimer); _ppBizGuideTimer = null; } });
+  panel.addEventListener('mouseleave', _ppBizGuideScheduleHide);
+  document.body.appendChild(panel);
+  var rect = el.getBoundingClientRect();
+  panel.style.left = Math.max(8, Math.min(rect.left - 40, window.innerWidth - 736)) + 'px';
+  panel.style.top = (rect.bottom + 6) + 'px';
+  _ppBizGuidePanel = panel;
 }
 
 // ---------- 目标对齐地图数据（读 hwm_annual_priorities 现成表，自给自足不依赖模块状态） ----------
