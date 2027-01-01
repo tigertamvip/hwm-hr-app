@@ -2069,8 +2069,27 @@ var _PP_BIZ_KPI_GUIDE = [
 // 参考库面板（宽版 720px 表格布局，减少滚动；图标与面板间 180ms 容错延迟，可移入面板阅读）
 var _ppBizGuidePanel = null;
 var _ppBizGuideTimer = null;
+var _ppBizGuideTrigger = null;
+// ★ V0.7.4k（Tiger 2027-01-01）：页面滚动时面板跟随「经营指标」表头 reposition（fixed 不再脱节）；触发器滚出视口或被重绘移除则收起
+function _ppBizGuidePosition() {
+  if (!_ppBizGuidePanel || !_ppBizGuideTrigger) return;
+  if (typeof document === 'undefined' || !document.contains(_ppBizGuideTrigger)) { ppBizGuideHideNow(); return; }
+  var rect = _ppBizGuideTrigger.getBoundingClientRect();
+  if (rect.bottom < 0 || rect.top > window.innerHeight) { ppBizGuideHideNow(); return; }
+  var gLeft = Math.max(8, rect.left - 40);
+  var gWidth = Math.max(720, window.innerWidth - gLeft - 16);
+  _ppBizGuidePanel.style.left = gLeft + 'px';
+  _ppBizGuidePanel.style.width = gWidth + 'px';
+  _ppBizGuidePanel.style.top = (rect.bottom + 6) + 'px';
+}
+function _ppBizGuideOnScroll() { _ppBizGuidePosition(); }
 function ppBizGuideHideNow() {
   if (_ppBizGuideTimer) { clearTimeout(_ppBizGuideTimer); _ppBizGuideTimer = null; }
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('scroll', _ppBizGuideOnScroll, true);
+    window.removeEventListener('resize', _ppBizGuideOnScroll);
+  }
+  _ppBizGuideTrigger = null;
   if (_ppBizGuidePanel) { try { _ppBizGuidePanel.remove(); } catch (e) {} _ppBizGuidePanel = null; }
 }
 function _ppBizGuideScheduleHide() {
@@ -2095,14 +2114,12 @@ function ppBizGuideShow(el) {
   panel.addEventListener('mouseenter', function () { if (_ppBizGuideTimer) { clearTimeout(_ppBizGuideTimer); _ppBizGuideTimer = null; } });
   panel.addEventListener('mouseleave', _ppBizGuideScheduleHide);
   document.body.appendChild(panel);
-  var rect = el.getBoundingClientRect();
-  // ★ V0.7.4c：宽度自适应——从左缘延伸至距屏幕右边缘 16px（Tiger：接近右边缘，减少滚动）
-  var gLeft = Math.max(8, rect.left - 40);
-  var gWidth = Math.max(720, window.innerWidth - gLeft - 16);
-  panel.style.left = gLeft + 'px';
-  panel.style.width = gWidth + 'px';
-  panel.style.top = (rect.bottom + 6) + 'px';
+  _ppBizGuideTrigger = el;
   _ppBizGuidePanel = panel;
+  _ppBizGuidePosition();
+  // 滚动（捕获阶段含内层 .wp-page-scroll 滚动容器）与窗口缩放时跟随表头
+  window.addEventListener('scroll', _ppBizGuideOnScroll, true);
+  window.addEventListener('resize', _ppBizGuideOnScroll);
 }
 
 // ---------- 目标对齐地图数据（读 hwm_annual_priorities 现成表，自给自足不依赖模块状态） ----------
