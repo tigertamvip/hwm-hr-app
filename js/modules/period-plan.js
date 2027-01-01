@@ -1516,6 +1516,30 @@ var _PP_BIZ_IND_TIPS = {
 };
 // 自定义指标通用解释
 var _PP_BIZ_IND_TIP_CUSTOM = { calc: '由总经理根据年度经营重点自定义配置，数据由责任部门按确认口径填报。', meaning: '用于跟踪公司阶段性重点专项（如新市场开拓、降本项目、数字化建设等），让经营驾驶舱与当年战略焦点保持一致。' };
+// ★ Tiger 2027-01-01 V0.7.3v：战略性/全局性经营指标建议池（GM 添加指标时下拉直选，也可手输自定义）
+var _PP_BIZ_SUGGESTED = [
+  { name: '净利润率', unit: '%', direction: 'up', calc: '净利润 ÷ 营业收入 × 100%。', meaning: '盈利质量的终极检验——收入增长的每一块钱到底留下多少。' },
+  { name: '毛利率', unit: '%', direction: 'up', calc: '（营业收入 − 直接成本）÷ 营业收入 × 100%。', meaning: '产品竞争力与定价权的直接体现，下滑预警价格战或成本失控。' },
+  { name: '净资产收益率（ROE）', unit: '%', direction: 'up', calc: '净利润 ÷ 平均净资产 × 100%。', meaning: '股东回报的核心标尺，衡量资本运用效率。' },
+  { name: '回款率', unit: '%', direction: 'up', calc: '实际回款金额 ÷ 应回款金额 × 100%。', meaning: '收入质量的试金石——有收入无回款等于纸面繁荣。' },
+  { name: '应收账款周转天数', unit: '天', direction: 'down', calc: '365 ÷（营业收入 ÷ 平均应收账款）。', meaning: '资金占用监控，天数攀升提示客户信用政策需收紧。' },
+  { name: '库存周转率', unit: '次', direction: 'up', calc: '销售成本 ÷ 平均库存余额。', meaning: '运营效率指标，周转慢说明库存积压占用现金。' },
+  { name: '订单准时交付率', unit: '%', direction: 'up', calc: '准时交付订单数 ÷ 订单总数 × 100%。', meaning: '交付信誉的直接体现，影响复购与口碑。' },
+  { name: '客户满意度（NPS）', unit: '分', direction: 'up', calc: '推荐者比例 − 贬损者比例（定期调研）。', meaning: '客户资产的晴雨表，领先于复购与转介绍。' },
+  { name: '新客户开发数', unit: '家', direction: 'up', calc: '统计期内首次成交的客户数量。', meaning: '增长引擎指标，避免业绩过度依赖存量客户。' },
+  { name: '市场占有率', unit: '%', direction: 'up', calc: '本公司销售额 ÷ 行业市场总规模 × 100%。', meaning: '竞争地位的量化体现，战略扩张的核心参照。' },
+  { name: '研发投入占比', unit: '%', direction: 'up', calc: '研发费用 ÷ 营业收入 × 100%。', meaning: '对未来竞争力的投入强度，创新驱动的保障线。' },
+  { name: '人均产值', unit: '万', direction: 'up', calc: '营业收入 ÷ 平均在职员工数。', meaning: '人效核心指标，组织扩张是否健康的度量衡。' },
+  { name: '关键人才保留率', unit: '%', direction: 'up', calc: '（期末关键人才数 − 流失数）÷ 期初关键人才数 × 100%。', meaning: '组织能力的根基，关键岗位流失直接冲击业务连续性。' },
+  { name: '质量客诉率', unit: '%', direction: 'down', calc: '客诉批次 ÷ 交付总批次 × 100%。', meaning: '逆向指标——质量口碑的警报器，客诉攀升侵蚀品牌与利润。' },
+  { name: '安全生产事故数', unit: '起', direction: 'down', calc: '统计期内安全生产事故发生起数。', meaning: '逆向红线指标——安全是经营的前提，一票否决项。' }
+];
+// 释义查找：内置指标 → 建议池按名称匹配 → 自定义通用文案
+function _ppBizTipFor(ind) {
+  if (_PP_BIZ_IND_TIPS[ind.key]) return _PP_BIZ_IND_TIPS[ind.key];
+  for (var i = 0; i < _PP_BIZ_SUGGESTED.length; i++) { if (_PP_BIZ_SUGGESTED[i].name === ind.name) return _PP_BIZ_SUGGESTED[i]; }
+  return _PP_BIZ_IND_TIP_CUSTOM;
+}
 // 云端 payload 与默认结构合并（保证四个默认指标齐全、字段齐全）
 function _ppBizMerge(payload) {
   var base = _ppBizDefaults();
@@ -1695,10 +1719,23 @@ function ppBizOpenAuthPanel(btn, idx) {
   var html = '<div class="pp-biz-auth-title">可见范围授权 · ' + _h(ind.name || '指标') + '</div>' +
     '<div class="pp-biz-auth-desc">勾选允许查看本指标的人员；不勾选任何人时，仅总经理本人可见。总经理本人始终可见，无需勾选。</div>';
   if (!cands.length) html += '<div class="pp-biz-auth-empty">暂无可授权人员（候选范围：董事长 / 中心负责人 / 部门经理级）</div>';
-  for (var i = 0; i < cands.length; i++) {
-    var c = cands[i];
+  // ★ V0.7.3v：两列布局——左列「中心级及以上」（董事长+中心负责人），右列「经理级员工」（Tiger 定稿）
+  var colCore = [], colMgr = [];
+  for (var ci = 0; ci < cands.length; ci++) {
+    if (cands[ci].role === 'dept_manager') colMgr.push(cands[ci]); else colCore.push(cands[ci]);
+  }
+  function optHtml(c) {
     var checked = Array.isArray(ind.visibleTo) && ind.visibleTo.indexOf(c.name) >= 0;
-    html += '<label class="pp-biz-auth-opt"><input type="checkbox" data-auth-name="' + _h(c.name) + '"' + (checked ? ' checked' : '') + '><span class="pp-biz-auth-name">' + _h(c.name) + '</span><span class="pp-biz-auth-role">' + _h(c.position || roleLabel[c.role] || '') + '</span></label>';
+    return '<label class="pp-biz-auth-opt"><input type="checkbox" data-auth-name="' + _h(c.name) + '"' + (checked ? ' checked' : '') + '><span class="pp-biz-auth-name">' + _h(c.name) + '</span><span class="pp-biz-auth-role">' + _h(c.position || roleLabel[c.role] || '') + '</span></label>';
+  }
+  if (cands.length) {
+    html += '<div class="pp-biz-auth-cols"><div class="pp-biz-auth-col"><div class="pp-biz-auth-col-title">中心级及以上</div>';
+    for (var i = 0; i < colCore.length; i++) html += optHtml(colCore[i]);
+    if (!colCore.length) html += '<div class="pp-biz-auth-empty">暂无</div>';
+    html += '</div><div class="pp-biz-auth-col"><div class="pp-biz-auth-col-title">经理级员工</div>';
+    for (var j = 0; j < colMgr.length; j++) html += optHtml(colMgr[j]);
+    if (!colMgr.length) html += '<div class="pp-biz-auth-empty">暂无</div>';
+    html += '</div></div>';
   }
   panel.innerHTML = html;
   panel.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -1713,7 +1750,7 @@ function ppBizOpenAuthPanel(btn, idx) {
   });
   document.body.appendChild(panel);
   var rect = btn.getBoundingClientRect();
-  panel.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 292)) + 'px';
+  panel.style.left = Math.max(8, Math.min(rect.left - 60, window.innerWidth - 452)) + 'px';
   panel.style.top = (rect.bottom + 6) + 'px';
   _ppBizAuthPanel = panel;
   setTimeout(function () {
@@ -1754,15 +1791,30 @@ function _ppRenderBizSection(plan) {
   // 非 GM 且无任何可见指标 → 整块不渲染（不留空壳）
   if (!editable && !inds.length) return '';
   var gauge = _ppBizGauge(inds);
+  // ★ V0.7.3v：圆环配色与完成率条四档逻辑一致（绿≥100 / 黄≤80 / 红≤70 / 浅蓝其余）
+  var gaugeColor = gauge === null ? '#E5EDF2' : gauge >= 100 ? '#AEC60C' : gauge <= 70 ? '#FF4B4B' : gauge <= 80 ? '#FFCF66' : '#6FA8DC';
   // 圆环 SVG（周长 2πr，r=52）
   var R = 52, C = Math.round(2 * Math.PI * R);
   var dash = gauge === null ? 0 : Math.round(C * Math.min(gauge, 100) / 100);
   var html = '<section class="pp-biz-wrap"><div class="pp-card-head"><span class="pp-card-title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 4-7"/></svg>经营业绩</span><span class="pp-card-sub">以经营结果为导向 · 可量化 KPI' + (editable ? '（总经理可编辑，全员实时同步）' : '（总经理录入 · 实时同步）') + '</span></div>';
-  html += '<div class="pp-biz-body"><div class="pp-biz-gauge"><svg viewBox="0 0 130 130" width="120" height="120"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#E5EDF2" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#2E6A9A" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#17324D">' + (gauge === null ? '—' : gauge + '%') + '</text><text x="65" y="80" text-anchor="middle" font-size="9" fill="#8AA0B4">年度完成率</text></svg>';
+  html += '<div class="pp-biz-body"><div class="pp-biz-gauge"><svg viewBox="0 0 130 130" width="120" height="120"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#E5EDF2" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="' + gaugeColor + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#17324D">' + (gauge === null ? '—' : gauge + '%') + '</text><text x="65" y="80" text-anchor="middle" font-size="9" fill="#8AA0B4">年度完成率</text></svg>';
+  // ★ V0.7.3v：圆环下方固定显示「计算逻辑」解释行（Tiger：此位置用于解释上面数据的计算逻辑）
+  var parts = [];
+  for (var gi = 0; gi < inds.length; gi++) {
+    if (inds[gi].direction === 'down') continue;
+    var gp = _ppBizProgress(inds[gi]);
+    if (gp !== null) parts.push(inds[gi].name + ' ' + gp + '%');
+  }
+  var downNames = [];
+  for (var gi2 = 0; gi2 < inds.length; gi2++) { if (inds[gi2].direction === 'down') downNames.push(inds[gi2].name); }
+  var noteText = parts.length
+    ? '年度完成率 = 正向指标完成率均值（' + parts.join(' · ') + '）' + (downNames.length ? '；' + downNames.join('、') + '为逆向管控指标，不计入' : '')
+    : '年度完成率 = 各正向指标完成率的算术平均值，填写目标与实际后自动计算' + (downNames.length ? '；' + downNames.join('、') + '为逆向管控指标，不计入' : '');
+  html += '<div class="pp-biz-gauge-note">' + _h(noteText) + '</div>';
   var subVal = data.subtitle || '';
   html += editable
-    ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><input class="pp-biz-subtitle-input" data-biz-field="subtitle" value="' + _h(subVal) + '" placeholder="如：实现营业收入同比增长15%" onblur="ppBizEdit(this)"></div>'
-    : '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>' + (subVal ? _h(subVal) : '<span class="pp-team-empty">待总经理填写年度目标</span>') + '</div>';
+    ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><input class="pp-biz-subtitle-input" data-biz-field="subtitle" value="' + _h(subVal) + '" placeholder="年度目标一句话（如：营收同比增15%）" onblur="ppBizEdit(this)"></div>'
+    : (subVal ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>' + _h(subVal) + '</div>' : '');
   html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:150px"><col style="width:76px"><col style="width:76px"><col style="width:160px"><col style="width:88px"><col style="width:72px"><col style="width:64px"></colgroup><thead><tr><th>经营指标</th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
   for (var i = 0; i < inds.length; i++) {
     var ind = inds[i];
@@ -1775,14 +1827,19 @@ function _ppRenderBizSection(plan) {
       : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + barCls + '" style="width:' + Math.min(p, 100) + '%"></div></div><span class="pp-progress-num">' + p + '%</span></div>';
     // 指标名：GM 可编辑（input + 眼睛授权 + 删除），只读用户悬停显示「计算逻辑+决策意义」毛玻璃弹层
     var nameCell;
+    var tip = _ppBizTipFor(ind);
     if (editable) {
       var authCnt = Array.isArray(ind.visibleTo) ? ind.visibleTo.length : null;
       var eyeCls = authCnt === null ? '' : (authCnt > 0 ? ' pp-biz-eye--set' : ' pp-biz-eye--none');
-      nameCell = '<div class="pp-biz-name-edit"><input class="pp-biz-input pp-biz-input--name" data-biz-idx="' + i + '" data-biz-field="name" value="' + _h(ind.name || '') + '" placeholder="指标名称" onblur="ppBizEdit(this)">' +
+      // ★ V0.7.3v：GM 态指标名同样挂悬停释义（wrapper 方式）；focus 弹出建议指标下拉（可直选也可手输）
+      nameCell = '<div class="pp-biz-name-edit"><span class="pp-biz-ind-name pp-biz-ind-name--edit">' +
+        '<input class="pp-biz-input pp-biz-input--name" data-biz-idx="' + i + '" data-biz-field="name" value="' + _h(ind.name || '') + '" placeholder="输入或点选建议指标" onfocus="ppBizSuggest(this)" onblur="ppBizEdit(this)">' +
+        '<span class="pp-biz-ind-tip"><span class="pp-biz-ind-tip-title">' + _h(ind.name || '指标') + '</span>' +
+        '<span class="pp-biz-ind-tip-label">计算逻辑</span><span class="pp-biz-ind-tip-text">' + _h(tip.calc) + '</span>' +
+        '<span class="pp-biz-ind-tip-label">经营决策意义</span><span class="pp-biz-ind-tip-text">' + _h(tip.meaning) + '</span></span></span>' +
         '<button class="pp-biz-eye' + eyeCls + '" title="可见范围授权" onclick="ppBizOpenAuthPanel(this,' + i + ')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + (authCnt !== null ? '<span class="pp-biz-eye-num">' + authCnt + '</span>' : '') + '</button>' +
         '<button class="pp-biz-row-del" title="删除该指标" onclick="ppBizRemoveIndicator(' + i + ')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>';
     } else {
-      var tip = _PP_BIZ_IND_TIPS[ind.key] || _PP_BIZ_IND_TIP_CUSTOM;
       nameCell = '<span class="pp-biz-ind-name">' + _h(ind.name || '—') +
         '<span class="pp-biz-ind-tip"><span class="pp-biz-ind-tip-title">' + _h(ind.name || '指标') + '</span>' +
         '<span class="pp-biz-ind-tip-label">计算逻辑</span><span class="pp-biz-ind-tip-text">' + _h(tip.calc) + '</span>' +
@@ -1799,6 +1856,55 @@ function _ppRenderBizSection(plan) {
   }
   html += '</tbody></table></div></div></section>';
   return html;
+}
+
+// ★ V0.7.3v：GM 指标名 focus → 建议指标下拉（毛玻璃，可直选带默认单位/方向，也可手输自定义）
+var _ppBizSugPanel = null;
+function ppBizCloseSuggest() {
+  if (_ppBizSugPanel) { try { _ppBizSugPanel.remove(); } catch (e) {} _ppBizSugPanel = null; }
+}
+function ppBizSuggest(input) {
+  ppBizCloseSuggest();
+  var data = _ppBizState.data; if (!data) return;
+  var idx = parseInt(input.dataset.bizIdx, 10);
+  var ind = data.indicators[idx]; if (!ind) return;
+  // 排除当前已存在的同名指标，避免重复
+  var exists = {};
+  for (var i = 0; i < data.indicators.length; i++) { if (i !== idx && data.indicators[i].name) exists[data.indicators[i].name] = 1; }
+  var panel = document.createElement('div');
+  panel.className = 'pp-biz-sug-panel';
+  var html = '<div class="pp-biz-sug-title">建议指标（点击直选，或直接输入自定义）</div>';
+  var has = false;
+  for (var s = 0; s < _PP_BIZ_SUGGESTED.length; s++) {
+    var sg = _PP_BIZ_SUGGESTED[s];
+    if (exists[sg.name] || sg.name === ind.name) continue;
+    has = true;
+    html += '<div class="pp-biz-sug-item" data-sug="' + s + '"><span class="pp-biz-sug-name">' + _h(sg.name) + '</span><span class="pp-biz-sug-meaning">' + _h(sg.meaning) + '</span></div>';
+  }
+  if (!has) html += '<div class="pp-biz-sug-empty">建议指标已全部在表中，可直接输入自定义指标</div>';
+  panel.innerHTML = html;
+  // mousedown 阻止 input blur 先行（点选优先于保存）
+  panel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  panel.addEventListener('click', function (e) {
+    var item = e.target.closest ? e.target.closest('.pp-biz-sug-item') : null;
+    if (!item) return;
+    var sg = _PP_BIZ_SUGGESTED[parseInt(item.dataset.sug, 10)];
+    if (!sg) return;
+    ind.name = sg.name;
+    if (!ind.target && !ind.actual) { ind.unit = sg.unit; ind.direction = sg.direction; }
+    input.value = sg.name;
+    _ppBizPersist();
+    ppBizCloseSuggest();
+    ppRenderView();
+  });
+  document.body.appendChild(panel);
+  var rect = input.getBoundingClientRect();
+  panel.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 316)) + 'px';
+  var ph = Math.min(panel.offsetHeight || 300, 300);
+  var topDown = rect.bottom + 4;
+  panel.style.top = ((topDown + ph <= window.innerHeight - 8) ? topDown : Math.max(4, rect.top - ph - 4)) + 'px';
+  _ppBizSugPanel = panel;
+  setTimeout(function () { document.addEventListener('click', ppBizCloseSuggest, { once: true }); }, 0);
 }
 
 // ---------- 目标对齐地图数据（读 hwm_annual_priorities 现成表，自给自足不依赖模块状态） ----------
