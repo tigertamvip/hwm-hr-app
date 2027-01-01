@@ -2036,7 +2036,11 @@ function ppBizGuideShow(el) {
   panel.addEventListener('mouseleave', _ppBizGuideScheduleHide);
   document.body.appendChild(panel);
   var rect = el.getBoundingClientRect();
-  panel.style.left = Math.max(8, Math.min(rect.left - 40, window.innerWidth - 736)) + 'px';
+  // ★ V0.7.4c：宽度自适应——从左缘延伸至距屏幕右边缘 16px（Tiger：接近右边缘，减少滚动）
+  var gLeft = Math.max(8, rect.left - 40);
+  var gWidth = Math.max(720, window.innerWidth - gLeft - 16);
+  panel.style.left = gLeft + 'px';
+  panel.style.width = gWidth + 'px';
   panel.style.top = (rect.bottom + 6) + 'px';
   _ppBizGuidePanel = panel;
 }
