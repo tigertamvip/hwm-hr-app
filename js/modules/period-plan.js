@@ -1721,6 +1721,24 @@ function ppBizOpenAuthPanel(btn, idx) {
   }, 0);
   document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { ppBizCloseAuthPanel(); document.removeEventListener('keydown', esc); } });
 }
+// ★ Tiger 2027-01-01 V0.7.3u：完成率条四档配色（Tiger 定稿公式，与状态徽章解耦）——
+// 优于目标=绿 #AEC60C；完成率≤70%（逆向=超标>30%）=红 #FF4B4B；完成率≤80%（逆向=超标>20%）=黄 #FFCF66；其余=浅蓝
+function _ppBizBarCls(ind) {
+  var t = _ppBizNum(ind.target), a = _ppBizNum(ind.actual);
+  if (t === null || a === null || !t) return '';
+  if (ind.direction === 'down') {
+    if (a <= t) return ' done';
+    var r = a / t;
+    if (r > 1.3) return ' warn';
+    if (r > 1.2) return ' mid';
+    return '';
+  }
+  var p = a / t * 100;
+  if (p >= 100) return ' done';
+  if (p <= 70) return ' warn';
+  if (p <= 80) return ' mid';
+  return '';
+}
 // ---------- 经营业绩区渲染（image 1：圆环+副标题+指标表） ----------
 function _ppRenderBizSection(plan) {
   if (!plan || plan.mode !== 'year') return '';
@@ -1740,23 +1758,18 @@ function _ppRenderBizSection(plan) {
   var R = 52, C = Math.round(2 * Math.PI * R);
   var dash = gauge === null ? 0 : Math.round(C * Math.min(gauge, 100) / 100);
   var html = '<section class="pp-biz-wrap"><div class="pp-card-head"><span class="pp-card-title"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 4-7"/></svg>经营业绩</span><span class="pp-card-sub">以经营结果为导向 · 可量化 KPI' + (editable ? '（总经理可编辑，全员实时同步）' : '（总经理录入 · 实时同步）') + '</span></div>';
-  html += '<div class="pp-biz-body"><div class="pp-biz-gauge"><svg viewBox="0 0 130 130" width="96" height="96"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#E5EDF2" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#2E6A9A" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#17324D">' + (gauge === null ? '—' : gauge + '%') + '</text><text x="65" y="80" text-anchor="middle" font-size="9" fill="#8AA0B4">年度完成率</text></svg>';
+  html += '<div class="pp-biz-body"><div class="pp-biz-gauge"><svg viewBox="0 0 130 130" width="120" height="120"><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#E5EDF2" stroke-width="12"/><circle cx="65" cy="65" r="' + R + '" fill="none" stroke="#2E6A9A" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + C + '" transform="rotate(-90 65 65)"/><text x="65" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#17324D">' + (gauge === null ? '—' : gauge + '%') + '</text><text x="65" y="80" text-anchor="middle" font-size="9" fill="#8AA0B4">年度完成率</text></svg>';
   var subVal = data.subtitle || '';
   html += editable
     ? '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg><input class="pp-biz-subtitle-input" data-biz-field="subtitle" value="' + _h(subVal) + '" placeholder="如：实现营业收入同比增长15%" onblur="ppBizEdit(this)"></div>'
     : '<div class="pp-biz-subtitle"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>' + (subVal ? _h(subVal) : '<span class="pp-team-empty">待总经理填写年度目标</span>') + '</div>';
-  html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:150px"><col style="width:86px"><col style="width:86px"><col style="width:120px"><col style="width:88px"><col style="width:74px"><col style="width:66px"></colgroup><thead><tr><th>经营指标</th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
+  html += '</div><div class="pp-biz-table-wrap"><table class="pp-biz-table"><colgroup><col style="width:150px"><col style="width:76px"><col style="width:76px"><col style="width:160px"><col style="width:88px"><col style="width:72px"><col style="width:64px"></colgroup><thead><tr><th>经营指标</th><th>年度目标</th><th>当前实际</th><th>完成率</th><th>目标差异</th><th>责任部门</th><th>状态</th></tr></thead><tbody>';
   for (var i = 0; i < inds.length; i++) {
     var ind = inds[i];
     var p = _ppBizProgress(ind);
     var st = _ppBizStatus(ind);
-    // ★ Tiger 2027-01-01 V0.7.3t：完成率条三档着色——优于目标(达成/超额或管控达标)=绿、正常进行=蓝、预警偏离=红
-    var tNum = _ppBizNum(ind.target), aNum = _ppBizNum(ind.actual);
-    var beat = false;
-    if (st.cls === 'ok' && tNum !== null && aNum !== null) {
-      beat = ind.direction === 'down' ? (aNum <= tNum) : (p !== null && p >= 100);
-    }
-    var barCls = st.cls === 'warn' ? ' warn' : (beat ? ' done' : '');
+    // ★ Tiger 2027-01-01 V0.7.3u：完成率条四档配色（绿/黄/红/浅蓝，见 _ppBizBarCls）
+    var barCls = _ppBizBarCls(ind);
     var bar = p === null
       ? '<span class="pp-team-empty">—</span>'
       : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + barCls + '" style="width:' + Math.min(p, 100) + '%"></div></div><span class="pp-progress-num">' + p + '%</span></div>';
