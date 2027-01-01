@@ -444,6 +444,7 @@ function _closePPDropdowns() {
 function ppRenderView() {
   // ★ V0.7.3k：重绘前关闭可能残留的下拉面板（body 级节点，防止孤儿面板）
   if (typeof _ppCloseSelectPanel === 'function') _ppCloseSelectPanel(true);
+  if (typeof ppBizTipHide === 'function') ppBizTipHide(); // V0.7.4：释义面板同步清理
   var mode = _ppState.mode;
   if (mode === 'week') return;
   var plan = _ppEnsurePlan(mode, _ppState.year, _ppState.quarter, _ppState.month);
@@ -1489,7 +1490,8 @@ function _ppBizViewerOK(viewerUid) {
   if (/总经理/.test(u.position || '')) return true;
   if (u.org_role === 'center_head' || u.role === 'center_head') return true;
   var orgRole = (typeof getUserOrgRole === 'function') ? getUserOrgRole(u) : 'staff';
-  return orgRole === 'chairman' || orgRole === 'center_head' || orgRole === 'dept_manager';
+  // ★ V0.7.4：主管级（module_manager）纳入——主管被 GM 勾选授权后要能看到区域
+  return orgRole === 'chairman' || orgRole === 'center_head' || orgRole === 'dept_manager' || orgRole === 'module_manager';
 }
 
 // ---------- 经营业绩数据层 ----------
@@ -1703,7 +1705,8 @@ function _ppBizEffectiveAuth(ind) {
   }
   return out;
 }
-// 授权候选：董事长 / 中心负责人 / 部门经理级（总经理本人恒可见不入候选；其他员工不出现）
+// 授权候选：董事长 / 中心负责人 / 部门经理级 / 主管级（总经理本人恒可见不入候选；其他员工不出现）
+// ★ V0.7.4：主管（module_manager 或岗位含「主管」）纳入候选，三列展示（Tiger 定稿）
 function _ppBizAuthCandidates() {
   var list = [], seen = {};
   if (typeof USERS === 'undefined') return list;
@@ -1711,11 +1714,14 @@ function _ppBizAuthCandidates() {
     var u = USERS[uid];
     if (!u || !u.name || seen[u.name]) continue;
     var orgRole = (typeof getUserOrgRole === 'function') ? getUserOrgRole(u) : 'staff';
-    if (orgRole !== 'chairman' && orgRole !== 'center_head' && orgRole !== 'dept_manager') continue;
+    if (orgRole !== 'chairman' && orgRole !== 'center_head' && orgRole !== 'dept_manager' && orgRole !== 'module_manager') continue;
     seen[u.name] = 1;
-    list.push({ name: u.name, position: u.position || '', role: orgRole });
+    // 主管细分：岗位含「主管」且不含 经理/总监/负责人 → 主管列（org_role 未细分时的兜底识别）
+    var colRole = orgRole;
+    if (orgRole === 'dept_manager' && /主管/.test(u.position || '') && !/经理|总监|负责人/.test(u.position || '')) colRole = 'module_manager';
+    list.push({ name: u.name, position: u.position || '', role: colRole });
   }
-  var order = { chairman: 0, center_head: 1, dept_manager: 2 };
+  var order = { chairman: 0, center_head: 1, dept_manager: 2, module_manager: 3 };
   list.sort(function (a, b) { return (order[a.role] - order[b.role]) || (a.name < b.name ? -1 : 1); });
   return list;
 }
@@ -1741,21 +1747,23 @@ function ppBizOpenAuthPanel(btn, idx) {
   if (_ppBizAuthPanel) { _ppBizAuthCleanup(); try { _ppBizAuthPanel.remove(); } catch (e) {} _ppBizAuthPanel = null; }
   var panel = document.createElement('div');
   panel.className = 'pp-biz-auth-panel';
-  var roleLabel = { chairman: '董事长', center_head: '中心负责人', dept_manager: '部门经理' };
   var cands = _ppBizAuthCandidates();
   // ★ V0.7.3x：默认授权集（未配置时董事长/中心负责人默认勾选，经理级默认不开放）
   var effAuth = _ppBizEffectiveAuth(ind);
   var html = '<div class="pp-biz-auth-title">可见范围授权 · ' + _h(ind.name || '指标') + '</div>' +
     '<div class="pp-biz-auth-desc">董事长、总经理与中心级负责人默认已授权；经理级员工默认不开放。取消勾选即收回授权；全部取消时仅总经理本人可见。</div>';
   if (!cands.length) html += '<div class="pp-biz-auth-empty">暂无可授权人员（候选范围：董事长 / 中心负责人 / 部门经理级）</div>';
-  // ★ V0.7.3v：两列布局——左列「中心级及以上」（董事长+中心负责人），右列「经理级员工」（Tiger 定稿）
-  var colCore = [], colMgr = [];
+  // ★ V0.7.4：三列布局——中心级及以上（董事长+中心负责人）| 经理级员工 | 主管级员工（Tiger 定稿，主管单独一列在经理右边）
+  var roleLabel2 = { chairman: '董事长', center_head: '中心负责人', dept_manager: '经理', module_manager: '主管' };
+  var colCore = [], colMgr = [], colSup = [];
   for (var ci = 0; ci < cands.length; ci++) {
-    if (cands[ci].role === 'dept_manager') colMgr.push(cands[ci]); else colCore.push(cands[ci]);
+    if (cands[ci].role === 'module_manager') colSup.push(cands[ci]);
+    else if (cands[ci].role === 'dept_manager') colMgr.push(cands[ci]);
+    else colCore.push(cands[ci]);
   }
   function optHtml(c) {
     var checked = effAuth.indexOf(c.name) >= 0;
-    return '<label class="pp-biz-auth-opt"><input type="checkbox" data-auth-name="' + _h(c.name) + '"' + (checked ? ' checked' : '') + '><span class="pp-biz-auth-name">' + _h(c.name) + '</span><span class="pp-biz-auth-role">' + _h(c.position || roleLabel[c.role] || '') + '</span></label>';
+    return '<label class="pp-biz-auth-opt"><input type="checkbox" data-auth-name="' + _h(c.name) + '"' + (checked ? ' checked' : '') + '><span class="pp-biz-auth-name">' + _h(c.name) + '</span><span class="pp-biz-auth-role">' + _h(c.position || roleLabel2[c.role] || '') + '</span></label>';
   }
   if (cands.length) {
     html += '<div class="pp-biz-auth-cols"><div class="pp-biz-auth-col"><div class="pp-biz-auth-col-title">中心级及以上</div>';
@@ -1764,6 +1772,9 @@ function ppBizOpenAuthPanel(btn, idx) {
     html += '</div><div class="pp-biz-auth-col"><div class="pp-biz-auth-col-title">经理级员工</div>';
     for (var j = 0; j < colMgr.length; j++) html += optHtml(colMgr[j]);
     if (!colMgr.length) html += '<div class="pp-biz-auth-empty">暂无</div>';
+    html += '</div><div class="pp-biz-auth-col"><div class="pp-biz-auth-col-title">主管级员工</div>';
+    for (var k = 0; k < colSup.length; k++) html += optHtml(colSup[k]);
+    if (!colSup.length) html += '<div class="pp-biz-auth-empty">暂无</div>';
     html += '</div></div>';
   }
   panel.innerHTML = html;
@@ -1780,7 +1791,7 @@ function ppBizOpenAuthPanel(btn, idx) {
   });
   document.body.appendChild(panel);
   var rect = btn.getBoundingClientRect();
-  panel.style.left = Math.max(8, Math.min(rect.left - 60, window.innerWidth - 452)) + 'px';
+  panel.style.left = Math.max(8, Math.min(rect.left - 60, window.innerWidth - 572)) + 'px';
   panel.style.top = (rect.bottom + 6) + 'px';
   _ppBizAuthPanel = panel;
   // ★ V0.7.3x：外部点击关闭——但点击任一眼睛按钮属「切换/再开」，不触发关闭（修复二次点击无反应 BUG：
@@ -1870,24 +1881,19 @@ function _ppRenderBizSection(plan) {
       : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + barCls + '" style="width:' + Math.min(p, 100) + '%"></div></div><span class="pp-progress-num">' + p + '%</span></div>';
     // 指标名：GM 可编辑（input + 眼睛授权 + 删除），只读用户悬停显示「计算逻辑+决策意义」毛玻璃弹层
     var nameCell;
-    var tip = _ppBizTipFor(ind);
+    // ★ V0.7.4：释义弹窗改 JS 动态面板（fixed 定位 append body，彻底摆脱表格 overflow 裁切；
+    // 下方空间不足自动向上翻，底边缘永不被隐藏）——GM 态/只读态统一 onmouseenter/onmouseleave
+    var tipAttrs = ' data-tip-key="' + _h(ind.key || '') + '" data-tip-name="' + _h(ind.name || '') + '" onmouseenter="ppBizTipShow(this)" onmouseleave="ppBizTipHide()"';
     if (editable) {
       // ★ V0.7.3x：角标=有效授权人数（未配置时=默认授权集：董事长+中心负责人人数）
       var authCnt = _ppBizEffectiveAuth(ind).length;
       var eyeCls = authCnt > 0 ? ' pp-biz-eye--set' : ' pp-biz-eye--none';
-      // ★ V0.7.3v：GM 态指标名同样挂悬停释义（wrapper 方式）；focus 弹出建议指标下拉（可直选也可手输）
-      nameCell = '<div class="pp-biz-name-edit"><span class="pp-biz-ind-name pp-biz-ind-name--edit">' +
-        '<input class="pp-biz-input pp-biz-input--name" data-biz-idx="' + i + '" data-biz-field="name" value="' + _h(ind.name || '') + '" placeholder="输入或点选建议指标" onfocus="ppBizSuggest(this)" onblur="ppBizEdit(this)">' +
-        '<span class="pp-biz-ind-tip"><span class="pp-biz-ind-tip-title">' + _h(ind.name || '指标') + '</span>' +
-        '<span class="pp-biz-ind-tip-label">计算逻辑</span><span class="pp-biz-ind-tip-text">' + _h(tip.calc) + '</span>' +
-        '<span class="pp-biz-ind-tip-label">经营决策意义</span><span class="pp-biz-ind-tip-text">' + _h(tip.meaning) + '</span></span></span>' +
+      nameCell = '<div class="pp-biz-name-edit"><span class="pp-biz-ind-name pp-biz-ind-name--edit"' + tipAttrs + '>' +
+        '<input class="pp-biz-input pp-biz-input--name" data-biz-idx="' + i + '" data-biz-field="name" value="' + _h(ind.name || '') + '" placeholder="输入或点选建议指标" onfocus="ppBizSuggest(this)" onblur="ppBizEdit(this)"></span>' +
         '<button class="pp-biz-eye' + eyeCls + '" title="可见范围授权" onclick="ppBizOpenAuthPanel(this,' + i + ')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + (authCnt > 0 ? '<span class="pp-biz-eye-num">' + authCnt + '</span>' : '<span class="pp-biz-eye-num">0</span>') + '</button>' +
         '<button class="pp-biz-row-del" title="删除该指标" onclick="ppBizRemoveIndicator(' + i + ')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>';
     } else {
-      nameCell = '<span class="pp-biz-ind-name">' + _h(ind.name || '—') +
-        '<span class="pp-biz-ind-tip"><span class="pp-biz-ind-tip-title">' + _h(ind.name || '指标') + '</span>' +
-        '<span class="pp-biz-ind-tip-label">计算逻辑</span><span class="pp-biz-ind-tip-text">' + _h(tip.calc) + '</span>' +
-        '<span class="pp-biz-ind-tip-label">经营决策意义</span><span class="pp-biz-ind-tip-text">' + _h(tip.meaning) + '</span></span></span>';
+      nameCell = '<span class="pp-biz-ind-name"' + tipAttrs + '>' + _h(ind.name || '—') + '</span>';
     }
     var targetCell = editable ? '<input class="pp-biz-input" data-biz-idx="' + i + '" data-biz-field="target" value="' + _h(ind.target || '') + '" placeholder="目标" onblur="ppBizEdit(this)">' : _ppBizFmt(ind.target, ind.unit);
     var actualCell = editable ? '<input class="pp-biz-input" data-biz-idx="' + i + '" data-biz-field="actual" value="' + _h(ind.actual || '') + '" placeholder="实际" onblur="ppBizEdit(this)">' : _ppBizFmt(ind.actual, ind.unit);
@@ -1900,6 +1906,29 @@ function _ppRenderBizSection(plan) {
   }
   html += '</tbody></table></div></div></section>';
   return html;
+}
+
+// ★ V0.7.4：指标释义 JS 动态面板（Tiger：弹窗位置自适应，底边缘永不被隐藏）——
+// fixed 定位 append 到 body（摆脱表格容器 overflow 裁切）；默认向下展开，下方空间不足自动向上翻；右边界保护。
+var _ppBizTipPanel = null;
+function ppBizTipHide() {
+  if (_ppBizTipPanel) { try { _ppBizTipPanel.remove(); } catch (e) {} _ppBizTipPanel = null; }
+}
+function ppBizTipShow(el) {
+  ppBizTipHide();
+  var tip = _ppBizTipFor({ key: el.dataset.tipKey || '', name: el.dataset.tipName || '' });
+  var panel = document.createElement('div');
+  panel.className = 'pp-biz-ind-tip pp-biz-ind-tip--live';
+  panel.innerHTML = '<span class="pp-biz-ind-tip-title">' + _h(el.dataset.tipName || '指标') + '</span>' +
+    '<span class="pp-biz-ind-tip-label">计算逻辑</span><span class="pp-biz-ind-tip-text">' + _h(tip.calc) + '</span>' +
+    '<span class="pp-biz-ind-tip-label">经营决策意义</span><span class="pp-biz-ind-tip-text">' + _h(tip.meaning) + '</span>';
+  document.body.appendChild(panel);
+  var rect = el.getBoundingClientRect();
+  panel.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 476)) + 'px';
+  var ph = panel.offsetHeight || 180;
+  var topDown = rect.bottom + 8;
+  panel.style.top = ((topDown + ph <= window.innerHeight - 8) ? topDown : Math.max(8, rect.top - ph - 8)) + 'px';
+  _ppBizTipPanel = panel;
 }
 
 // ★ V0.7.3v：GM 指标名 focus → 建议指标下拉（毛玻璃，可直选带默认单位/方向，也可手输自定义）
