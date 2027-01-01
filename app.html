@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.4c" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.4d" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2027-01-01-09-39 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -1980,6 +1980,19 @@ body{
 .pp-mode-cell:hover{background:#F0F5F9;color:#284A63;border-color:#C8DBE9}
 .pp-mode-cell.active{background:#DCE1E7;color:#17324D;border-color:#C9D2DA;font-weight:600}
 .pp-mode-cell--disabled{opacity:.45;cursor:not-allowed}
+/* ★ V0.7.4d: 导航四键海洋色板（Tiger 2027-01-01）——Keel Black 不用，年度最深 Abyss Teal → 每周最浅 Seafoam Bloom，时间跨度由深到浅渐变 */
+.pp-mode-cell[data-mode="year"]{background:#146B8C;color:#fff;border-color:#146B8C}
+.pp-mode-cell[data-mode="quarter"]{background:#289FB7;color:#fff;border-color:#289FB7}
+.pp-mode-cell[data-mode="month"]{background:#6ECBD3;color:#0F3D4A;border-color:#6ECBD3}
+.pp-mode-cell[data-mode="week"]{background:#9FE7E7;color:#0F3D4A;border-color:#9FE7E7}
+.pp-mode-cell[data-mode="year"]:hover{background:#1A7BA0;border-color:#1A7BA0}
+.pp-mode-cell[data-mode="quarter"]:hover{background:#31AEC7;border-color:#31AEC7}
+.pp-mode-cell[data-mode="month"]:hover{background:#7FD6DD;border-color:#7FD6DD}
+.pp-mode-cell[data-mode="week"]:hover{background:#AEEBEB;border-color:#AEEBEB}
+.pp-mode-cell.active[data-mode="year"]{background:#0F4E66;border-color:#0F4E66;color:#fff}
+.pp-mode-cell.active[data-mode="quarter"]{background:#1F7F94;border-color:#1F7F94;color:#fff}
+.pp-mode-cell.active[data-mode="month"]{background:#4FB8C4;border-color:#4FB8C4;color:#fff}
+.pp-mode-cell.active[data-mode="week"]{background:#7AD9D9;border-color:#7AD9D9;color:#0F3D4A}
 .pp-quick-year{display:flex;flex-direction:column;gap:2px;margin-top:6px}
 .pp-quick-year-item{padding:5px 10px;border-radius:4px;font-size:12px;color:#6b7280;cursor:pointer;user-select:none;transition:all .12s}
 .pp-quick-year-item:hover{background:#F5F5F7;color:#1F2937}
@@ -9563,7 +9576,7 @@ if('serviceWorker' in navigator){
 <script>
 </script>
 <script src="js/modules/mbo.js?v=73g"></script>
-<script src="js/modules/period-plan.js?v=74c"></script>
+<script src="js/modules/period-plan.js?v=74d"></script>
 <script src="js/modules/annual-priorities.js?v=73i"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>
