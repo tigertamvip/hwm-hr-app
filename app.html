@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.4f" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.4g" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2027-01-01-09-39 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -800,15 +800,19 @@ body{
   bottom:30px;
   left:50%;
   transform:translateX(-50%);
-  background:#3B7DB4;
-  color:#fff;
-  padding:10px 24px;
+  /* ★ V0.7.4g（Tiger 2027-01-01）：toast 改淡雅白 80% 透明毛玻璃——不抢眼，轻轻提示 */
+  background:rgba(255,255,255,.8);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);
+  backdrop-filter:blur(12px) saturate(1.2);
+  border:1px solid rgba(255,255,255,.65);
+  color:#33506B;
+  padding:9px 22px;
   border-radius:4px;
   font-size:13px;
   z-index:300;
   pointer-events:none;
   animation:fadeIn .2s cubic-bezier(.23,1,.32,1);
-  box-shadow:0 4px 12px rgba(0,0,0,.2);
+  box-shadow:0 4px 14px rgba(31,50,77,.12);
 }
 @keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 
@@ -9576,7 +9580,7 @@ if('serviceWorker' in navigator){
 <script>
 </script>
 <script src="js/modules/mbo.js?v=73g"></script>
-<script src="js/modules/period-plan.js?v=74f"></script>
+<script src="js/modules/period-plan.js?v=74g"></script>
 <script src="js/modules/annual-priorities.js?v=73i"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>

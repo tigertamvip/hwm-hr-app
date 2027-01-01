@@ -1502,8 +1502,8 @@ function ppTeamRiskDel(idx) {
 }
 
 // ---------- 中心负责人驾驶舱（功能区）+ 经营业绩区（Tiger 2026-12-31 定稿，V0.7.3o） ----------
-// 保密边界：仅年度计划页、且归属人=中心负责人/总经理、且查看者=中心负责人/总经理/admin 时渲染；
-// 普通员工/部门负责人页面连 HTML 都不生成。经营数据只有总经理可编辑，中心负责人只读。
+// 保密边界：仅年度计划页、且归属人=中心负责人/总经理/董事长（V0.7.4g）/admin、且查看者同列时渲染；
+// 普通员工/部门负责人页面连 HTML 都不生成。经营数据只有总经理可编辑，中心负责人/董事长只读。
 // 数据链路：Supabase hwm_biz_performance 表（单年单行）+ localStorage 缓存 + realtime 订阅实时同步。
 
 // ---------- 角色闸门 ----------
@@ -1511,19 +1511,27 @@ function _ppExecRole(plan) {
   function isCH(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && (USERS[uid].org_role === 'center_head' || USERS[uid].role === 'center_head')); }
   function isGM(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && USERS[uid].position === '总经理'); }
   function isAdminRole(uid) { return !!(uid && typeof USERS !== 'undefined' && USERS[uid] && USERS[uid].role === 'admin'); }
+  // ★ V0.7.4g（Tiger 2027-01-01）：董事长页面结构默认与中心负责人一致——驾驶舱+经营业绩区对董事长开放（只读，编辑权仍属总经理）
+  function isChairman(uid) {
+    var u = (uid && typeof USERS !== 'undefined' && USERS[uid]) || null;
+    if (!u) return false;
+    if (/董事长/.test(u.position || '')) return true;
+    var orgRole = (typeof getUserOrgRole === 'function') ? getUserOrgRole(u) : 'staff';
+    return orgRole === 'chairman';
+  }
   var ownerUid = (typeof _getWPPlanOwnerUid === 'function') ? _getWPPlanOwnerUid(plan) : null;
   var viewerUid = (typeof currentUser !== 'undefined' && currentUser && currentUser._uid) || '';
   var viewerAdmin = !!(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
   // ★ V0.7.3p：归属人侧加入 admin（系统管理员本人页面可见，Tiger 验收反馈）——保密边界不变，普通员工仍零渲染
-  var ownerOK = isCH(ownerUid) || isGM(ownerUid) || isAdminRole(ownerUid);
-  var viewerOK = isCH(viewerUid) || isGM(viewerUid) || viewerAdmin;
+  var ownerOK = isCH(ownerUid) || isGM(ownerUid) || isChairman(ownerUid) || isAdminRole(ownerUid);
+  var viewerOK = isCH(viewerUid) || isGM(viewerUid) || isChairman(viewerUid) || viewerAdmin;
   return { show: ownerOK && viewerOK, ownerOK: ownerOK, canEditBiz: isGM(viewerUid) };
 }
 // ★ Tiger 2027-01-01 V0.7.3t：经营业绩区查看者闸门扩展——
 // 指标级授权机制取代「强制全员开放给中心负责人」后，董事长/部门经理级被授权时也要能看到，
 // 故 biz 区查看者范围扩为：董事长 / 总经理 / 中心负责人 / 部门经理级 / admin；
 // 具体每个指标是否对该人可见，再由 _ppBizIndVisible 按 GM 授权名单过滤（未授权行不渲染）。
-// 注意：本闸门仅用于经营业绩区，驾驶舱功能区仍沿用 _ppExecRole.show（中心负责人/总经理/admin）。
+// 注意：本闸门仅用于经营业绩区，驾驶舱功能区仍沿用 _ppExecRole.show（中心负责人/总经理/董事长/admin，V0.7.4g 起含董事长）。
 function _ppBizViewerOK(viewerUid) {
   if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') return true;
   var u = (viewerUid && typeof USERS !== 'undefined' && USERS[viewerUid]) || null;
