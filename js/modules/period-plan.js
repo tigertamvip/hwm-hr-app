@@ -1349,6 +1349,20 @@ function _ppTeamMemberRow(name, year) {
   }
   return { name: name, position: emp ? (emp.position || '') : '', keyWork: keyWork, pct: pct };
 }
+// ★ V0.7.4e（Tiger 2027-01-01）：读取间接下属的直属上级（中心负责人）在其页面录入的发展计划；无直属上级或未录入返回空串
+function _ppIndirectDevPlan(name, year) {
+  if (typeof USERS === 'undefined' || !USERS || typeof getSubordinatesDetail !== 'function' || typeof getPPPlan !== 'function') return '';
+  for (var uid in USERS) {
+    var det = getSubordinatesDetail(uid) || {};
+    if (det[name] === 'direct') {
+      var mgrName = (USERS[uid] && USERS[uid].name) || '';
+      if (!mgrName) return '';
+      var mgrPlan = getPPPlan('year', year, null, null, mgrName);
+      return (mgrPlan && mgrPlan.teamDevPlan && mgrPlan.teamDevPlan[name]) || '';
+    }
+  }
+  return '';
+}
 // 面板主渲染
 function _ppRenderTeamPanel(plan) {
   if (!plan || plan.mode !== 'year') return '';
@@ -1379,9 +1393,18 @@ function _ppRenderTeamPanel(plan) {
       ? '<span class="pp-team-empty">—</span>'
       : '<div class="pp-progress"><div class="pp-progress-track"><div class="pp-progress-fill' + (m.pct === 100 ? ' done' : '') + '" style="width:' + m.pct + '%"></div></div><span class="pp-progress-num">' + m.pct + '%</span></div>';
     var devVal = devPlan[m.name] || '';
-    var devCell = editable
-      ? '<textarea class="pp-team-devplan" rows="1" data-member="' + _h(m.name) + '" onblur="ppTeamDevSave(this)" placeholder="填写发展计划">' + _h(devVal) + '</textarea>'
-      : (devVal ? '<span>' + _h(devVal) + '</span>' : '<span class="pp-team-empty">—</span>');
+    // ★ V0.7.4e（Tiger 2027-01-01）：发展计划分级填写——直属下属本页可编辑；间接下属只读，取值其直属上级（中心负责人）页面录入，未录入则回退本计划历史值
+    var devCell;
+    if (shown[mi].type === 'direct') {
+      devCell = editable
+        ? '<textarea class="pp-team-devplan" rows="1" data-member="' + _h(m.name) + '" onblur="ppTeamDevSave(this)" placeholder="填写发展计划">' + _h(devVal) + '</textarea>'
+        : (devVal ? '<span>' + _h(devVal) + '</span>' : '<span class="pp-team-empty">—</span>');
+    } else {
+      var indVal = _ppIndirectDevPlan(m.name, plan.year) || devVal;
+      devCell = indVal
+        ? '<span class="pp-team-devplan-ro" title="由其直属上级填写">' + _h(indVal) + '</span>'
+        : '<span class="pp-team-empty" title="由其直属上级填写">—</span>';
+    }
     html += '<tr><td><span class="pp-team-member">' + avatar + '<span style="font-weight:600;color:#1F2937">' + _h(m.name) + '</span>' + badge + '</span></td><td>' + (m.position ? _h(m.position) : '<span class="pp-team-empty">—</span>') + '</td><td><span class="pp-team-keywork">' + (m.keyWork ? _h(m.keyWork) : '<span class="pp-team-empty">—</span>') + '</span></td><td>' + progress + '</td><td>' + devCell + '</td></tr>';
   }
   html += '</tbody></table></section>';
