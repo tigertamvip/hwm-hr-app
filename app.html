@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.3x" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2027-01-01-08-57 -->
+<meta name="version" content="V0.7.3y" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2027-01-01-09-05 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -1338,7 +1338,7 @@ body{
 }
 .policies-search-box input{
   width:280px;height:36px;border-radius:4px;border:1px solid rgba(15,44,74,.2);
-  background:rgba(255,255,255,.5);color:#0F2C4A;font-size:13px;
+  background:rgba(255,255,255,.4);color:#0F2C4A;font-size:13px;
   padding:0 16px 0 38px;outline:none;transition:all .2s;
 }
 .policies-search-box input::placeholder{color:rgba(15,44,74,.4)}
@@ -2366,12 +2366,12 @@ body{
 .pp-biz-eye--none .pp-biz-eye-num{background:#B4690E}
 .pp-biz-gauge-note{font-size:10px;color:#8AA0B4;line-height:1.7;text-align:center;max-width:200px;margin-top:-2px}
 /* ★ V0.7.3v：授权面板两列 + 毛玻璃增强（浅蓝灰半透明底，透视感更明显） */
-.pp-biz-auth-panel{position:fixed;z-index:1300;width:440px;max-height:380px;overflow-y:auto;background:rgba(255,255,255,.5);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(185,204,221,.9);border-radius:4px;box-shadow:0 10px 28px rgba(23,50,77,.16);padding:12px 14px;box-sizing:border-box}
+.pp-biz-auth-panel{position:fixed;z-index:1300;width:440px;max-height:380px;overflow-y:auto;background:rgba(255,255,255,.4);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(185,204,221,.9);border-radius:4px;box-shadow:0 10px 28px rgba(23,50,77,.16);padding:12px 14px;box-sizing:border-box}
 .pp-biz-auth-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 .pp-biz-auth-col{min-width:0}
 .pp-biz-auth-col-title{font-size:10px;font-weight:600;color:#2E6A9A;background:rgba(232,240,254,.7);border-radius:4px;padding:2px 8px;margin:4px 0 6px;display:inline-block}
 /* ★ V0.7.3v：建议指标下拉（毛玻璃） */
-.pp-biz-sug-panel{position:fixed;z-index:1300;width:300px;max-height:300px;overflow-y:auto;background:rgba(255,255,255,.5);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(185,204,221,.9);border-radius:4px;box-shadow:0 10px 28px rgba(23,50,77,.16);padding:8px;box-sizing:border-box}
+.pp-biz-sug-panel{position:fixed;z-index:1300;width:300px;max-height:300px;overflow-y:auto;background:rgba(255,255,255,.4);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(185,204,221,.9);border-radius:4px;box-shadow:0 10px 28px rgba(23,50,77,.16);padding:8px;box-sizing:border-box}
 .pp-biz-sug-title{font-size:10px;color:#8AA0B4;padding:4px 6px 8px;border-bottom:1px solid rgba(229,237,242,.8);margin-bottom:4px}
 .pp-biz-sug-item{padding:6px 8px;border-radius:4px;cursor:pointer}
 .pp-biz-sug-item:hover{background:rgba(255,255,255,.75)}
@@ -2398,7 +2398,7 @@ body{
 .pp-biz-ind-name--edit{border-bottom:none;cursor:default;padding-bottom:0}
 .pp-biz-ind-name--edit .pp-biz-ind-tip{bottom:auto;top:calc(100% + 8px)}
 .pp-biz-ind-name--edit .pp-biz-ind-tip::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#D9E2EC}
-.pp-biz-ind-tip{display:none;position:absolute;left:0;bottom:calc(100% + 8px);z-index:1200;width:300px;background:rgba(255,255,255,.5);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid #D9E2EC;border-radius:4px;box-shadow:0 8px 24px rgba(23,50,77,.14);padding:12px 14px;text-align:left;cursor:default}
+.pp-biz-ind-tip{display:none;position:absolute;left:0;bottom:calc(100% + 8px);z-index:1200;width:460px;max-width:calc(100vw - 40px);background:rgba(255,255,255,.4);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid #D9E2EC;border-radius:4px;box-shadow:0 8px 24px rgba(23,50,77,.14);padding:12px 16px;text-align:left;cursor:default}
 .pp-biz-ind-name:hover .pp-biz-ind-tip{display:block}
 .pp-biz-ind-tip::after{content:"";position:absolute;left:20px;top:100%;border:6px solid transparent;border-top-color:#D9E2EC}
 .pp-biz-ind-tip-title{display:block;font-size:12px;font-weight:700;color:#17324D;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #E5EDF2}
@@ -3114,12 +3114,12 @@ body{
 #wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary{border-color:rgba(255,255,255,.34)!important;background:rgba(47,100,143,.72)!important;color:#FFF}
 #wpToolbar .wp-toolbar-group--workflow button.wp-btn-summary{background:rgba(232,241,247,.58)!important;color:#2C6089}
 #wpToolbar .wp-toolbar-group--tools button.wp-btn-delete{border-color:rgba(255,255,255,.46)!important;background:rgba(166,83,91,.12)!important;color:#9B535B}
-#wpToolbar.wp-toolbar--workflow button:hover,#wpToolbar .wp-custom-trigger:hover{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);border-color:rgba(255,255,255,.9)!important;background:rgba(255,255,255,.68)!important;color:#284A63}
+#wpToolbar.wp-toolbar--workflow button:hover,#wpToolbar .wp-custom-trigger:hover{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);border-color:rgba(255,255,255,.9)!important;background:rgba(255,255,255,.68)!important;color:#284A63}
 #wpToolbar .wp-toolbar-group--workflow button.wp-btn-primary:hover{background:rgba(47,100,143,.82)!important;color:#FFF}
 #wpToolbar .wp-toolbar-group--tools button.wp-btn-delete:hover{background:rgba(166,83,91,.18)!important;color:#873F47}
 #wpToolbar.wp-toolbar--workflow button:active{transform:none}
 #wpToolbar.wp-toolbar--workflow button:focus-visible,#wpToolbar .wp-custom-trigger:focus-visible{outline:2px solid #739DBE;outline-offset:2px}
-#wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{border-color:rgba(255,255,255,.5)!important;background:rgba(229,235,239,.46)!important;color:#8A98A6!important;box-shadow:none!important;cursor:not-allowed}
+#wpToolbar.wp-toolbar--workflow button:disabled,#wpToolbar.wp-toolbar--workflow button.wp-btn-toggle-locked,#wpToolbar.wp-toolbar--workflow button.wp-btn-delete.wp-btn-disabled{border-color:rgba(255,255,255,.4)!important;background:rgba(229,235,239,.46)!important;color:#8A98A6!important;box-shadow:none!important;cursor:not-allowed}
 #wpToolbar .wp-workflow-step::before{background:rgba(255,255,255,.42);color:#52778A}
 #wpToolbar .wp-workflow-step.wp-btn-primary::before{background:rgba(255,255,255,.82);color:#2F648F}
 #wpToolbar .wp-workflow-step.wp-btn-toggle-submitted::before,#wpToolbar .wp-workflow-step.wp-btn-toggle-locked::before{background:rgba(255,255,255,.45);color:#52778A}
@@ -3429,7 +3429,7 @@ function togglePortalTips(){
 .guide-btn{height:77.44px;border:none;border-radius:4px;background:#3B7DB4;color:#fff;font-size:16px;font-weight:500;letter-spacing:1px;cursor:pointer;transition:background .15s,transform .1s}
 .guide-btn:hover{background:#2E6A9A}
 .guide-btn:active{transform:scale(.97)}
-.guide-btn--locked{background:#5A6B7D;color:rgba(255,255,255,.5)}
+.guide-btn--locked{background:#5A6B7D;color:rgba(255,255,255,.4)}
 .guide-btn--locked:hover{background:#4E5D6D}
 .guide-version{position:fixed;left:24px;bottom:max(24px,env(safe-area-inset-bottom));font-size:11px;color:#fff;font-family:'SF Mono',Menlo,Monaco,Consolas,monospace;pointer-events:none;user-select:none;line-height:1.4;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .guide-motto{margin-top:auto;margin-bottom:7vh;text-align:center;color:rgba(255,255,255,.8);font-size:14px;line-height:2;letter-spacing:.5px;max-width:680px;padding:0 24px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
@@ -4079,8 +4079,8 @@ function togglePortalTips(){
       <table class="sys-user-table" id="sysUserTable" data-page-node-id="Ak5LHIIIHjJVSn6dWb0NAY">
         <thead data-page-node-id="fMtmx87CuhmxTmF3ctLKTU">
           <tr data-page-node-id="OdyzrFEZKDCYj6ZAqeUMMb">
-            <th class="sys-col-center" style="cursor:pointer" onclick="toggleSysHeaderFilter('center')" data-page-node-id="4V2A486DO1ew2iu9m8JmVc">中心 <span class="tri-arrow" style="font-size:9px;color:rgba(255,255,255,.5)" data-page-node-id="5CAHww7gxjsVsM9dtemzvn">▼</span></th>
-            <th class="sys-col-dept" style="cursor:pointer" onclick="toggleSysHeaderFilter('dept')" data-page-node-id="Zpf9NwrTd0sJwBxwVApySP">部门 <span class="tri-arrow" style="font-size:9px;color:rgba(255,255,255,.5)" data-page-node-id="gf2QX1SFlZpPPz4Yl1JDp3">▼</span></th>
+            <th class="sys-col-center" style="cursor:pointer" onclick="toggleSysHeaderFilter('center')" data-page-node-id="4V2A486DO1ew2iu9m8JmVc">中心 <span class="tri-arrow" style="font-size:9px;color:rgba(255,255,255,.4)" data-page-node-id="5CAHww7gxjsVsM9dtemzvn">▼</span></th>
+            <th class="sys-col-dept" style="cursor:pointer" onclick="toggleSysHeaderFilter('dept')" data-page-node-id="Zpf9NwrTd0sJwBxwVApySP">部门 <span class="tri-arrow" style="font-size:9px;color:rgba(255,255,255,.4)" data-page-node-id="gf2QX1SFlZpPPz4Yl1JDp3">▼</span></th>
             <th class="sys-col-name" data-page-node-id="DsgpxTM6Sqsm4eQosSvSqO">姓名</th>
             <th class="sys-col-position" data-page-node-id="GulR0Ab6CpvKx09xxKc6ER">职务</th>
             <th class="sys-col-post">岗位</th>
@@ -9555,7 +9555,7 @@ if('serviceWorker' in navigator){
 <script>
 </script>
 <script src="js/modules/mbo.js?v=73g"></script>
-<script src="js/modules/period-plan.js?v=73x"></script>
+<script src="js/modules/period-plan.js?v=73y"></script>
 <script src="js/modules/annual-priorities.js?v=73i"></script>
 <script src="js/modules/rd-template.js?v=1"></script>
 <script src="js/modules/pm.js?v=13"></script>

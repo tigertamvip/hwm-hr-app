@@ -887,7 +887,7 @@ function _ppOpenSelectPanel(cell, input, curVal) {
   disp.textContent = curVal || '—';
   cell.appendChild(disp);
   var panel = document.createElement('div');
-  panel.style.cssText = 'position:fixed;z-index:99999;box-sizing:border-box;background:rgba(255,255,255,.5);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border:1px solid rgba(209,213,219,.95);border-radius:4px;box-shadow:0 6px 20px rgba(23,50,77,.14);max-height:216px;overflow-y:auto;padding:4px 0;font-size:12px;line-height:1';
+  panel.style.cssText = 'position:fixed;z-index:99999;box-sizing:border-box;background:rgba(255,255,255,.4);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border:1px solid rgba(209,213,219,.95);border-radius:4px;box-shadow:0 6px 20px rgba(23,50,77,.14);max-height:216px;overflow-y:auto;padding:4px 0;font-size:12px;line-height:1';
   var checkSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px"><path d="M20 6L9 17l-5-5"/></svg>';
   function onDocDown(e) {
     if (panel.contains(e.target) || cell.contains(e.target)) return;
