@@ -217,8 +217,8 @@ function _ppSyncHeaderTitle() {
   var t = document.querySelector('#wpHeader .wp-header-title');
   if (!t) return;
   var svg = t.querySelector('svg');
-  // ★ Tiger 2026-12-30 V0.7.3f：页头标题改名——年度工作目标/季度工作拆解/月度工作计划/周工作任务（仅页头标题，PP_MODES 动态文案不受影响）
-  var label = _ppState.mode === 'week' ? '周工作任务' : _ppState.mode === 'year' ? '年度工作目标' : _ppState.mode === 'quarter' ? '季度工作拆解' : '月度工作计划';
+  // ★ Tiger 2027-01-01 V0.7.4h：页头标题再改名——年度工作规划/季度工作目标/月度工作计划/一周工作备忘（仅页头标题，PP_MODES 动态文案不受影响）
+  var label = _ppState.mode === 'week' ? '一周工作备忘' : _ppState.mode === 'year' ? '年度工作规划' : _ppState.mode === 'quarter' ? '季度工作目标' : '月度工作计划';
   if (svg) { t.innerHTML = ''; t.appendChild(svg); t.insertAdjacentText('beforeend', label); }
   else t.textContent = label;
 }
