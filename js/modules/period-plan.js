@@ -101,6 +101,16 @@ function _ppEnsurePlan(mode, y, q, m) {
     if (emp && plan.dept !== (emp.dept || '')) { plan.dept = emp.dept || ''; dirty = true; }
     if (emp && plan.position !== (emp.position || '')) { plan.position = emp.position || ''; dirty = true; }
     while (plan.tasks.length < 1) { plan.tasks.push(_ppBlankTask(plan.tasks.length + 1)); dirty = true; }
+    // ★ V0.7.4j（Tiger 2027-01-01）：年度计划开始时间/计划完成时间默认当年 1月1日/12月31日（空值才补，用户可自行修改；新建/加行/导入行渲染时统一生效）
+    if (mode === 'year') {
+      var ydS = y + '-01-01', ydE = y + '-12-31';
+      for (var di = 0; di < plan.tasks.length; di++) {
+        var dt = plan.tasks[di];
+        if (!dt) continue;
+        if (!dt.startDate) { dt.startDate = ydS; dirty = true; }
+        if (!dt.plannedDate) { dt.plannedDate = ydE; dirty = true; }
+      }
+    }
     // ★ 协同 task_id 补齐（与周计划 _ensureCollabTaskIds 同机制）
     if (typeof _ensureCollabTaskIds === 'function' && _ensureCollabTaskIds(plan)) dirty = true;
     // ★ 自动状态推导（与周计划同机制，打开视图即按当前日期重算状态）
@@ -116,6 +126,8 @@ function _ppEnsurePlan(mode, y, q, m) {
     submittedAt: null, summarySubmittedAt: null, bossEvaluated: false, bossEvaluatedAt: '', bossName: '',
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
   };
+  // ★ V0.7.4j：新建年度计划的首行同样带默认全年起止
+  if (mode === 'year') { plan.tasks[0].startDate = y + '-01-01'; plan.tasks[0].plannedDate = y + '-12-31'; }
   savePPPlan(plan);
   return plan;
 }
