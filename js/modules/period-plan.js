@@ -1680,15 +1680,28 @@ function _ppBizGauge(inds) {
   var sum = 0; for (var i = 0; i < ups.length; i++) sum += ups[i];
   return Math.round(sum / ups.length);
 }
-// ★ Tiger 2027-01-01 V0.7.3t：指标级可见授权（取代强制全员开放）——
-// ind.visibleTo = undefined：未配置，管理层默认可见（兼容旧数据）；
+// ★ Tiger 2027-01-01 V0.7.3x：指标级可见授权——默认授权集规则定稿——
+// ind.visibleTo = undefined（未配置）：董事长 / 中心级负责人 默认可见；经理级默认不开放；总经理本人恒可见；
 // ind.visibleTo = []：GM 明确不授权任何人 → 仅总经理本人可见；
 // ind.visibleTo = [姓名...]：仅名单内人员 + 总经理本人可见。
 function _ppBizIndVisible(ind, viewerUid) {
   var u = (viewerUid && typeof USERS !== 'undefined' && USERS[viewerUid]) || (typeof currentUser !== 'undefined' ? currentUser : null) || {};
   if (/总经理/.test(u.position || '')) return true;
-  if (!Array.isArray(ind.visibleTo)) return true;
+  if (!Array.isArray(ind.visibleTo)) {
+    var orgRole = (typeof getUserOrgRole === 'function') ? getUserOrgRole(u) : 'staff';
+    return orgRole === 'chairman' || orgRole === 'center_head';
+  }
   return ind.visibleTo.indexOf(u.name || '') >= 0;
+}
+// 有效授权名单（未配置时 = 默认授权集：董事长+中心负责人）
+function _ppBizEffectiveAuth(ind) {
+  if (Array.isArray(ind.visibleTo)) return ind.visibleTo;
+  var cands = _ppBizAuthCandidates();
+  var out = [];
+  for (var i = 0; i < cands.length; i++) {
+    if (cands[i].role === 'chairman' || cands[i].role === 'center_head') out.push(cands[i].name);
+  }
+  return out;
 }
 // 授权候选：董事长 / 中心负责人 / 部门经理级（总经理本人恒可见不入候选；其他员工不出现）
 function _ppBizAuthCandidates() {
@@ -1708,20 +1721,32 @@ function _ppBizAuthCandidates() {
 }
 // GM 眼睛按钮 → 授权弹层（毛玻璃，与下拉面板同款；勾选即保存，关闭时刷新角标）
 var _ppBizAuthPanel = null;
+var _ppBizAuthDocDown = null;
+var _ppBizAuthScroll = null;
+function _ppBizAuthCleanup() {
+  if (_ppBizAuthDocDown) { document.removeEventListener('click', _ppBizAuthDocDown); _ppBizAuthDocDown = null; }
+  if (_ppBizAuthScroll) { window.removeEventListener('scroll', _ppBizAuthScroll, true); _ppBizAuthScroll = null; }
+}
 function ppBizCloseAuthPanel() {
-  if (_ppBizAuthPanel) { try { _ppBizAuthPanel.remove(); } catch (e) {} _ppBizAuthPanel = null; ppRenderView(); }
+  if (!_ppBizAuthPanel) return;
+  _ppBizAuthCleanup();
+  try { _ppBizAuthPanel.remove(); } catch (e) {}
+  _ppBizAuthPanel = null;
+  ppRenderView();
 }
 function ppBizOpenAuthPanel(btn, idx) {
   var data = _ppBizState.data; if (!data) return;
   var ind = data.indicators[idx]; if (!ind) return;
-  if (_ppBizAuthPanel) { try { _ppBizAuthPanel.remove(); } catch (e) {} _ppBizAuthPanel = null; }
+  // 已有面板：清理监听器 + 移除（不走 ppBizCloseAuthPanel，避免 re-render 销毁当前 btn 引用）
+  if (_ppBizAuthPanel) { _ppBizAuthCleanup(); try { _ppBizAuthPanel.remove(); } catch (e) {} _ppBizAuthPanel = null; }
   var panel = document.createElement('div');
   panel.className = 'pp-biz-auth-panel';
-  if (!Array.isArray(ind.visibleTo)) ind.visibleTo = null; // 保持「未配置」语义，勾选时才转数组
   var roleLabel = { chairman: '董事长', center_head: '中心负责人', dept_manager: '部门经理' };
   var cands = _ppBizAuthCandidates();
+  // ★ V0.7.3x：默认授权集（未配置时董事长/中心负责人默认勾选，经理级默认不开放）
+  var effAuth = _ppBizEffectiveAuth(ind);
   var html = '<div class="pp-biz-auth-title">可见范围授权 · ' + _h(ind.name || '指标') + '</div>' +
-    '<div class="pp-biz-auth-desc">勾选允许查看本指标的人员；不勾选任何人时，仅总经理本人可见。总经理本人始终可见，无需勾选。</div>';
+    '<div class="pp-biz-auth-desc">董事长、总经理与中心级负责人默认已授权；经理级员工默认不开放。取消勾选即收回授权；全部取消时仅总经理本人可见。</div>';
   if (!cands.length) html += '<div class="pp-biz-auth-empty">暂无可授权人员（候选范围：董事长 / 中心负责人 / 部门经理级）</div>';
   // ★ V0.7.3v：两列布局——左列「中心级及以上」（董事长+中心负责人），右列「经理级员工」（Tiger 定稿）
   var colCore = [], colMgr = [];
@@ -1729,7 +1754,7 @@ function ppBizOpenAuthPanel(btn, idx) {
     if (cands[ci].role === 'dept_manager') colMgr.push(cands[ci]); else colCore.push(cands[ci]);
   }
   function optHtml(c) {
-    var checked = Array.isArray(ind.visibleTo) && ind.visibleTo.indexOf(c.name) >= 0;
+    var checked = effAuth.indexOf(c.name) >= 0;
     return '<label class="pp-biz-auth-opt"><input type="checkbox" data-auth-name="' + _h(c.name) + '"' + (checked ? ' checked' : '') + '><span class="pp-biz-auth-name">' + _h(c.name) + '</span><span class="pp-biz-auth-role">' + _h(c.position || roleLabel[c.role] || '') + '</span></label>';
   }
   if (cands.length) {
@@ -1746,7 +1771,8 @@ function ppBizOpenAuthPanel(btn, idx) {
   panel.addEventListener('change', function (e) {
     var t = e.target;
     if (!t || !t.dataset || !t.dataset.authName) return;
-    if (!Array.isArray(ind.visibleTo)) ind.visibleTo = [];
+    // ★ V0.7.3x：首次变更先把「默认授权集」落成数组再增删——避免取消一个默认勾选人变成全员不可见
+    if (!Array.isArray(ind.visibleTo)) ind.visibleTo = _ppBizEffectiveAuth(ind).slice();
     var pos = ind.visibleTo.indexOf(t.dataset.authName);
     if (t.checked && pos < 0) ind.visibleTo.push(t.dataset.authName);
     if (!t.checked && pos >= 0) ind.visibleTo.splice(pos, 1);
@@ -1757,13 +1783,23 @@ function ppBizOpenAuthPanel(btn, idx) {
   panel.style.left = Math.max(8, Math.min(rect.left - 60, window.innerWidth - 452)) + 'px';
   panel.style.top = (rect.bottom + 6) + 'px';
   _ppBizAuthPanel = panel;
-  // ★ V0.7.3w：页面滚动时关闭弹层（修复 fixed 定位脱离眼睛锚点悬空；面板自身滚动除外）
-  function onScrollAuth(e) { if (e && e.target && panel.contains && panel.contains(e.target)) return; window.removeEventListener('scroll', onScrollAuth, true); ppBizCloseAuthPanel(); }
+  // ★ V0.7.3x：外部点击关闭——但点击任一眼睛按钮属「切换/再开」，不触发关闭（修复二次点击无反应 BUG：
+  // 旧版 {once:true} 监听器残留，第二次点眼睛时新面板刚开就被旧监听器瞬关）
+  _ppBizAuthDocDown = function (e) {
+    if (panel.contains(e.target)) return;
+    if (e.target && e.target.closest && e.target.closest('.pp-biz-eye')) return;
+    ppBizCloseAuthPanel();
+  };
+  // ★ V0.7.3w：页面滚动时关闭弹层（fixed 定位脱离锚点悬空修复；面板自身滚动除外）
+  _ppBizAuthScroll = function (e) {
+    if (e && e.target && panel.contains(e.target)) return;
+    ppBizCloseAuthPanel();
+  };
   setTimeout(function () {
-    document.addEventListener('click', ppBizCloseAuthPanel, { once: true });
-    window.addEventListener('scroll', onScrollAuth, true);
+    document.addEventListener('click', _ppBizAuthDocDown);
+    window.addEventListener('scroll', _ppBizAuthScroll, true);
   }, 0);
-  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { window.removeEventListener('scroll', onScrollAuth, true); ppBizCloseAuthPanel(); document.removeEventListener('keydown', esc); } });
+  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { ppBizCloseAuthPanel(); document.removeEventListener('keydown', esc); } });
 }
 // ★ Tiger 2027-01-01 V0.7.3u：完成率条四档配色（Tiger 定稿公式，与状态徽章解耦）——
 // 优于目标=绿 #AEC60C；完成率≤70%（逆向=超标>30%）=红 #FF4B4B；完成率≤80%（逆向=超标>20%）=黄 #FFCF66；其余=浅蓝
@@ -1836,15 +1872,16 @@ function _ppRenderBizSection(plan) {
     var nameCell;
     var tip = _ppBizTipFor(ind);
     if (editable) {
-      var authCnt = Array.isArray(ind.visibleTo) ? ind.visibleTo.length : null;
-      var eyeCls = authCnt === null ? '' : (authCnt > 0 ? ' pp-biz-eye--set' : ' pp-biz-eye--none');
+      // ★ V0.7.3x：角标=有效授权人数（未配置时=默认授权集：董事长+中心负责人人数）
+      var authCnt = _ppBizEffectiveAuth(ind).length;
+      var eyeCls = authCnt > 0 ? ' pp-biz-eye--set' : ' pp-biz-eye--none';
       // ★ V0.7.3v：GM 态指标名同样挂悬停释义（wrapper 方式）；focus 弹出建议指标下拉（可直选也可手输）
       nameCell = '<div class="pp-biz-name-edit"><span class="pp-biz-ind-name pp-biz-ind-name--edit">' +
         '<input class="pp-biz-input pp-biz-input--name" data-biz-idx="' + i + '" data-biz-field="name" value="' + _h(ind.name || '') + '" placeholder="输入或点选建议指标" onfocus="ppBizSuggest(this)" onblur="ppBizEdit(this)">' +
         '<span class="pp-biz-ind-tip"><span class="pp-biz-ind-tip-title">' + _h(ind.name || '指标') + '</span>' +
         '<span class="pp-biz-ind-tip-label">计算逻辑</span><span class="pp-biz-ind-tip-text">' + _h(tip.calc) + '</span>' +
         '<span class="pp-biz-ind-tip-label">经营决策意义</span><span class="pp-biz-ind-tip-text">' + _h(tip.meaning) + '</span></span></span>' +
-        '<button class="pp-biz-eye' + eyeCls + '" title="可见范围授权" onclick="ppBizOpenAuthPanel(this,' + i + ')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + (authCnt !== null ? '<span class="pp-biz-eye-num">' + authCnt + '</span>' : '') + '</button>' +
+        '<button class="pp-biz-eye' + eyeCls + '" title="可见范围授权" onclick="ppBizOpenAuthPanel(this,' + i + ')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' + (authCnt > 0 ? '<span class="pp-biz-eye-num">' + authCnt + '</span>' : '<span class="pp-biz-eye-num">0</span>') + '</button>' +
         '<button class="pp-biz-row-del" title="删除该指标" onclick="ppBizRemoveIndicator(' + i + ')"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>';
     } else {
       nameCell = '<span class="pp-biz-ind-name">' + _h(ind.name || '—') +
