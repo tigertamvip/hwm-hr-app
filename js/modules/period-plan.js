@@ -870,6 +870,7 @@ function _ppCloseSelectPanel(commit) {
   document.removeEventListener('mousedown', ctl.onDocDown, true);
   document.removeEventListener('keydown', ctl.onKey, true);
   window.removeEventListener('resize', ctl.onWin);
+  if (ctl.onScroll) window.removeEventListener('scroll', ctl.onScroll, true);
   if (ctl.panel.parentNode) ctl.panel.parentNode.removeChild(ctl.panel);
   if (!commit) {
     // 取消语义：恢复单元格原始展示，不落值
@@ -886,7 +887,7 @@ function _ppOpenSelectPanel(cell, input, curVal) {
   disp.textContent = curVal || '—';
   cell.appendChild(disp);
   var panel = document.createElement('div');
-  panel.style.cssText = 'position:fixed;z-index:99999;box-sizing:border-box;background:rgba(255,255,255,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(209,213,219,.95);border-radius:4px;box-shadow:0 6px 20px rgba(23,50,77,.14);max-height:216px;overflow-y:auto;padding:4px 0;font-size:12px;line-height:1';
+  panel.style.cssText = 'position:fixed;z-index:99999;box-sizing:border-box;background:rgba(255,255,255,.5);backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);border:1px solid rgba(209,213,219,.95);border-radius:4px;box-shadow:0 6px 20px rgba(23,50,77,.14);max-height:216px;overflow-y:auto;padding:4px 0;font-size:12px;line-height:1';
   var checkSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px"><path d="M20 6L9 17l-5-5"/></svg>';
   function onDocDown(e) {
     if (panel.contains(e.target) || cell.contains(e.target)) return;
@@ -894,6 +895,8 @@ function _ppOpenSelectPanel(cell, input, curVal) {
   }
   function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); _ppCloseSelectPanel(false); } }
   function onWin() { _ppCloseSelectPanel(false); }
+  // ★ V0.7.3w：页面滚动时关闭弹层（fixed 定位脱离锚点的修复；面板自身滚动除外）
+  function onScroll(e) { if (e && e.target && panel.contains(e.target)) return; _ppCloseSelectPanel(false); }
   function addItem(val, label) {
     var item = document.createElement('div');
     var sel = val === curVal;
@@ -925,8 +928,9 @@ function _ppOpenSelectPanel(cell, input, curVal) {
     document.addEventListener('mousedown', onDocDown, true);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', onWin);
+    window.addEventListener('scroll', onScroll, true);
   }, 0);
-  _ppSelectPanelCtl = { panel: panel, cell: cell, onDocDown: onDocDown, onKey: onKey, onWin: onWin };
+  _ppSelectPanelCtl = { panel: panel, cell: cell, onDocDown: onDocDown, onKey: onKey, onWin: onWin, onScroll: onScroll };
 }
 function ppStartEditCell(cell) {
   var plan = _ppState.plan; if (!plan) return;
@@ -1753,10 +1757,13 @@ function ppBizOpenAuthPanel(btn, idx) {
   panel.style.left = Math.max(8, Math.min(rect.left - 60, window.innerWidth - 452)) + 'px';
   panel.style.top = (rect.bottom + 6) + 'px';
   _ppBizAuthPanel = panel;
+  // ★ V0.7.3w：页面滚动时关闭弹层（修复 fixed 定位脱离眼睛锚点悬空；面板自身滚动除外）
+  function onScrollAuth(e) { if (e && e.target && panel.contains && panel.contains(e.target)) return; window.removeEventListener('scroll', onScrollAuth, true); ppBizCloseAuthPanel(); }
   setTimeout(function () {
     document.addEventListener('click', ppBizCloseAuthPanel, { once: true });
+    window.addEventListener('scroll', onScrollAuth, true);
   }, 0);
-  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { ppBizCloseAuthPanel(); document.removeEventListener('keydown', esc); } });
+  document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { window.removeEventListener('scroll', onScrollAuth, true); ppBizCloseAuthPanel(); document.removeEventListener('keydown', esc); } });
 }
 // ★ Tiger 2027-01-01 V0.7.3u：完成率条四档配色（Tiger 定稿公式，与状态徽章解耦）——
 // 优于目标=绿 #AEC60C；完成率≤70%（逆向=超标>30%）=红 #FF4B4B；完成率≤80%（逆向=超标>20%）=黄 #FFCF66；其余=浅蓝
@@ -1904,7 +1911,12 @@ function ppBizSuggest(input) {
   var topDown = rect.bottom + 4;
   panel.style.top = ((topDown + ph <= window.innerHeight - 8) ? topDown : Math.max(4, rect.top - ph - 4)) + 'px';
   _ppBizSugPanel = panel;
-  setTimeout(function () { document.addEventListener('click', ppBizCloseSuggest, { once: true }); }, 0);
+  // ★ V0.7.3w：页面滚动时关闭（面板自身滚动除外）
+  function onScrollSug(e) { if (e && e.target && panel.contains && panel.contains(e.target)) return; window.removeEventListener('scroll', onScrollSug, true); ppBizCloseSuggest(); }
+  setTimeout(function () {
+    document.addEventListener('click', ppBizCloseSuggest, { once: true });
+    window.addEventListener('scroll', onScrollSug, true);
+  }, 0);
 }
 
 // ---------- 目标对齐地图数据（读 hwm_annual_priorities 现成表，自给自足不依赖模块状态） ----------
