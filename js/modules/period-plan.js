@@ -441,7 +441,21 @@ function _closePPDropdowns() {
 }
 
 // ---------- 视图渲染 ----------
+// ★ V0.7.4f（Tiger 2027-01-01）：输入保护——团队面板输入框（发展计划/资源/风险）聚焦期间，一切重绘延迟登记，失焦后补一次；根治「保存→协同同步→重绘→失焦→再保存」每秒打断输入的循环
+var _ppRenderPending = false;
+function _ppTeamInputFocused() {
+  var ae = (typeof document !== 'undefined') ? document.activeElement : null;
+  return !!(ae && ae.classList && (ae.classList.contains('pp-team-devplan') || ae.classList.contains('pp-res-input') || ae.classList.contains('pp-risk-input') || ae.classList.contains('pp-biz-input') || ae.classList.contains('pp-biz-subtitle-input')));
+}
+function _ppTeamFlushRender() {
+  setTimeout(function () {
+    if (_ppTeamInputFocused()) return; // 焦点移到面板内另一输入框，继续等待
+    if (_ppRenderPending) { _ppRenderPending = false; ppRenderView(); }
+  }, 150);
+}
 function ppRenderView() {
+  if (_ppTeamInputFocused()) { _ppRenderPending = true; return; }
+  _ppRenderPending = false;
   // ★ V0.7.3k：重绘前关闭可能残留的下拉面板（body 级节点，防止孤儿面板）
   if (typeof _ppCloseSelectPanel === 'function') _ppCloseSelectPanel(true);
   if (typeof ppBizTipHide === 'function') ppBizTipHide(); // V0.7.4：释义面板同步清理
@@ -1454,6 +1468,7 @@ function ppTeamDevSave(el) {
   plan.teamDevPlan[el.dataset.member] = el.value;
   savePPPlan(plan);
   if (typeof showToast === 'function') showToast('✅ 已保存');
+  _ppTeamFlushRender(); // V0.7.4f：失焦保存后补一次被延迟的重绘
 }
 function ppTeamResSave(el) {
   var plan = _ppState.plan; if (!plan) return;
@@ -1461,6 +1476,7 @@ function ppTeamResSave(el) {
   plan.resourceNeeds[el.dataset.res] = el.value;
   savePPPlan(plan);
   if (typeof showToast === 'function') showToast('✅ 已保存');
+  _ppTeamFlushRender(); // V0.7.4f
 }
 function ppTeamRiskSave(el) {
   var plan = _ppState.plan; if (!plan) return;
@@ -1468,6 +1484,7 @@ function ppTeamRiskSave(el) {
   plan.risks[parseInt(el.dataset.riskIdx, 10)] = el.value;
   savePPPlan(plan);
   if (typeof showToast === 'function') showToast('✅ 已保存');
+  _ppTeamFlushRender(); // V0.7.4f
 }
 function ppTeamRiskAdd() {
   var plan = _ppState.plan; if (!plan) return;
