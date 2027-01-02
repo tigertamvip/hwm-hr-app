@@ -14,14 +14,9 @@ jobs:
             -w "[HTTP:%{http_code}]\n" \
             "https://hwm-sb-proxy.vercel.app/api/rest/v1/" || echo "WARN: direct deployment probe unavailable"
           echo
-          echo "=== 2. 自定义域名 sb.tiger-buddy.com（必须返回 JSON 数组）==="
-          curl -sfS --max-time 30 -o /tmp/hwm-proxy-custom.json \
-            -w "[HTTP:%{http_code}]\n" \
-            "https://sb.tiger-buddy.com/api/rest/v1/hwm_users?select=uid&limit=0" \
-            -H "apikey: sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx" \
-            -H "Authorization: Bearer sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx"
-          python3 -c "import json; data=json.load(open('/tmp/hwm-proxy-custom.json')); assert isinstance(data,list), 'proxy response is not a JSON array'; print('custom domain proxy: OK; no employee records requested or printed')"
-          echo
+          echo "=== 2. Check the login route without sending credentials ==="
+          code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' https://sb.tiger-buddy.com/api/functions/v1/hwm-access)
+          test "$code" = 401
           echo "=== 3. DNS 解析 ==="
           dig +short hwm-sb-proxy.vercel.app A
           dig +short sb.tiger-buddy.com CNAME

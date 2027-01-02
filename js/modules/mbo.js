@@ -295,7 +295,7 @@ function isMySubordinate(empName){
 
 // ★ V0.5.79b: 周计划可见性数据
 var _wpVisibility={}; // { uid: { sharedTo: [name,...], sharedBy: { name: 'direct'|'peer', ... } } }
-var _wpVisibilityKey=function(){return 'hwm_wp_visibility_'+(currentUser&&currentUser._uid||'');};
+var _wpVisibilityKey=function(){return (window.hwmPlans?hwmPlans.sharePrefix('week'):'hwm_wp_visibility_')+(currentUser&&currentUser._uid||'');};
 
 function loadWPVisibility(){
   try{
@@ -304,6 +304,7 @@ function loadWPVisibility(){
   }catch(e){_wpVisibility={};}
 }
 function saveWPVisibility(){
+  if(window.hwmPlans)hwmPlans.share('week',_wpVisibility.sharedTo||[]).catch(function(){showToast('周计划共享未同步，请检查人员和网络');});
   localStorage.setItem(_wpVisibilityKey(),JSON.stringify(_wpVisibility));
 }
 function _syncWPVisibility(){saveWPVisibility();}
@@ -317,7 +318,7 @@ function isSharedToMe(ownerName){
     if(USERS[uid]&&USERS[uid].name===ownerName){ownerUid=uid;break;}
   }
   if(!ownerUid)return false;
-  var key='hwm_wp_visibility_'+ownerUid;
+  var key=(window.hwmPlans?hwmPlans.sharePrefix('week'):'hwm_wp_visibility_')+ownerUid;
   var raw=localStorage.getItem(key);
   if(!raw)return false;
   try{
@@ -331,7 +332,7 @@ function getSharedToMeList(){
   if(!currentUser||!currentUser.name)return[];
   var result=[];
   for(var uid in USERS){
-    var key='hwm_wp_visibility_'+uid;
+    var key=(window.hwmPlans?hwmPlans.sharePrefix('week'):'hwm_wp_visibility_')+uid;
     var raw=localStorage.getItem(key);
     if(!raw)continue;
     try{
@@ -444,10 +445,11 @@ function initWPModule(){
   }
 }
 
+function wpCachePrefix(){return window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_';}
 function getWPLocalStorageKey(){
   var user=_wpViewingShared||_wpViewingSubordinate||_wpViewingDeptMember||(currentUser&&currentUser.name)||getCurrentEmployee().name;
   // console.log('[DEBUG getWPLocalStorageKey] shared='+_wpViewingShared+' sub='+_wpViewingSubordinate+' dept='+_wpViewingDeptMember+' curUser='+(currentUser&&currentUser.name)+' → '+user);
-  return 'hwm_workplans_'+user;
+  return wpCachePrefix()+user;
 }
 
 // ★ V0.6.1.j52: 周计划删除统一使用同一目标用户，避免“本地删了、云端仍在”
@@ -542,6 +544,20 @@ function loadWPData(){
   try{_wpData=JSON.parse(localStorage.getItem(getWPLocalStorageKey())||'{}');}catch(e){_wpData={};}
   // ★ V0.6.1eh/j52: 备份恢复 — 仅恢复未被明确删除的周计划
   var wpKey=getWPLocalStorageKey();
+  if(window.hwmPlans){
+    const person=_wpTargetUser();
+    return hwmPlans.loadWeeks(person).then(function(fresh){
+      if(!fresh||gen!==_wpLoadGeneration||getWPLocalStorageKey()!==wpKey||_wpHasActiveEditor())return;
+      _wpData=fresh;
+      for(const year of new Set(Object.values(fresh).map(p=>p.year)))_saveAnnualScores(person,year,{year,net:0,weeks:{}});
+      for(const p of Object.values(fresh))if(p&&p.tasks)_calcWeekScore(JSON.parse(JSON.stringify(p)),person);
+      if(_wpCurrent&&_wpCurrent.plan&&_wpCurrent.plan.name===person){
+        const latest=getWP(_wpCurrent.year,_wpCurrent.month,_wpCurrent.week);
+        if(latest){_wpCurrent.plan=latest;_renderWPTableSafely(latest);}
+      }
+      if(_wpCurrent&&_wpCurrent.year)renderWPPlanList(_wpCurrent.year,_wpCurrent.month);
+    }).catch(function(){showToast('周计划加载失败，请检查网络');});
+  }
   if(Object.keys(_wpData).length===0){
     var backup=localStorage.getItem(wpKey+'_backup');
     if(backup){
@@ -876,6 +892,21 @@ function saveWPData(onlyWeekId){
     // 兜底全量保存（来自 commitEditCell / submitWPPlan 等路径）
     plans=JSON.parse(JSON.stringify(_wpData));
   }
+  if(window.hwmPlans){
+    const target=onlyWeekId||(frozenCurrent?makeWPId(frozenCurrent.year,frozenCurrent.month,frozenCurrent.week):null);
+    if(!target||!plans[target])return Promise.resolve(false);
+    const api=hwmPlans,doc=plans[target];
+    const pending=api.weekSave(frozenUser,target,doc);
+    _wpCloudSaveQueue=pending.then(async ok=>{
+      if(!ok){showToast('周计划未同步，请核对本机和云端版本');return false;}
+      if(api!==window.hwmPlans||_wpDirtyPlanVersions[target]&&_wpDirtyPlanVersions[target]!==doc.updatedAt)return true;
+      delete _wpDirtyPlanVersions[target];
+      if(frozenUser===currentUser.name&&frozenCurrent&&target===makeWPId(frozenCurrent.year,frozenCurrent.month,frozenCurrent.week))
+        await _syncCollabTasksWithRetry(doc,frozenUser,frozenCurrent.year,frozenCurrent.month,frozenCurrent.week,frozenOwnerUid);
+      return true;
+    }).catch(()=>{showToast('请核对周计划和协同同步状态');return false;});
+    return _wpCloudSaveQueue;
+  }
   var dirtyVersions={};
   for(var dirtyId in plans)dirtyVersions[dirtyId]=_wpDirtyPlanVersions[dirtyId]||plans[dirtyId].updatedAt||'';
   _wpCloudSaveQueue=_wpCloudSaveQueue.catch(function(){}).then(async function(){
@@ -942,7 +973,6 @@ function _wpPersistTaskInput(cell, value, syncCloud){
   var parts=field.split('.'), ti=parseInt(parts[1]), prop=parts[2];
   if(isNaN(ti)||!prop||!p.tasks||!p.tasks[ti])return;
   if(p.tasks[ti][prop]===value&&!syncCloud)return;
-  console.log('[WP-DIAG] _wpPersistTaskInput WRITE: '+field+' = "'+value.substr(0,30)+'" syncCloud='+syncCloud+' weekId='+makeWPId(p.year,p.month,p.week));
   p.tasks[ti][prop]=value;
   p.updatedAt=new Date().toISOString();
   _calcWeekScore(p);
@@ -951,15 +981,13 @@ function _wpPersistTaskInput(cell, value, syncCloud){
   _wpDirtyPlanVersions[id]=p.updatedAt;
   // 每次输入立即写本地：关闭页面、点击表情或网络抖动都不会丢草稿。
   try{localStorage.setItem(getWPLocalStorageKey(),JSON.stringify(_wpData));}catch(e){}
-  if(syncCloud)saveWP(p.year,p.month,p.week,p);
+  if(syncCloud||window.hwmPlans)saveWP(p.year,p.month,p.week,p);
 }
 
 function _wpBindLiveTaskPersistence(cell, control){
   if(!cell||!control||!cell.dataset||cell.dataset.field.indexOf('tasks.')!==0){
-    console.log('[WP-DIAG] _wpBindLiveTaskPersistence SKIP: cell='+!!cell+' dataset='+!!(cell&&cell.dataset)+' field='+(cell&&cell.dataset&&cell.dataset.field));
     return;
   }
-  console.log('[WP-DIAG] _wpBindLiveTaskPersistence BOUND: field='+cell.dataset.field+' currentUser='+(currentUser&&currentUser.name));
   var timer=null;
   control.addEventListener('input',function(){
     _wpPersistTaskInput(cell,control.value,false);
@@ -974,6 +1002,9 @@ function _wpBindLiveTaskPersistence(cell, control){
 async function deleteWP(y,m,w,force){
   var id=makeWPId(y,m,w), user=_wpTargetUser();
   var sourceUid=(currentUser&&currentUser._uid)||user;
+  if(window.hwmPlans){
+    if(!await hwmPlans.weekSave(user,id,null)){showToast('周计划未删除，请核对最新版本');return false;}
+  }else{
   // 删除来源周计划前先撤回其协同请求；清理失败则中止删除，避免接收方遗留孤儿协同任务。
   if(typeof supabase!=='undefined'&&supabase&&supabase.from){
     try{await _revokeCollabRequestsFromSource(sourceUid,id);}
@@ -983,6 +1014,7 @@ async function deleteWP(y,m,w,force){
   if(typeof supabase!=='undefined'&&supabase&&supabase.from){
     try{await _wpDeleteCloudPlan(user,id);}
     catch(e){console.error('[WP] 云端删除失败:',e.message);if(typeof showToast==='function')showToast('⚠️ 云端删除失败，请重试');return false;}
+  }
   }
   delete _wpData[id];
   try{localStorage.setItem('hwm_wp_deleted_'+user+'_'+id,'1');}catch(e){}
@@ -1722,7 +1754,7 @@ async function _renderMergedUrgentView(){
           .then(function(r){
             if(r.error){console.warn('[merged] Supabase fetch failed for '+sname+':',r.error.message);return;}
             if(r.data&&r.data.length>0){
-              var localKey='hwm_workplans_'+sname;
+              var localKey=wpCachePrefix()+sname;
               var local={};
               try{local=JSON.parse(localStorage.getItem(localKey)||'{}');}catch(e){}
               for(var i=0;i<r.data.length;i++){
@@ -1743,7 +1775,7 @@ async function _renderMergedUrgentView(){
   for(var si=0;si<subs.length;si++){
     var sname=subs[si];
     var sData={};
-    try{sData=JSON.parse(localStorage.getItem('hwm_workplans_'+sname)||'{}');}catch(e){}
+    try{sData=JSON.parse(localStorage.getItem(wpCachePrefix()+sname)||'{}');}catch(e){}
     var weekId=cy+'-'+(cm<10?'0':'')+cm+'-W'+cw;
     var plan=sData[weekId];
     if(!plan||!plan.tasks)continue;
@@ -4700,6 +4732,10 @@ async function saveWPAndGoHome(){
     // 先写 localStorage（同步 IO 必须等），再触发跳转
     localStorage.setItem(getWPLocalStorageKey(),JSON.stringify(_wpData));
 
+    if(window.hwmPlans){
+      if(await saveWPData(id)){showToast('周计划已同步');goHome();}
+      return;
+    }
     // ★ V0.7.1ch: 立即跳转，用户感知零延迟
     goHome();
 
@@ -4916,7 +4952,7 @@ function _getPlansForScorePeriod(year){
 function _getAnnualScores(uid,year){
   if(!uid||!year)return null;
   try{
-    var key='wp_scores_'+uid+'_'+year;
+    var key=(window.hwmPlans?'wp_scores_v2_'+hwmPlans.viewer+'_':'wp_scores_')+uid+'_'+year;
     var raw=localStorage.getItem(key);
     if(raw){
       var parsed=JSON.parse(raw);
@@ -4935,7 +4971,7 @@ function _getAnnualScores(uid,year){
 function _saveAnnualScores(uid,year,scores){
   if(!uid||!year)return;
   try{
-    var key='wp_scores_'+uid+'_'+year;
+    var key=(window.hwmPlans?'wp_scores_v2_'+hwmPlans.viewer+'_':'wp_scores_')+uid+'_'+year;
     localStorage.setItem(key,JSON.stringify(scores));
   }catch(e){console.warn('_saveAnnualScores failed',e);}
 }
@@ -4943,12 +4979,12 @@ function _saveAnnualScores(uid,year,scores){
 // ★ V0.1.35: 计算本周得分
 // ★ V0.7.1ep: 试用期豁免（_isScoreTrialPeriod）已随提交积分机制一并删除
 
-function _calcWeekScore(plan){
+function _calcWeekScore(plan,scoreOwner){
   if(!plan||!plan.year)return;
-  var uid=getViewedUserEmp().name||(currentUser&&currentUser.name);
+  var uid=scoreOwner||plan.name||getViewedUserEmp().name||(currentUser&&currentUser.name);
   if(!uid)return;
   var year=plan.year;
-  var weekId=plan.year+'-W'+plan.week;
+  var weekId=makeWPId(plan.year,plan.month,plan.week);
   var scores=_getAnnualScores(uid,year);
   if(!scores.weeks)scores.weeks={};
 
@@ -6259,7 +6295,7 @@ async function restoreWPFromCloud() {
     }
     
     // 保存到 localStorage
-    var key = 'hwm_workplans_' + name;
+    var key = wpCachePrefix() + name;
     var data = {};
     allRows.forEach(function(row) {
       if (!row.plan_data) return;
@@ -6296,7 +6332,7 @@ async function restoreWPFromCloud() {
 // 从历史数据加载员工所有周计划
 // 加载员工历史周计划（localStorage + Supabase 云端）
 async function loadWPHistory(name) {
-  var key = 'hwm_workplans_' + name;
+  var key = wpCachePrefix() + name;
   
   // ① 先读 localStorage（快）
   var plans = [];

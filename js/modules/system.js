@@ -427,7 +427,7 @@ function sysOpenAddUser(){
     document.getElementById('sysFormPosition').value='';
     document.getElementById('sysFormUid').value='';
     document.getElementById('sysFormUid').disabled=false;
-    document.getElementById('sysFormPwd').value='';
+    document.getElementById('sysInvite').disabled=true;
     document.getElementById('sysFormCenter').value='';
     document.getElementById('sysFormDept').value='';
     document.getElementById('sysFormRole').value='staff';
@@ -453,7 +453,7 @@ function sysOpenEditUser(uid){
     document.getElementById('sysFormUid').value=uid;
     // 编辑模式下也允许修改登录用户名（方便改名为真实姓名）
     document.getElementById('sysFormUid').disabled=false;
-    document.getElementById('sysFormPwd').value=u.pwd||'';
+    document.getElementById('sysFormUid').disabled=true;document.getElementById('sysInvite').disabled=false;
     var orgUnits=getUserOrgUnits(u);
     ensureSysCenterOption(orgUnits.center);
     ensureSysDeptOption(orgUnits.dept);
@@ -530,7 +530,7 @@ function sysSaveUser(){
   var uid=document.getElementById('sysFormUid').value.trim();
   var name=document.getElementById('sysFormName').value.trim();
   var position=document.getElementById('sysFormPosition').value.trim();
-  var pwd=document.getElementById('sysFormPwd').value.trim();
+
   var center=document.getElementById('sysFormCenter').value.trim();
   var dept=document.getElementById('sysFormDept').value.trim();
   var orgRole=document.getElementById('sysFormRole').value||'staff';
@@ -538,12 +538,9 @@ function sysSaveUser(){
   if(!uid){_showAlert('请输入登录用户名');return;}
   if(!name){_showAlert('请输入姓名');return;}
   if(!position){_showAlert('请输入职务');return;}
-  if(!pwd){_showAlert('请输入登录密码');return;}
+  if(editingUid && editingUid!==uid){_showAlert('已绑定账号不能改名');return;}
   if(!editingUid&&USERS[uid]){_showAlert('用户名 "'+uid+'" 已存在，请换一个');return;}
-  if(editingUid&&editingUid!==uid){
-    if(USERS[uid]){_showAlert('用户名 "'+uid+'" 已存在');return;}
-    delete USERS[editingUid];
-  }
+
   var items=document.querySelectorAll('#sysPermGrid .sys-perm-item');
   var perms={};
   for(var i=0;i<items.length;i++){
@@ -552,8 +549,8 @@ function sysSaveUser(){
     if(dm==='__target__'){for(var t=0;t<HWM_TARGET_MODS.length;t++)perms[HWM_TARGET_MODS[t]]=on;}
     else perms[dm]=on;
   }
-  USERS[uid]={pwd:pwd,name:name,role:oldU.role||'staff',org_role:orgRole,center:center,dept:dept,position:position,centerKeyword:oldU.centerKeyword||'',permissions:perms,reports:oldU.reports||_defaultReports(),subordinates:oldU.subordinates||_sysEditingSubs||{}};
-  saveUserSettings();
+  USERS[uid]={name:name,role:oldU.role||'staff',org_role:orgRole,center:center,dept:dept,position:position,centerKeyword:oldU.centerKeyword||'',permissions:perms,reports:oldU.reports||_defaultReports(),subordinates:oldU.subordinates||_sysEditingSubs||{}};
+  Promise.resolve(saveUserSettings()).then(function(ok){if(ok&&!editingUid)HwmSession.invite(uid);});
   sysCloseModal();
   sysRenderUserTable();
   if(currentUser&&(editingUid===currentUser._uid||(!editingUid&&uid===currentUser._uid))){
@@ -1090,7 +1087,7 @@ function sysDoRosterSync(){
   for(var i=0;i<toAdd.length;i++){
     var ae=toAdd[i];
     if(USERS[ae.name])continue;
-    USERS[ae.name]={pwd:'1234',name:ae.name,role:'staff',org_role:getRosterOrgRole(ae,null),center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
+    USERS[ae.name]={name:ae.name,role:'staff',org_role:getRosterOrgRole(ae,null),center:ae.center||'',dept:ae.dept||'',position:ae.position||'',centerKeyword:'',permissions:{hr:false,editHr:false,mbo:true,kpi:true,monthly:true,quarterly:true,talent:false,learning:false,payroll:false,ideas:false,policies:false,maintenance:false,decision:false,dashboard:false,rd:false},subordinates:{},reports:{boss:'',supervisor:'',subordinates:[]}};
     added++;
   }
   var updated=0;

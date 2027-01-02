@@ -1,77 +1,8 @@
-name: users-snapshot
-
-# 国内网络封锁 *.supabase.co（TLS 重置）→ 浏览器直连 Supabase 全部失败。
-# GitHub Actions 运行器在海外，可正常访问 Supabase。
-# 本工作流定时把 hwm_users 用户目录快照提交回仓库，
-# 经 GitHub Pages 同源分发（国内可达），作为 App 登录的离线兜底数据源。
-# ★ 2026-11-04 修复：bot 用 GITHUB_TOKEN push 不会触发 pages.yml 部署，
-#   导致线上快照停在旧版（登录失效 3 周无人知）。现在快照提交后由本工作流直接部署 Pages。
-
-on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: '*/15 * * * *'
-  workflow_dispatch: {}
-
-permissions:
-  contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages-deploy-${{ github.ref }}
-  cancel-in-progress: false
-
+name: User snapshots retired
+on: workflow_dispatch
+permissions: {}
 jobs:
-  snapshot:
+  retired:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Fetch hwm_users from Supabase
-        run: |
-          set -e
-          RESP=$(curl -sf --max-time 60 \
-            "https://xgysfujnhwgevmojzkbf.supabase.co/rest/v1/hwm_users?select=uid,user_data,updated_at&limit=1000" \
-            -H "apikey: sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx" \
-            -H "Authorization: Bearer sb_publishable_dPt0sB5D8ZQ6ZdHt6wuvyA_MkjOeknx")
-          echo "$RESP" | python3 -c "
-          import json,sys,datetime
-          rows=json.load(sys.stdin)
-          assert isinstance(rows,list) and len(rows)>0, 'empty users table?!'
-          users={r['uid']:dict(r['user_data'],_cloudUpdated=r.get('updated_at') or '') for r in rows if r.get('uid') and r.get('user_data')}
-          out={'fetched_at':datetime.datetime.utcnow().isoformat()+'Z','count':len(users),'users':users}
-          json.dump(out,open('users-snapshot.json','w'),ensure_ascii=False)
-          print('snapshot users:',len(users))
-          "
-
-      - name: Commit snapshot
-        id: commit
-        run: |
-          git config user.name "hwm-snapshot-bot"
-          git config user.email "bot@tiger-buddy.com"
-          git add users-snapshot.json
-          if git diff --cached --quiet; then
-            echo "changed=false" >> $GITHUB_OUTPUT
-            echo "no change"
-          else
-            git commit -m "chore: users-snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push
-            echo "changed=true" >> $GITHUB_OUTPUT
-          fi
-
-      # 快照有变化时直接部署 Pages（绕开 GITHUB_TOKEN 不触发其它工作流的限制）
-      - name: Setup Pages
-        if: steps.commit.outputs.changed == 'true'
-        uses: actions/configure-pages@v4
-
-      - name: Upload artifact
-        if: steps.commit.outputs.changed == 'true'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: '.'
-
-      - name: Deploy to GitHub Pages
-        if: steps.commit.outputs.changed == 'true'
-        uses: actions/deploy-pages@v4
+      - run: echo 'The directory is available through authenticated requests only.'

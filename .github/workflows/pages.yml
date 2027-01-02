@@ -25,10 +25,16 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v4
+      - name: Assemble public assets only
+        run: |
+          set -eu
+          mkdir _site
+          cp -R js lib _site/
+          cp .nojekyll CNAME app.html index.html config.js status-map.js manifest.json sw.js stheiti-font.js stheiti-subset.woff2 xlsx-js-style.min.js bg-guide.jpg bg-login.jpg bg-login.webp icon-192.png icon-512.png page-header-bg.jpg wp-header-bg.jpg _site/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: '_site'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

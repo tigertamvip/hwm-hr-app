@@ -3,7 +3,7 @@
 // 协同任务自动从该员工年/季/月/周计划中抓取（supporters 非空的任务）：
 //   我发出的协同 = 任务负责人是我、协同人含他人（我发起、请他人协同），发起人=我；
 //   我收到的协同 = 任务负责人是他人、协同人含我（他人发起、请我协同），发起人=任务负责人。
-// 「阶段性进展」支持在协同中心补充填写（存协同专属本地，不回写、不影响年/季/月/周任务内容）。
+// 「阶段性进展」支持在协同中心补充填写（按登录账号保存，不回写、不影响年/季/月/周任务内容）。
 // 入口：loadKPIModule()（enterModule('kpi') 调用，保留签名）。原合理化建议实现见 git 历史。
 // ============================================================
 
@@ -22,7 +22,10 @@ function _collabIcon(name, size) {
 }
 function _collabEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function _collabPeriodLabel(mode) { return mode === 'year' ? '年度' : mode === 'quarter' ? '季度' : mode === 'month' ? '月度' : '每周'; }
-function _collabExtra() { try { return JSON.parse(localStorage.getItem(_COLLAB_EXTRA_KEY) || '{}'); } catch (e) { return {}; } }
+var _collabCloudNotes={},_collabInbox=[],_collabLoad=0;
+function _collabExtra() {
+  if(window.hwmPlans)return Object.fromEntries(Object.entries(_collabCloudNotes).map(([k,v])=>[k,v[0]]));
+  try { return JSON.parse(localStorage.getItem(_COLLAB_EXTRA_KEY) || '{}'); } catch (e) { return {}; } }
 function _collabExtraSave(map) { try { localStorage.setItem(_COLLAB_EXTRA_KEY, JSON.stringify(map)); } catch (e) { } }
 
 // ---- 入口 ----
@@ -31,6 +34,8 @@ function loadKPIModule() {
   if (!view) return;
   _collabRenderShell(view);
   _collabRefresh();
+  if(window.hwmPlans)refreshCloudCollaboration();
+
 }
 
 // ---- 骨架：页眉 + 左侧导航 + 右侧（按钮+表格）----
@@ -182,6 +187,29 @@ function _collabYearChange(y) { _collabState.year = parseInt(y, 10); _collabRend
 // ---- 抓取协同任务 ----
 function _collabRefresh() { _collabRenderTable(_collabCollectTasks()); }
 
+async function refreshCloudCollaboration(){
+  const order=++_collabLoad,user=hwmPlans.viewer;
+  const [notes,rows]=await Promise.all([HwmSession.notes(),supabase.from(_collabTable()).select('*').eq('receiver_uid',user).is('revoked_at',null)]);
+  if(!window.hwmPlans||hwmPlans.viewer!==user||order!==_collabLoad)return;
+  if(notes.error||rows.error){showToast('协同进展加载失败，请重试');return;}
+  _collabCloudNotes=notes.data||{};_collabInbox=rows.data||[];
+  if(!document.querySelector('#collabTableWrap input:focus'))_collabRefresh();
+}
+function _collabIncoming(){
+  return _collabInbox.flatMap(row=>{
+    const k=row.week_id||'',m=/^Y(\d{4})(?:([QM])(\d+))?$/.exec(k),w=/^(\d{4})-(\d{2})-W(\d+)$/.exec(k);
+    if((!m&&!w)||row.status==='revoked')return [];
+    const year=Number((m||w)[1]),quarter=m&&m[2]==='Q'?Number(m[3]):0;
+    const month=w?Number(w[2]):m&&m[2]==='M'?Number(m[3]):0,week=w?Number(w[3]):0;
+    const period=week?'week':quarter?'quarter':month?'month':'year';
+    if(year!==_collabState.year||period!==_collabState.period)return [];
+    const t=row.task_snapshot||{},label=week?month+'月W'+week:quarter?'Q'+quarter:month?month+'月':year+'年度';
+    return [{key:encodeURIComponent('in|'+row.request_id).replace(/'/g,'%27'),period,year,quarter,month,week,periodLabel:label,
+      status:row.status==='accepted'?'已接受':row.status==='rejected'?'已拒绝':'待确认',work:t.work||'',owner:row.owner_name,initiator:row.owner_name,
+      goal:t.goal||'',startDate:t.startDate||'',plannedDate:t.plannedDate||'',actualDate:'',progress:'',remarks:'',inbound:true}];
+  });
+}
+
 function _collabAllOwnerNames() {
   var names = {};
   var emps = (typeof allEmployees !== 'undefined' && allEmployees) ? allEmployees : [];
@@ -192,8 +220,9 @@ function _collabAllOwnerNames() {
 
 function _collabCollectTasks() {
   var myName = cmCurrentName();
-  var owners = _collabAllOwnerNames();
-  var out = [];
+  var received=window.hwmPlans&&_collabState.direction!=='sent';
+  var owners=received?[]:window.hwmPlans?[myName]:_collabAllOwnerNames();
+  var out=received?_collabIncoming():[];
   owners.forEach(function (owner) {
     var plans = _collabOwnerPlans(owner);
     plans.forEach(function (p) {
@@ -214,7 +243,7 @@ function _collabCollectTasks() {
         }
         if (!include) return;
         out.push({
-          key: _collabState.direction + '|' + owner + '|' + p.label + '|' + (t.work || ''),
+          key: window.hwmPlans?encodeURIComponent(['out',p.period,p.year,p.label,t.task_id||ti].join('|')).replace(/'/g,'%27'):_collabState.direction + '|' + owner + '|' + p.label + '|' + (t.work || ''),
           owner: owner,                  // ★ V0.7.2k：任务归属人（跳转定位用）
           period: p.period,              // ★ V0.7.2k：来源周期（year/quarter/month/week）
           year: p.year, quarter: p.quarter || 0, month: p.month || 0, week: p.week || 0, // ★ 跳转定位参数
@@ -257,9 +286,9 @@ function _collabOwnerPlans(owner) {
   } else if (period === 'month') {
     for (var m = 1; m <= 12; m++) { var p = getPPPlan('month', year, 0, m, owner); if (p) plans.push({ plan: p, label: m + '月', period: 'month', year: year, month: m }); }
   } else if (period === 'week') {
-    // 周计划：直接读 localStorage 'hwm_workplans_'+owner，避免 loadWPData 覆盖当前用户 _wpData
+    // 周计划：直接读 localStorage (window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_')+owner，避免 loadWPData 覆盖当前用户 _wpData
     var raw = null;
-    try { raw = JSON.parse(localStorage.getItem('hwm_workplans_' + owner) || '{}'); } catch (e) { raw = {}; }
+    try { raw = JSON.parse(localStorage.getItem((window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_') + owner) || '{}'); } catch (e) { raw = {}; }
     for (var id in raw) {
       var wp = raw[id];
       if (wp && wp.year === year && wp.tasks && wp.tasks.length) plans.push({ plan: wp, label: (wp.month || '') + '月W' + (wp.week || ''), period: 'week', year: year, month: wp.month || 0, week: wp.week || 0 });
@@ -351,7 +380,7 @@ function _collabRenderTable(tasks) {
   wrap.innerHTML = html;
 }
 
-// ---- 阶段性进展补充编辑（存协同专属本地，不回写原任务）----
+// ---- 阶段性进展补充编辑（按登录账号保存，不回写原任务）----
 // ★ Tiger 2026-12-30 V0.7.2i：改为表格内直接输入（内联编辑，替代原生 prompt 弹窗——与程序内联编辑风格一致、更协调；回车/失焦保存，Esc 取消）
 function _collabEditProgress(key, cell) {
   if (!cell) return;
@@ -364,18 +393,24 @@ function _collabEditProgress(key, cell) {
   inp.focus();
   inp.select();
   var done = false;
-  function commit(save) {
+  async function commit(save) {
     if (done) return;
     done = true;
     var extra = _collabExtra();
     extra[key] = save ? inp.value.trim() : cur;
-    _collabExtraSave(extra);
+    if(window.hwmPlans){
+      if(save){
+        const actual=await HwmSession.saveNote(key,extra[key],_collabCloudNotes[key]?.[1]||0);
+        if(actual)_collabCloudNotes[key]=[extra[key],actual];
+        else{showToast('协同进展未覆盖，已保留本机副本，请重新核对');return refreshCloudCollaboration();}
+      }
+    }else _collabExtraSave(extra);
     _collabRefresh();
   }
   inp.addEventListener('keydown', function (e) {
     e.stopPropagation();
     if (e.key === 'Enter') commit(true);
-    else if (e.key === 'Escape') { e.preventDefault(); _collabRefresh(); }
+    else if (e.key === 'Escape') { e.preventDefault(); done=true; _collabRefresh(); }
   });
   inp.addEventListener('blur', function () { commit(true); });
 }
@@ -388,6 +423,7 @@ function _collabJumpTask(key) {
   var t = (_collabTaskMap || {})[key];
   if (!t) return;
   var me = cmCurrentName();
+  if(t.inbound&&!isMySubordinate(t.owner)){showToast('仅展示发给你的协同事项，原计划由发起人管理');return;}
   var owner = t.owner || me;
   var viewing = (owner && owner !== me) ? owner : null;
   var isSub = false;

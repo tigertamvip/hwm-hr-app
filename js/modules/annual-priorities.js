@@ -16,7 +16,10 @@ function _apYearForPlan(plan){
   return planYear;
 }
 function _apViewKey(plan){var year=_apYearForPlan(plan);return (plan&&plan.name||'')+'|'+year+'|'+_apDeptForPlan(plan||{})+'|'+_apResolveDepartmentHead(plan||{});}
-function _apCurrentPlan(){return typeof _wpCurrent!=='undefined'&&_wpCurrent&&_wpCurrent.plan?_wpCurrent.plan:null;}
+function _apCurrentPlan(){
+  if(typeof _ppState!=='undefined' && _ppState.mode==='quarter' && _ppState.plan) return _ppState.plan;
+  return typeof _wpCurrent!=='undefined'&&_wpCurrent&&_wpCurrent.plan?_wpCurrent.plan:null;
+}
 function _apOwnerName(uid){return uid&&typeof USERS!=='undefined'&&USERS[uid]?USERS[uid].name||'':'';}
 function _apValidConfiguredUid(uid){return !!(uid&&typeof USERS!=='undefined'&&USERS[uid]);}
 function _apResolveGeneralManager(){
@@ -229,7 +232,7 @@ function _renderAnnualPriorityPanel(plan){
   if(_apState.key!==key){_apState.key=key;_apState.status='loading';setTimeout(function(){_loadAnnualPriorities(plan);},0);}
   var expanded=_apState.expanded,status=_apState.status,year=_apYearForPlan(plan);
   var html='<section class="ap-panel" id="annualPriorityPanel" data-view-key="'+_apEsc(key)+'">';
-  html+='<button type="button" class="ap-toggle" onclick="toggleAnnualPriorities()" aria-expanded="'+(expanded?'true':'false')+'"><span class="ap-title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>年度目标对齐</span><span class="ap-subtitle">公司与部门三件大事 · '+year+'</span>';
+  html+='<button type="button" class="ap-toggle" onclick="toggleAnnualPriorities()" aria-expanded="'+(expanded?'true':'false')+'"><span class="ap-title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>'+ (plan.mode==='quarter'?'年度目标承接':'年度目标对齐') +'</span><span class="ap-subtitle">公司与部门三件大事 · '+year+'</span>';
   if(_apState.hasUpdate)html+='<span class="ap-update-dot" title="年度重点有更新"></span>';
   html+='<span class="ap-toggle-icon">'+(expanded?'收起明细 ▲':'展开明细 ▼')+'</span></button>';
   if(expanded){

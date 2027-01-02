@@ -125,8 +125,8 @@ function _dsRefreshData() {
     for (var k in localStorage) {
       // ★ V0.6.1.ia: 跳过 _backup 备份 key（避免被当成另一用户）
       if (k.indexOf('_backup') > 0) continue;
-      if (k.startsWith('hwm_workplans_')) {
-        var planUser = k.replace('hwm_workplans_', '').trim();
+      if (k.startsWith((window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_'))) {
+        var planUser = k.replace((window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_'), '').trim();
         if (!_dsIsValidPlanUserName(planUser)) continue;
         var d = JSON.parse(localStorage.getItem(k) || '{}');
         for (var wk in d) { if (!allPlans[wk]) allPlans[wk] = {}; allPlans[wk][planUser] = d[wk]; }
@@ -330,7 +330,7 @@ function _dsSyncFromCloud() {
         var pd = row.plan_data;
         if (!pd) continue;
         // 同步关键状态字段，避免本地旧缓存导致统计错位
-        var localKey = 'hwm_workplans_' + un;
+        var localKey = (window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_') + un;
         try {
         var local = JSON.parse(localStorage.getItem(localKey) || '{}');
         var localPlan = local[wk] || {};

@@ -6,8 +6,8 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.4k" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
-<!-- cache-bust: 2027-01-01-09-39 -->
+<meta name="version" content="V0.7.4q" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<!-- cache-bust: 2027-01-02-09-30 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
 <meta name="apple-mobile-web-app-capable" content="yes" data-page-node-id="6SRPX43lBFkw1vmTsTcg0r">
@@ -3274,6 +3274,358 @@ select.form-input{padding-right:28px;appearance:auto;-webkit-appearance:menulist
 #portalTipSlider.on{background:#0F7BE1}
 #portalTipKnob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .25s ease;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 #portalTipSlider.on #portalTipKnob{transform:translateX(16px)}
+
+/* 季度目标概览、筛选与可选量化指标 */
+.qo{display:grid;grid-template-columns:1fr minmax(265px,29%);margin:14px 0 0;background:#fff;border:1px solid #dce6ed;border-radius:6px;font-size:12px;font-variant-numeric:tabular-nums}
+.qo-groups{display:grid;grid-template-columns:repeat(5,1fr)}
+.qo button,.qo-selection button,.qo-dialog button,button.qo-meter{border:0;background:none;font:inherit;cursor:pointer;color:inherit;padding:0}
+.qo .qo-group{--ink:#287c80;--tint:#e7f5f3;display:grid;grid-template-columns:auto auto;gap:3px 10px;align-items:center;align-content:center;justify-content:center;text-align:left;position:relative;min-height:78px;border-radius:5px;color:#587086;line-height:1.35}
+.qo-group:not(:first-child):before,.qo-rates:before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:1px;background:#e8eef2}
+.qo-group i{display:grid;place-items:center;grid-row:span 2;width:32px;height:32px;border-radius:6px;color:var(--ink);background:var(--tint)}
+.qo-group strong{color:#183a53;font-weight:600;font-size:21px;line-height:1.1}
+.qo .qo-met{--ink:#19795b;--tint:#e5f6ed}
+.qo .qo-active{--ink:#3974b1;--tint:#e9f2fd}
+.qo .qo-risk{--ink:#b56214;--tint:#fff1de}
+.qo .qo-help{--ink:#745aa1;--tint:#f2eef9}
+.qo .qo-group:hover,.qo .qo-group[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--tint) 42%,white)}
+.qo-group[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;height:2px;border-radius:2px;left:14%;right:14%;background:var(--ink)}
+.qo-rates,.qo-line,.qo-selection{display:flex;align-items:center;gap:10px}
+.qo-rates{position:relative;padding:0 12px 0 20px;color:#536e83}
+.qo-rates>div{flex:1}
+.qo-line+.qo-line{margin-top:8px}
+.qo-track{flex:1;display:block;overflow:hidden;height:6px;border-radius:4px;background:#e9eff3}
+.qo-track i{display:block;background:#34978c;height:100%;border-radius:inherit}
+.qo-time i{background:#7096bb}
+.qo-line b{font-weight:600;text-align:right;width:34px;color:#294b63}
+.qo .qo-info,.qo-dialog header button{display:grid;place-items:center;color:#73879d;width:26px;height:28px;border-radius:4px}
+.qo .qo-info:hover,.qo-dialog header button:hover{color:#175d5f;background:#eaf5f4}
+.qo-selection{font-size:12px;color:#537088;margin:10px 0 -6px}
+.qo-selection button{color:#126e6a}
+.qo-selection button:hover{text-decoration:underline}
+#wpContent .pp-q-table .qo-no-results td{text-align:center;padding:24px;color:#75889b}
+.qo-note,.qo-meter,button.qo-meter{display:flex;width:fit-content;max-width:100%;gap:4px;align-items:center;line-height:1.5;font-weight:400;margin-top:4px;font-size:11px;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.qo-warn{color:#a6520c}
+.qo-wait{color:#705098}
+.qo-note svg,.qo-meter svg{width:13px;height:13px;flex:none}
+.qo-meter,button.qo-meter{gap:6px;color:#226e6c;padding:2px 0;font-variant-numeric:tabular-nums;border-radius:3px}
+.qo-meter:has(.qo-track){width:100%}
+.qo-meter .qo-track{height:4px;min-width:20px}
+.qo-meter b{font-weight:600}
+button.qo-meter:hover{background:#d7eeec}
+dialog.qo-dialog{position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);width:440px;max-height:85vh;overflow:auto;padding:22px 24px 24px;color:#36556e;background:#fff;box-shadow:0 18px 50px #14314826;border:none;border-radius:8px;font-size:13px;line-height:1.75}
+.qo-dialog::backdrop{background:#0a243b52}
+.qo-dialog header,.qo-dialog footer{display:flex;align-items:center;gap:10px}
+.qo-dialog header{font-size:16px;color:#173a54;justify-content:space-between}
+.qo-dialog p{margin:12px 0 0;overflow-wrap:anywhere}
+.qo-dialog p b{color:#214960;margin-right:4px}
+.qo-dialog .qo-name{margin:3px 0 16px;color:#667e90}
+.qo-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.qo-inputs label{min-width:0}
+.qo-inputs input{box-sizing:border-box;display:block;width:100%;padding:8px 10px;font:inherit;color:#193b56;line-height:1.5;border-radius:4px;border:1px solid #cbd9e4;margin-top:4px}
+.qo-inputs input:focus{outline:2px solid #d8f1ed;border-color:#378a82}
+.qo-preview{margin:18px 0 20px;color:#1e7168;background:#eef8f6;border-radius:4px;padding:10px 12px;overflow-wrap:anywhere}
+.qo-error{color:#a6520c;background:#fff4e7}
+.qo-dialog footer{justify-content:flex-end}
+.qo-dialog footer button{padding:5px 18px;border:1px solid #d8e3ec;border-radius:4px}
+.qo-dialog footer .qo-save{background:#167971;border-color:#167971;color:#fff}
+.qo-dialog footer .qo-save:hover{background:#125e59}
+.qo-dialog footer .qo-remove{margin-right:auto;padding:5px 0;border:none;color:#a6520c}
+.qo-dialog :is(.qo-remove,.qo-cancel):hover{text-decoration:underline}
+@media(max-width:1120px){
+  .qo .qo-group{grid-template-columns:auto;justify-items:center;min-height:68px}
+  .qo-group i{display:none}
+}
+@media(max-width:850px){
+  .qo{grid-template-columns:1fr}
+  .qo-rates{border-top:1px solid #e6eef2;padding:10px 10px 10px 14px}
+  .qo-rates:before{display:none}
+  .qo .qo-info{width:30px;height:36px}
+  .qo-dialog footer button{padding:7px 14px}
+}
+
+/* 季度计划 · 指标对照 */
+#wpContent .pp-q-table .qi-company{background:#f8fbfb}
+#wpContent .pp-q-table .qi-standard{color:#516d82}
+#wpContent .pp-q-table .qi-company small{font-size:11px;color:#587587;font-variant-numeric:tabular-nums}
+.qi-company .qi-pick{display:block;width:100%;position:relative;text-align:left;background:transparent;border:none;padding:3px 0;cursor:pointer;font:inherit;color:#246a67;overflow-wrap:anywhere;white-space:normal}
+.qi-pick>span{display:block;font-weight:500;padding-right:15px}
+.qi-pick:after{content:"";border:solid #709794;border-width:0 1.25px 1.25px 0;width:5px;height:5px;position:absolute;top:8px;right:4px;transform:rotate(45deg)}
+#wpContent .pp-q-table .qi-company:has(.qi-pick):hover{background:#eaf5f4}
+.qi-pick:hover>span{text-decoration:underline;text-underline-offset:3px}
+.qi-add{color:#46797a}
+.qi-good{color:#157564}
+.qi-options{display:grid;gap:6px;max-height:42vh;overflow:auto}
+.qi-options label{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#fff;border:1px solid #dce7ee;border-radius:5px;cursor:pointer;line-height:1.5;overflow-wrap:anywhere}
+.qi-options label:hover,.qi-options label:has(input:checked){border-color:#74b4ae;background:#eff8f7}
+.qi-options input{accent-color:#167971;flex:none}
+.qi-options small{display:block;color:#587487;font-size:12px;margin-top:3px}
+.qi-dialog .qi-desc{font-size:12px;color:#667e90;margin:14px 0 18px}
+.qi-dialog .qo-save:disabled{opacity:.5;cursor:default}
+.qi-context{background:#f2f6fa;border-radius:4px;padding:10px 12px;margin-bottom:14px;line-height:1.65;font-size:12px;color:#526f83;overflow-wrap:anywhere}
+.qi-context>div{padding-left:60px}
+.qi-context>div+div{margin-top:6px}
+.qi-context b{display:inline-block;margin-left:-60px;width:60px;color:#314f66;font-weight:500}
+.qi-status{font-size:12px;color:#577287;margin-bottom:10px}
+.qi-status button{cursor:pointer;font:inherit;background:none;border:none;color:#13746e}
+@media(max-width:779px){
+  .pp-q-tabs button{white-space:nowrap}
+  #wpContent .pp-q-table .qi-company{background:#fff}
+  #wpContent .pp-q-table .qi-pick{min-height:32px}
+}
+@media(max-width:380px){.pp-q-heading .pp-q-tabs button{padding:0 4px}}
+/* 月度分解与季度小结 */
+.qm-cell .qm-open,.qr-launch,.qr-fill,.qm-return{font:inherit;cursor:pointer;border:0;background:transparent;color:inherit;padding:0}
+.qm-cell .qm-open{display:block;text-align:left;width:100%;line-height:1.6;min-height:36px;white-space:normal;overflow-wrap:anywhere}
+#wpContent .pp-q-table .qm-cell:has(.qm-open):hover{background:#ebf6f5}
+#wpContent .pp-q-table .qm-cell small{margin-top:3px;color:#698193}
+.qm-add,.qm-done{color:#16756b}
+.qm-add{opacity:.9}
+.qm-active{color:#3673aa}
+.qm-soon{color:#62758e}
+.qm-paused,.qm-error{color:#ae571d}
+.qm-return{display:block;font-size:11px;color:#116e69;margin-top:3px}
+.qm-return:hover,.qr-fill:hover{text-decoration:underline}
+.pp-q-caption .qr-launch{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:#176c66;border:1px solid #ccdfdf;background:#fff;padding:5px 9px;border-radius:5px}
+.qr-launch span{color:#627d8c;border-left:1px solid #d9e4e9;padding-left:7px;line-height:13px;font-size:11px}
+.pp-q-caption .qr-launch:hover{background:#edf8f6;border-color:#8ab9b3}
+dialog.qr-dialog{width:580px}
+.qm-dialog label,.qr-field{display:block;margin-top:12px}
+.qm-dialog :is(input,select,textarea),.qr-dialog textarea{display:block;font:inherit;color:#203f58;margin-top:4px;padding:8px 10px;border:1px solid #cddce5;background:white;box-sizing:border-box;width:100%;max-width:100%;border-radius:4px;line-height:1.6;resize:vertical}
+.qm-dialog :is(input,select,textarea):focus,.qr-dialog textarea:focus{outline:2px solid #def0ec;border-color:#4b968f}
+.qm-dialog .qm-detail{background:#f0f6f8;padding:12px;border-radius:5px;overflow-wrap:anywhere}
+.qm-dialog .qm-detail p{margin-top:4px;font-size:12px;color:#54738a}
+.qm-dialog .qm-help,.qr-dialog .qm-help,.qr-dialog details{font-size:12px;color:#667e90;margin-top:14px}
+.qr-dialog summary{cursor:pointer;color:#236f70}
+.qr-dialog details textarea{font-size:13px}
+.qm-dialog footer,.qr-dialog footer{margin-top:18px}
+.qm-error:not(:empty),.qr-message:not(:empty){font-size:12px;margin-top:10px}
+.qr-message{color:#286e69}
+.qr-facts,.qr-title{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.qr-facts{font-size:12px;color:#3a626d;background:#eff7f6;border-radius:5px;padding:10px 12px}
+.qr-title{margin-top:16px;justify-content:space-between;gap:4px}
+.qr-title strong{font-size:14px;color:#183c56}
+.qr-title span{font-size:12px;color:#688298}
+.qr-dialog .qr-fill{font-size:12px;color:#13756d}
+.qr-field>span:first-child{display:block;color:#537084;font-size:12px}
+.qr-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#203f56;margin-top:4px}
+@media(max-width:779px){
+  .pp-q-heading .pp-q-caption{width:100%;flex-wrap:wrap;gap:8px}
+  .pp-q-caption .qr-launch{margin-left:auto}
+  .pp-q-heading .pp-q-tabs button{padding:0 4px;min-height:32px}
+  .qr-facts{gap:10px;padding:8px}
+  .qr-dialog footer{gap:6px;flex-wrap:wrap}
+  .qr-dialog footer button{padding:6px 10px}
+  .qm-dialog :is(input,select,textarea),.qr-dialog textarea{font-size:16px}
+}
+@media(max-width:450px){
+  .pp-q-heading .pp-q-caption>span{display:none}
+  .pp-q-heading .pp-q-caption strong{font-size:13px}
+  dialog.qr-dialog,dialog.qm-dialog{padding:16px}
+}
+/* 季度计划：四种视图使用同一行数据，限制样式在季度页。 */
+.pp-q-more{display:none}
+.pp-q-heading,.pp-q-caption,.pp-q-tabs{display:flex;align-items:center}
+.pp-q-heading{justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+.pp-q-caption{gap:12px;color:#75889b;font-size:12px;font-variant-numeric:tabular-nums}
+.pp-q-caption strong{color:#173c56;font-size:14px;font-weight:600;border-left:3px solid #318b83;padding-left:9px;line-height:16px}
+.pp-q-tabs{padding:3px;border-radius:6px;background:#e8eff3;gap:2px}
+.pp-q-tabs button{font:inherit;font-size:12px;line-height:24px;color:#547187;background:transparent;border:0;border-radius:4px;padding:0 13px;cursor:pointer}
+.pp-q-tabs button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #2442561a;color:#106961;font-weight:600}
+.pp-q-tabs button:hover{color:#085e5d}
+#wpContent .pp-q-scroll{border:1px solid #dae5ec;border-radius:6px;background:#fff;scrollbar-gutter:auto}
+#wpContent .pp-q-scroll .wp-table-wrap{min-width:0;width:100%;border:0}
+#wpContent .pp-q-table :is(td,th){position:static!important;left:auto!important;background:#fff;text-align:center;padding:10px 8px;font-size:12px;line-height:1.6;font-weight:400;border-color:#e3ebf0;color:#344f68}
+#wpContent .pp-q-table th{background:#edf4f6;color:#426076;font-weight:500;white-space:nowrap}
+#wpContent .pp-q-table td{white-space:pre-wrap;overflow-wrap:anywhere;height:58px}
+#wpContent .pp-q-table td:is(.col-work,.pp-q-text,.pp-q-annual){text-align:left}
+#wpContent .pp-q-table td.col-work{font-weight:600;color:#203e57}
+#wpContent .pp-q-table .col-num{color:#7890a4}
+#wpContent .pp-q-table .col-num .pp-row-ops{width:100%;display:flex;justify-content:center;gap:4px;margin:1px 0 -7px;height:14px}
+#wpContent .pp-q-table .col-num .pp-row-ops svg{flex-shrink:0}
+#wpContent .pp-q-table .col-num .pp-row-ops:empty{display:none}
+#wpContent .pp-q-table td small{display:block;font-size:11px;color:#758ba0;font-weight:400;padding-top:2px}
+#wpContent .pp-q-table .pp-q-linked{color:#26746f}
+#wpContent .pp-q-table .pp-q-empty{color:#8c9eac}
+#wpContent .pp-q-table tr:hover td{background:#f6fafa}
+#wpContent .pp-q-table td.editable:hover{background:#eaf5f4}
+#wpContent .pp-q-table td.editing{padding:4px;background:#fff;box-shadow:inset 0 0 0 1.5px #72b2ad}
+#wpContent .pp-q-table td.editing :is(input,textarea){box-sizing:border-box;min-width:0;max-width:100%;border:0;outline:0;background:#fff;font-size:12px;line-height:1.6;color:#193850}
+#wpContent .pp-q-table tr.pp-blank-row td{height:36px;border-bottom:none;padding:7px;color:#7890a4!important}
+#wpContent .pp-q-table tr.pp-blank-row td:last-child{text-align:left}
+#wpContent .pp-q-table :is(th,td):first-child{border-left:0}
+#wpContent .pp-q-table .wp-section-header td{height:auto;text-align:left}
+@media(max-width:768px){
+  #workPlanView:has(.pp-q-table) .wp-sidebar{padding:12px;max-width:100%;gap:0}
+  #workPlanView:has(.pp-q-table) :is(.wp-sidebar-label,.pp-mode-hint,.wp-sidebar-divider){display:none}
+  #workPlanView:has(.pp-q-table) .pp-mode-grid{grid-template-columns:repeat(4,1fr);margin-top:0}
+  #workPlanView:has(.pp-q-table) .pp-quad-grid{grid-template-columns:repeat(4,1fr);margin:0}
+  #workPlanView:has(.pp-q-table) #ppLocatorQuarter{display:grid!important;grid-template-columns:75px 1fr;align-items:center;gap:6px}
+  #workPlanView:has(.pp-q-table) #wpSidebarActions{margin-top:8px!important}
+  #workPlanView:has(.pp-q-table) #wpSidebarActions button{min-height:30px}
+  .pp-q-more{display:flex;width:100%;justify-content:space-between;align-items:center;gap:6px;border-radius:4px;background:#fff;border:1px solid #d9e5ed;color:#2f5973;font:inherit;font-size:12px;padding:9px 12px;margin-bottom:8px}
+  .pp-q-more[aria-expanded=true] svg{transform:rotate(180deg)}
+  #wpContent .pp-q-more[aria-expanded=false]~:is(#wpToolbar,.wp-overview-memo){display:none!important}
+  #wpContent .pp-q-table tr[data-task-idx] .col-num .pp-row-ops{gap:9px}
+  #wpContent .pp-q-table{min-width:0!important;width:100%;display:block}
+  #wpContent .pp-q-table :is(thead,colgroup){display:none}
+  #wpContent .pp-q-table tbody{display:block}
+  #wpContent .pp-q-table tr[data-task-idx]{display:grid;grid-template-columns:54px 1fr 1fr;padding:6px 10px 10px;border-bottom:5px solid #edf4f6}
+  #wpContent .pp-q-table tr[data-task-idx] td{height:auto;width:auto;min-width:0;border:0;min-height:34px;padding:7px 5px}
+  #wpContent .pp-q-table tr[data-task-idx] td:nth-child(3){grid-row:2;grid-column:1/-1;font-size:14px}
+  #wpContent .pp-q-table tr[data-task-idx] td:nth-child(n+5){grid-column:1/-1;text-align:left;border-top:1px solid #eef3f6}
+  #wpContent .pp-q-table tr[data-task-idx] td:nth-child(n+5)::before{content:attr(data-label);display:block;font-size:11px;color:#688393;margin-bottom:3px}
+  #wpContent .pp-q-table tr[data-task-idx] td.col-hours small{display:inline-block;margin-left:12px}
+  #wpContent .pp-q-table .col-num .pp-row-ops{opacity:1}
+  #wpContent .pp-q-table .pp-blank-row{display:flex}
+  #wpContent .pp-q-table .pp-blank-row td{width:auto}
+  .pp-q-heading{margin-top:14px}
+  .pp-q-tabs{width:100%}.pp-q-tabs button{flex:1;line-height:28px}
+}
+@media(min-width:780px){
+  #wpContent .pp-q-table :is(thead tr,tr[data-task-idx])>:nth-child(-n+3){position:sticky!important;z-index:3;left:0!important}
+  #wpContent .pp-q-table :is(thead tr,tr[data-task-idx])>:nth-child(2){left:54px!important}
+  #wpContent .pp-q-table :is(thead tr,tr[data-task-idx])>:nth-child(3){left:142px!important}
+}
+/* 季度页 · 概览、承接、表单、复盘 */
+[data-quarter] #wpToolbar.wp-toolbar--workflow{border:none;background:none;box-shadow:none;padding:12px 0 0!important;gap:8px}
+[data-quarter] #wpToolbar .wp-toolbar-group--workflow{margin-left:auto}
+[data-quarter] #wpToolbar.wp-toolbar--workflow button,[data-quarter] #wpToolbar .wp-custom-select{width:auto!important;min-width:92px!important;padding-inline:13px;border-radius:5px}
+[data-quarter] #wpToolbar .wp-custom-select{padding:0;min-width:130px!important}
+[data-quarter] #wpToolbar button.wp-btn-primary{background:#157b72;color:white;border-color:#157b72}
+.q5-more{position:relative;color:#536f87;font-size:12px}
+.q5-more summary,.q5-fold>summary{display:flex;align-items:center;list-style:none;cursor:pointer}
+.q5-more summary::-webkit-details-marker,.q5-fold>summary::-webkit-details-marker{display:none}
+.q5-more summary{padding:8px 12px;gap:12px}
+.q5-more summary:after,.q5-fold>summary:after{content:"";width:6px;height:6px;border-style:solid;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+.q5-more[open] summary:after,.q5-fold[open]>summary:after{transform:rotate(-135deg)}
+.q5-more>div{position:absolute;right:0;top:100%;z-index:18;display:grid;gap:3px;width:138px;padding:6px;background:white;border:1px solid #dae6ed;border-radius:6px;box-shadow:0 8px 22px #133c561a}
+[data-quarter] #wpToolbar .q5-more>div button{width:100%!important}
+.q5-reference,#q5Review{margin-top:12px;border:1px solid #dbe6ec;background:#fff;border-radius:6px;color:#294c63;overflow:hidden}
+.q5-reference .ap-panel{border:0;margin:0;background:none}
+.q5-reference>*+*{border-top:1px solid #e6edf2}
+.q5-reference .ap-toggle,.q5-fold>summary{gap:10px;padding:9px 16px;min-height:38px;font-size:12px;color:#244760}
+.q5-fold>summary b,.q5-reference .ap-title{font-size:12px;font-weight:600}
+.q5-fold>summary:before{content:"";width:3px;height:13px;background:#71a8a4;border-radius:2px}
+.q5-reference .ap-title svg{display:none}
+.q5-reference .ap-title:before{content:"";width:3px;height:13px;background:#71a8a4;border-radius:2px}
+.q5-fold>summary span,.q5-reference .ap-subtitle{font-size:11px;color:#637d91}
+.q5-fold>summary:after{margin-left:auto;margin-right:4px;color:#668296}
+.q5-fold>summary:hover,.q5-reference .ap-toggle:hover,.q5-fold[open]>summary{background:#f5f9fb}
+#q5Memo .wp-overview-memo{margin:0;padding:0 16px 12px;border:0}
+#q5Memo .wp-overview-memo-title{display:none}
+#q5Memo textarea{min-height:60px}
+.qb-body{padding:0 16px 12px}
+.qb-body table{font-size:12px;width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+.qb-body :is(th,td){padding:9px 12px;border-bottom:1px solid #e8eff3;vertical-align:middle}
+.qb-body th{background:#eff5f8;color:#436379;font-weight:500}
+.qb-body :is(th,td):first-child{text-align:left;font-weight:500}
+.qb-body small{display:block;color:#627e95;font-size:11px;margin-top:3px}
+.qb-body button,.q5-name button,.q5-example{cursor:pointer;border:none;background:none;padding:0;font:inherit;color:inherit}
+.qb-body button{color:#146e68}
+.qb-status:before{display:inline-block;content:"";width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:5px}
+.qb-good{color:#147755}.qb-near{color:#9b680a}.qb-low{color:#b94432}.qb-none{color:#748a9d}
+.qb-body p,.qb-note{color:#668092;font-size:11px;margin:10px 0 0}
+.qb-grid{display:grid;grid-template-columns:64px repeat(2,minmax(0,1fr));gap:10px;align-items:center;font-size:12px}
+.qb-grid input{width:100%;min-width:0;font:inherit;color:#25445b;padding:8px;border:1px solid #cbdae3;border-radius:4px}
+.qb-editor footer,.q5-carry footer{margin-top:18px}
+.q5-name{display:flex;align-items:center;gap:4px}
+.q5-name .q5-expand{flex:1;display:flex;gap:4px;align-items:flex-start;text-align:left;line-height:1.6;overflow-wrap:anywhere}
+.q5-expand svg{flex:none;margin-top:3px;color:#447c82}
+.q5-expand[aria-expanded=true] svg{transform:rotate(90deg)}
+.q5-name .q5-pencil{padding:4px;color:#627f94;opacity:.62;display:flex}
+.q5-name button:hover{color:#06736a;opacity:1}
+#activationToggle{display:block;width:100%;margin:8px auto 0;font-size:13px;font-weight:500;background:transparent!important;box-shadow:none!important;border:0;color:#185f79!important;padding:8px;letter-spacing:0}
+#firstLogin input{margin-top:10px}
+#loginSubmit:disabled{opacity:.6;cursor:progress}
+#ppSyncNotice:empty{display:none}
+#firstLogin[hidden]{display:none!important}
+#pwdError:not(:empty){height:auto;min-height:18px;line-height:1.5}
+#activationToggle:focus-visible,.q5-reference :focus-visible,.pp-q-table button:focus-visible{outline:2px solid #148780;outline-offset:2px}
+@media(min-width:1060px){
+ .q5-reference:not(:has(details[open],[aria-expanded="true"])){display:flex;align-items:stretch;gap:0}
+ .q5-reference:not(:has(details[open],[aria-expanded="true"]))>*{flex:1 1 0;min-width:0;border-top:0;border-radius:0}
+ .q5-reference:not(:has(details[open],[aria-expanded="true"]))>*+*{border-left:1px solid #e2ebef}
+ .q5-reference:not(:has(details[open],[aria-expanded="true"])) .ap-toggle,
+ .q5-reference:not(:has(details[open],[aria-expanded="true"])) summary{min-height:44px;box-sizing:border-box}
+ .q5-reference .ap-subtitle,.q5-reference summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .q5-reference .ap-title,.q5-reference summary b{flex-shrink:0;white-space:nowrap}
+}
+[data-quarter] .q5-reference summary:hover,[data-quarter] .q5-reference .ap-toggle:hover{background:#f3faf9;color:#086963}
+#wpContent .pp-q-table tbody tr:hover>td{background-color:#f6fbfb}
+#wpContent .pp-q-table .q5-name button{min-height:26px}
+#wpContent .pp-q-table td{line-height:1.6}
+#wpContent .pp-q-table thead th{color:#36576a;background:#f2f7f9}
+@media(max-width:700px){.q5-reference summary,.q5-reference .ap-toggle{min-height:44px!important}}
+#ppSyncNotice{font-size:12px;color:#266d69;margin-left:auto;margin-right:14px}
+#ppSyncNotice.sync-warning{color:#964100}
+@media(max-width:600px){#ppSyncNotice{font-size:10px;max-width:92px;line-height:1.35;margin-right:5px}}
+#wpContent .pp-q-table .q5-sub>td{height:auto;background:#f5fafb;padding:12px 18px;text-align:left}
+.q5-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-left:110px;gap:12px}
+.q5-track .qm-cell{border-left:2px solid #cee4e7;padding:1px 12px;min-width:0;display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:baseline}
+.q5-track b{font-weight:500;color:#507083}
+.q5-track .qm-open:hover{color:#076960;text-decoration:underline}
+.q5-track small>span:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px}
+.q5-add,.qr-inline footer button{border:1px solid #c8dedf;border-radius:5px;padding:7px 14px;font-size:12px;background:#fff;color:#136963;cursor:pointer}
+.pp-q-heading .pp-q-caption{margin-right:auto}
+.q5-add,.qr-inline footer .qo-save{background:#167970;border-color:#167970;color:white}
+.q5-add:hover,.qr-inline footer .qo-save:hover{background:#0a625b}
+.q5-example{border:1px solid #8da8b6;color:#46667a;border-radius:50%;height:15px;width:15px;line-height:13px;font-size:10px;margin-left:6px}
+.q5-options{max-height:46vh;overflow:auto}
+.q5-options label{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid #e4edf2;cursor:pointer;overflow-wrap:anywhere}
+.q5-options label:has(:checked){background:#f1f9f7}
+.q5-options label:has(:disabled){color:#8195a2}
+.q5-options small{margin-left:auto;flex:none}
+.q5-options input{accent-color:#167a70}
+.q5-carry .qo-save:disabled{opacity:.45;cursor:default}
+.q5-count{font-size:12px;color:#557187}
+#q5Review{margin-bottom:20px}
+.qr-inline{font-size:13px;line-height:1.6;padding:15px 18px}
+.qr-inline .qr-title{margin-top:12px}
+.qr-inline .qr-facts strong{color:#195952;font-weight:600}
+.q5-reference .ap-toggle-icon{font-size:0;margin-right:4px}
+.q5-reference .ap-toggle-icon:after{content:"";display:block;width:6px;height:6px;border:solid #668296;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+.q5-reference .ap-toggle[aria-expanded=true] .ap-toggle-icon:after{transform:rotate(-135deg)}
+.qr-inline .qr-boss{border-top:1px solid #deeaef;padding-top:14px;margin-top:18px}
+.qr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
+.qr-grid .qr-field{min-width:0}
+.qr-inline footer{display:flex;justify-content:flex-end;gap:8px}
+.qr-inline .qr-fill{border:0;background:none;cursor:pointer}
+.qr-inline .qr-message{font-size:12px;color:#146f66}
+.qr-inline .qm-help{margin-top:12px}
+@media(max-width:1120px){
+  .q5-track{padding-left:0}
+  .pp-q-caption>span{display:none}
+  [data-quarter] #wpToolbar.wp-toolbar--workflow{flex-wrap:wrap}
+}
+@media(max-width:920px){
+  .pp-q-heading .pp-q-caption{width:auto;max-width:100%;flex:1}
+  .pp-q-heading .pp-q-tabs{order:3;width:100%}
+  .pp-q-tabs button{flex:1}
+}
+@media(max-width:779px){
+  .pp-q-heading .pp-q-caption{gap:8px}
+  .pp-q-caption .qr-launch{margin-left:0}
+  .pp-q-caption .qr-launch svg{display:none}
+  .pp-q-tabs button{min-width:0}
+  .q5-add{padding:6px 9px}
+  .q5-reference .ap-toggle,.q5-fold>summary{padding:9px 11px}
+  .qr-inline .qr-facts strong{width:100%}
+  .q5-track,.qr-grid{grid-template-columns:1fr}
+  #wpContent .pp-q-table .q5-sub:not([hidden]),#wpContent .pp-q-table .q5-sub>td{display:block;width:100%}
+  .q5-track .qm-cell{grid-template-columns:36px 1fr;align-items:center}
+  .qb-body{padding:5px 12px 10px}
+  .qb-body thead{display:none}
+  .qb-body :is(table,tbody){display:block}
+  .qb-body tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid #dce8ed}
+  .qb-body td{padding:2px;border:none;text-align:left;overflow-wrap:anywhere}
+  .qb-body td:first-child{font-weight:600}
+  .qb-body td:last-child{grid-column:2;grid-row:1;text-align:right}
+  .qb-body td:not(:first-child,:last-child):before{display:block;content:attr(data-label);font-size:11px;color:#708598}
+  [data-quarter] #wpToolbar .wp-toolbar-group{flex-wrap:wrap}
+  [data-quarter] #wpToolbar .q5-more>div{right:0}
+  [data-quarter] #wpToolbar .wp-toolbar-group--tools{justify-content:flex-end}
+  .qr-inline{padding:12px}
+}
 </style>
 <style id="hwmNewsStyle">
 /* ===== V0.7.1em 公司要闻 ===== */
@@ -3431,11 +3783,16 @@ function togglePortalTips(){
     <div class="lock-icon" data-page-node-id="3WlSclGLDMk0g8e7OpoEMd"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v2"></path></svg></div>
     <h2 id="portal-title" data-page-node-id="kANTi7HAuYHGi2NMDH12GM">团队目标计划协同助手</h2>
     <div class="login-en-subtitle">Team Goal &amp; Plan Collaboration Assistant</div>
-    <div class="sub" id="loginSub" data-page-node-id="zGUGsWtyQ4a4YFAqVIGEFV">请输入用户名和密码</div>
-    <input type="text" id="loginUser" placeholder="用户名" autocomplete="off" style="margin-bottom:10px;letter-spacing:1px;-webkit-text-security:none;text-security:none" onkeydown="if(event.key==='Enter')document.getElementById('pwdInput').focus()" data-page-node-id="oUrmzprJCAjunz2L8JVx69">
-    <input type="password" id="pwdInput" placeholder="密码" autocomplete="off" onkeydown="if(event.key==='Enter')verifyLogin()" data-page-node-id="Bc20suDwXwAzBiILXPFdVr">
+    <div class="sub" id="loginSub" data-page-node-id="zGUGsWtyQ4a4YFAqVIGEFV">升级后首次登录，请先使用激活码</div>
+    <input type="text" id="loginUser" placeholder="登录账号" autocomplete="username" style="margin-bottom:10px;letter-spacing:1px;-webkit-text-security:none;text-security:none" onkeydown="if(event.key==='Enter')document.getElementById('pwdInput').focus()" data-page-node-id="oUrmzprJCAjunz2L8JVx69">
+    <input type="password" id="pwdInput" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')verifyLogin()">
+    <div id="firstLogin" hidden>
+      <input id="passwordAgain" type="password" placeholder="再次输入新密码" autocomplete="new-password">
+      <input id="activationCode" type="password" placeholder="一次性激活码" autocomplete="one-time-code" onkeydown="if(event.key==='Enter')verifyLogin()">
+    </div>
     <div class="error-msg" id="pwdError" data-page-node-id="xgEGhXKyjAOWGDzhy3CsDb"></div>
-    <button onclick="verifyLogin()" data-page-node-id="KAnOuHUqq2xcUn1FReGC40">验证进入</button>
+    <button id="loginSubmit" onclick="verifyLogin()" data-page-node-id="KAnOuHUqq2xcUn1FReGC40">登录</button>
+    <button id="activationToggle" type="button" onclick="HwmSession.mode()">首次登录 · 使用激活码</button>
     <div class="login-motto">该系统的意义和价值是：帮助团队促进目标对齐、工作协同及加速目标成果转化，让组织成功与个人成功良性促进，共同成长！</div>
   </div>
   </div><!-- /login-right -->
@@ -3832,6 +4189,7 @@ function togglePortalTips(){
   <div class="header pm-header wp-header" id="wpHeader">
     <div class="header-inner">
       <h1 class="wp-header-title" data-page-node-id="E0CXpztN9nmMVnDm7GAT3o"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="90tSWJRMjrw5QpHeBhhgAB"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" data-page-node-id="bjmCajgZWZaAufRZKZEfHL"/><line x1="16" y1="2" x2="16" y2="6" data-page-node-id="bCA3YfAupTEqBcyCqqPYiD"/><line x1="8" y1="2" x2="8" y2="6" data-page-node-id="2FSZLMS13XECRp7qnJqrRa"/><line x1="3" y1="10" x2="21" y2="10" data-page-node-id="8np4bJcBbbJLIkEsWx98QA"/></svg>周工作协同</h1>
+      <span role="status" id="ppSyncNotice"></span>
       <button class="pm-btn-ghost wp-header-save" id="wpSaveHomeBtn" onclick="ppSaveAndGoHome()" data-page-node-id="4reNtmyYLKdT4oxQcXZH7X"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-page-node-id="xSeFkeKMDOfZgVCUaNhY92"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" data-page-node-id="qgr6CbMDbLPqSLCgxR71Dq"/><polyline points="17 21 17 13 7 13 7 21" data-page-node-id="DxYtKrYY0g95u5SyIfQgcz"/><polyline points="7 3 7 8 15 8" data-page-node-id="WEeRrLl0ASZhQ7aSnbOoaN"/></svg>保存+返回首页</button>
     </div>
   </div>
@@ -4165,8 +4523,8 @@ function togglePortalTips(){
             <input type="text" id="sysFormUid" class="form-input" placeholder="例如：hrd001" required maxlength="20" style="font-family:monospace" data-page-node-id="haUHk6tl9VS9Omx7AaxxIj">
           </div>
           <div class="sys-form-group" data-page-node-id="90PaXNjIIK33e3hbsNP4HT">
-            <label class="sys-form-label" data-page-node-id="80UqrmoD96eF64S0UCHJmV">登录密码 <span style="color:var(--danger)" data-page-node-id="ebOzSNdCFXxh7zi4lSM1hl">*</span></label>
-            <input type="text" id="sysFormPwd" class="form-input" placeholder="登录密码" required maxlength="20" data-page-node-id="itiGlyT4LPOG1tFKCbbTup">
+            <label class="sys-form-label">首次登录</label>
+            <button type="button" class="btn" id="sysInvite" onclick="HwmSession.invite(document.getElementById('sysFormUid').value)">重新签发未使用的激活码</button>
           </div>
         </div>
         <div class="sys-form-row sys-form-row--org" data-page-node-id="dKvfYAJzWe0zCTDAFQEuFa">
@@ -4381,21 +4739,6 @@ function togglePortalTips(){
 #sysSubPanel .btn-primary.btn-sm{height:34px;padding:0 16px!important;border-radius:4px;background:#2F648F;color:#FFF;font-size:12px;box-shadow:none}
 @media(max-width:640px){.sys-rel-option{min-width:48px;padding:0 5px}.sys-sub-stat{padding:2px 6px}}
 </style>
-<script src="employees-data.js?v=15"></script>
-<!-- 员工照片(5MB)按需懒加载，不在初始加载时阻塞页面 -->
-<script>
-(function(){
-  var _photosLoaded=false;
-  window.loadEmployeePhotos=function(cb){
-    if(_photosLoaded){if(cb)cb();return;}
-    var s=document.createElement('script');
-    s.src='employee-photos.js?v=1';
-    s.onload=function(){_photosLoaded=true;if(cb)cb();};
-    s.onerror=function(){console.warn('[HWM] employee-photos.js load failed');_photosLoaded=false;};
-    document.head.appendChild(s);
-  };
-})();
-</script>
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
@@ -4478,7 +4821,7 @@ try{
   if(supabaseJs&&typeof supabaseJs.createClient==='function'){
     supabase=supabaseJs.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
   }else{
-    console.warn('[HWM] supabase-js 未加载：云端不可用，自动走本地缓存+用户快照登录');
+    console.warn('[HWM] 登录组件尚未加载');
   }
 }catch(e){
   console.warn('[HWM] supabase 初始化失败：',e&&e.message);
@@ -4618,7 +4961,7 @@ var AUTH_ORG_ROLE_KEY='hr_auth_org_role';
 var AUTH_UID_KEY='hr_auth_uid';
 var AUTH_DEPT_KEY='hr_auth_dept';
 
-// 用户数据库：用户名 → {pwd: SHA256哈希, name: 显示名, role: 角色, centerKeyword: 中心关键词}
+// 员工目录仅保留账号资料和权限，登录由云端验证。
 // 模块权限定义
 // ★ Tiger 2026-12-30 V0.7.2x：授权列与首页六模块一致——目标管理(年/季/月/周聚合)/协同中心(kpi)/项目管理/学习中心/员工信息/系统维护，
 //   保留编辑档案列，删除数据中心列；'kpi' 键从此专管协同中心（不再混入目标管理聚合）
@@ -4650,271 +4993,13 @@ function _effectivePerms(u){
 }
 function _defaultReports(){ return {boss:'',supervisor:'',subordinates:[]}; }
 
-var _DEFAULT_USERS={
-  '李欣华':{pwd:'123',name:'李欣华',role:'center_head',centerKeyword:'海外销售',dept:'营销中心（海外）',position:'负责人',permissions:_defaultPerms('center_head'),reports:_defaultReports()},
-  '刘星梦':{pwd:'123',name:'刘星梦',role:'center_head',centerKeyword:'质量管理',dept:'质量管理中心',position:'负责人',permissions:_defaultPerms('center_head'),reports:_defaultReports()},
-  '谭晨航':{pwd:'6688',name:'谭晨航',role:'admin',dept:'人力资源部',position:'人力资源总监',permissions:_defaultPerms('admin'),reports:_defaultReports(),subordinates:{}},
-  '葛师师':{pwd:'123',name:'葛师师',role:'center_head',centerKeyword:'研发',dept:'研发中心',position:'经理',permissions:_defaultPerms('center_head'),reports:_defaultReports()},
-  '杨成':{pwd:'123',name:'杨成',role:'center_head',centerKeyword:'营销中心',dept:'营销中心（国内）',position:'负责人',permissions:_defaultPerms('center_head'),reports:_defaultReports()},
-  '韩铁工':{pwd:'123',name:'韩铁工',role:'senior',dept:'总经办',position:'董事长',permissions:_defaultPerms('senior'),reports:_defaultReports()},
-  '张向利':{pwd:'123',name:'张向利',role:'center_head',centerKeyword:'供应链',dept:'供应链',position:'总监',permissions:_defaultPerms('center_head'),reports:_defaultReports()},
-  '徐亮':{pwd:'123',name:'徐亮',role:'center_head',centerKeyword:'财务',dept:'财务部',position:'负责人',permissions:_defaultPerms('center_head'),reports:_defaultReports()},
-  '孙颖':{pwd:'110088',name:'孙颖',role:'staff',dept:'人力资源部',position:'人事专员',permissions:_defaultPerms('staff'),reports:_defaultReports()},
-  '管理员':{pwd:'123',name:'管理员',role:'admin',dept:'系统',position:'管理员',permissions:_defaultPerms('admin'),reports:_defaultReports(),emailEnabled:false}
-};
-
-// USERS 从 localStorage 加载，回退到默认值
-// ★ V0.6.1eg: 如果 localStorage 用户数 > 100（疑似异常），先清空让程序从云端重新拉取
-var _usersSnapshotCache=null; // {fetched_at,users} | null
-var _usersSnapshotPromise=null;
-var _USERS_CLOUD_TIMEOUT_MS=4000;
-var _USERS_SNAPSHOT_TIMEOUT_MS=5000;
-var USERS=loadUserSettings();
-
-// ★ V0.7.1fy: 一次性迁移（带闸门）——清理 V0.7.1dm 时期误传播的 newsEditor=true
-// 背景：V0.7.1em 版迁移无闸门导致"合法授权被每次加载清掉"（谭晨航事件）；
-// 但完全删掉又导致 legacy true 残留 → 任意员工都能看到季度之星"管理"按钮。
-// 现恢复迁移并加一次性闸门：每个浏览器只跑一次，清理后合法授权（白名单/之后系统维护授予）永久保留。
-(function(){
-  try{
-    if(localStorage.getItem('hwm_mig_news_fy')==='1')return;
-    var _WL={'谭晨航':true}; // 显式授权白名单（系统 owner，已确认授权）
-    var fixed=[];
-    for(var k in USERS){
-      if(!USERS.hasOwnProperty(k))continue;
-      var u=USERS[k];
-      if(!u||!u.permissions)continue;
-      if(u.role==='admin'||u.role==='data_admin')continue;
-      if(_WL[k]||_WL[u.name])continue;
-      if(u.permissions.newsEditor===true){
-        u.permissions.newsEditor=false;
-        fixed.push(u.name||k);
-      }
-    }
-    if(fixed.length>0){
-      console.log('[V0.7.1fy] 清理误传播 newsEditor：'+fixed.length+' 人 →',fixed.join(','));
-      saveUserSettings();
-    }
-    localStorage.setItem('hwm_mig_news_fy','1');
-  }catch(e){console.warn('[V0.7.1fy] 迁移失败',e);}
-})();
-
-// ★ V0.7.1em: 一次性迁移 — 双管齐下
-//   (a) admin/data_admin：强制恢复 newsEditor=true（V0.7.1do 改默认导致存档 false 覆盖 true）
-//   (b) 其他角色：清理残留的 newsEditor=true（V0.7.1dm 期间 admin 默认含 true 误传播）
-// ★ V0.7.1fx: 迁移加一次性闸门——原代码每次加载都强制执行(b)，把"系统维护里合法授予的非管理员 newsEditor"反复清掉
-//   （谭晨航权限每次登录丢失的根因：授权→迁移清除→再授权→再清除）。迁移使命早已完成，跑一次即可。
-(function(){
-  try{
-    if(localStorage.getItem('hwm_mig_71em_done')==='1')return;
-    var fixed=[];
-    for(var k in USERS){
-      if(!USERS.hasOwnProperty(k))continue;
-      var u=USERS[k];
-      if(!u||!u.permissions)continue;
-      var nm=u.name||k;
-      if(u.role==='admin'||u.role==='data_admin'){
-        // 管理员默认应当有发布权（超级用户），存档 false 也强制恢复
-        if(u.permissions.newsEditor!==true){
-          u.permissions.newsEditor=true;
-          fixed.push('ADMIN:'+nm);
-        }
-        continue;
-      }
-      // 非管理员：清理残留的 true（必须通过系统维护表显式授权）
-      // ★ V0.7.1ge: 白名单——谭晨航为显式授权（系统 owner），与 fy 迁移口径一致，防止新浏览器首跑误清
-      if(nm==='谭晨航')continue;
-      if(u.permissions.newsEditor===true){
-        u.permissions.newsEditor=false;
-        fixed.push(nm+'['+u.role+']');
-      }
-    }
-    if(fixed.length>0){
-      console.log('[V0.7.1em] 已处理 '+fixed.length+' 个用户的 newsEditor →',fixed.join(','));
-      saveUserSettings();
-    }else{
-      console.log('[V0.7.1em] newsEditor 状态检查通过');
-    }
-    try{localStorage.setItem('hwm_mig_71em_done','1');}catch(e2){}
-  }catch(e){console.warn('[V0.7.1em] 迁移失败',e);}
-})();
-
-// ===== 每次加载无条件强制清理旧代号影子用户 =====
-// 删除规则：uid 是纯英文/数字/下划线 + 且存在同名的中文 uid → 删掉旧的
-function forceCleanShadowUsers(localOnly){
-  try{
-    var toDelete=[];
-    var nameToKey={};
-
-    // 建立 name → uid 映射（优先保留中文 uid）
-    for(var k in USERS){
-      if(!USERS.hasOwnProperty(k))continue;
-      var nm=(USERS[k].name||'').trim();
-      if(!nm)continue;
-      if(!nameToKey[nm]||!/^[a-zA-Z0-9_]+$/.test(k)){
-        nameToKey[nm]=k;
-      }
-    }
-
-    // 找出旧代号条目（与中文uid重复的）
-    for(var k in USERS){
-      if(!USERS.hasOwnProperty(k))continue;
-      if(!/^[a-zA-Z0-9_]+$/.test(k))continue;
-      var nm=(USERS[k].name||'').trim();
-      if(!nm||nm===k)toDelete.push(k);
-      else if(nameToKey[nm]&&nameToKey[nm]!==k)toDelete.push(k);
-    }
-
-    // ★ V0.1.16: 无条件迁移英文UID → 中文UID（跨浏览器数据修复）
-    var defNameToKey={};
-    for(var dk in _DEFAULT_USERS){
-      if(!_DEFAULT_USERS.hasOwnProperty(dk))continue;
-      var dnm=(_DEFAULT_USERS[dk].name||'').trim();
-      if(dnm&&!/^[a-zA-Z0-9_]+$/.test(dk)&&!/^\d+$/.test(dk))defNameToKey[dnm]=dk;
-    }
-    var migrated=0;
-    for(var ek in USERS){
-      if(!USERS.hasOwnProperty(ek))continue;
-      if(/^[a-zA-Z0-9_]+$/.test(ek)){
-        var enm=(USERS[ek].name||'').trim();
-        var targetKey=defNameToKey[enm];
-        // 条件：英文key + 有对应的中文key + 中文key不存在于USERS中
-        if(targetKey&&targetKey!==ek&&!(USERS[targetKey])){
-          USERS[targetKey]=JSON.parse(JSON.stringify(USERS[ek]));
-          toDelete.push(ek);
-          migrated++;
-        }
-      }
-    }
-    if(migrated>0)console.log('[autoMigrate] 英文UID → 中文UID: '+migrated+'个用户已迁移');
-
-    if(toDelete.length===0)return;
-    // 去重
-    var seen={},unique=[];
-    for(var i=0;i<toDelete.length;i++){if(!seen[toDelete[i]]){seen[toDelete[i]]=true;unique.push(toDelete[i]);}}
-    console.log('[forceClean] 删除 '+unique.length+' 个旧uid:',unique);
-    for(var i=0;i<unique.length;i++)delete USERS[unique[i]];
-    if(localOnly===true)_storeUsersDirectoryLocal();
-    else saveUserSettings();
-    console.log('[forceClean] 清理完成');
-  }catch(e){
-    console.warn('[forceClean] 失败:',e);
-  }
-}
-// 页面加载时立即执行一次清理
-forceCleanShadowUsers();
-
-// ★ V0.7.1en: 每次加载清理"幽灵下属" — 下属列表中指向不存在账号的引用（清历史残留，如洪传跃；幂等，开销极小）
-(function(){
-  try{
-    var validNames={};
-    for(var k in USERS){
-      if(!USERS.hasOwnProperty(k))continue;
-      validNames[k]=true;
-      var nm=(USERS[k].name||'').trim();
-      if(nm)validNames[nm]=true;
-    }
-    var ghost=[];
-    for(var k2 in USERS){
-      if(!USERS.hasOwnProperty(k2))continue;
-      var subs=USERS[k2].subordinates;
-      if(!subs)continue;
-      for(var sn in subs){
-        if(!subs.hasOwnProperty(sn))continue;
-        if(!validNames[sn]){delete subs[sn];ghost.push(sn);}
-      }
-    }
-    if(ghost.length>0){
-      console.log('[V0.7.1en] 清除幽灵下属引用:',ghost.join(','));
-      saveUserSettings();
-      if(typeof syncAllToCloud==='function')syncAllToCloud();
-    }else{
-      console.log('[V0.7.1en] 幽灵下属检查通过');
-    }
-  }catch(e){console.warn('[V0.7.1en] 幽灵下属清理失败',e);}
-})();
-
-// ★ Plan 62 (2026-12-28 Tiger)：四期权限全员开放的一次性幂等迁移
-// 历史显式保存的 kpi/quarterly/monthly/mbo:false 统一升级为 true；
-// 带迁移标记，管理员后续单独关闭的显式设置不再被覆盖
-function _migratePeriodPermsOpen(users,parsedFlags){
-  try{
-    var flags=parsedFlags||{};
-    if(flags.periodPermsOpen)return false;
-    var changed=false;
-    for(var uid in users){
-      var u=users[uid];
-      if(!u||typeof u!=='object')continue;
-      if(!u.permissions)u.permissions={};
-      ['kpi','quarterly','monthly','mbo'].forEach(function(k){
-        if(u.permissions[k]!==true){u.permissions[k]=true;changed=true;}
-      });
-    }
-    // 幂等：同时标记传入的 flags 对象与持久化副本，二次调用被跳过
-    flags.periodPermsOpen=true;
-    var out={};
-    for(var k in users){if(users.hasOwnProperty(k))out[k]=users[k];}
-    out._migrations=flags;
-    try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(out));}catch(e){}
-    return changed;
-  }catch(e){return false;}
-}
-
-function loadUserSettings(){
-  try{
-    var saved=localStorage.getItem('HWM_USER_SETTINGS');
-    if(saved){
-      var parsed=JSON.parse(saved);
-      var localCount=Object.keys(parsed).length;
-      var merged={};
-      for(var k in parsed){
-        // ★ _migrations 为迁移标记键，仅用于 flag 判断，绝不进入运行态 USERS
-        if(parsed.hasOwnProperty(k)&&k!=='_migrations')merged[k]=parsed[k];
-      }
-      // ★ V0.6.1ey: 如果本地用户数 < 默认用户数的 2/3（即 < 8），自动补全缺失的默认用户
-      var defKeys=Object.keys(_DEFAULT_USERS);
-      if(localCount<Math.ceil(defKeys.length*0.7)){
-        for(var dk=0;dk<defKeys.length;dk++){
-          var key=defKeys[dk];
-          var defUser=_DEFAULT_USERS[key];
-          // 默认用户不在本地 → 补全；在本地 → 保留本地版本（含已修改的权限）
-          var found=false;
-          for(var mk in merged){
-            if(merged.hasOwnProperty(mk)&&(mk===key||(merged[mk].name===defUser.name))){found=true;break;}
-          }
-          if(!found){merged[key]=JSON.parse(JSON.stringify(defUser));}
-        }
-      }
-
-      // 确保当前登录用户的 subordinates 不为空
-      var curUid=sessionStorage.getItem(AUTH_UID_KEY)||'';
-      if(curUid&&merged[curUid]&&_DEFAULT_USERS[curUid]&&_DEFAULT_USERS[curUid].subordinates){
-        var defSubs=_DEFAULT_USERS[curUid].subordinates;
-        if(!merged[curUid].subordinates||Object.keys(merged[curUid].subordinates).length===0){
-          merged[curUid].subordinates=JSON.parse(JSON.stringify(defSubs));
-        }
-      }
-      // ★ V0.6.2: 为旧用户补全 emailEnabled 字段（默认 false）
-      for(var mk in merged){
-        if(merged.hasOwnProperty(mk)&&merged[mk].emailEnabled===undefined){
-          merged[mk].emailEnabled=false;
-        }
-      }
-      syncUsersFromCloud();
-      // ★ 四期权限全员开放迁移（幂等）
-      _migratePeriodPermsOpen(merged,parsed._migrations);
-      return merged;
-    }
-  }catch(e){console.warn('HWM: loadUserSettings failed',e);}
-  // ★ V0.6.1.hs: localStorage为空 → 从云端拉取，再兜底 _DEFAULT_USERS
-  // 不再直接回退到 _DEFAULT_USERS（会导致已配置用户丢失）
-  syncUsersFromCloud();
-  // 如果云端很快返回（<1s），USERS 会被更新；否则先用 _DEFAULT_USERS 兜底
-  return JSON.parse(JSON.stringify(_DEFAULT_USERS));
-}
-
-// ★ V0.7.1gn: 离线用户目录快照兜底（国内封锁 *.supabase.co 期间）
-// 快照由 GitHub Actions 每 15 分钟从云端拉取并提交到仓库，经 GitHub Pages 同源分发（国内可达）
+// Authenticated directory only. No default login or credential snapshot.
+var USERS={}, _DEFAULT_USERS={}, _USERS_CLOUD_TIMEOUT_MS=4000;
+function loadUserSettings(){return USERS;}
+function loadUserSettingsFromLocal(){return USERS;}
+function syncUsersFromCloud(){if(window.HwmSession && HwmSession.active())return HwmSession.users();}
+function syncUsersToCloud(){if(window.HwmSession && HwmSession.active())return HwmSession.pushUsers();}
+function saveUserSettings(){return syncUsersToCloud();}
 function _withUsersNetworkTimeout(promise,label,timeoutMs){
   return new Promise(function(resolve,reject){
     var settled=false;
@@ -4932,36 +5017,6 @@ function _withUsersNetworkTimeout(promise,label,timeoutMs){
     });
   });
 }
-function _fetchUsersSnapshot(){
-  if(_usersSnapshotCache)return Promise.resolve(_usersSnapshotCache);
-  if(_usersSnapshotPromise)return _usersSnapshotPromise;
-  _usersSnapshotPromise=_withUsersNetworkTimeout(
-    fetch('users-snapshot.json?t='+Date.now()),
-    'users-snapshot-timeout',
-    _USERS_SNAPSHOT_TIMEOUT_MS
-  ).then(function(r){
-    if(!r.ok)throw new Error('snapshot http '+r.status);
-    return r.json();
-  }).then(function(j){
-    _usersSnapshotCache=(j&&j.users)?j:null;
-    return _usersSnapshotCache;
-  }).catch(function(e){
-    console.warn('[users] 快照拉取失败',e.message);
-    return null;
-  }).finally(function(){
-    _usersSnapshotPromise=null;
-  });
-  return _usersSnapshotPromise;
-}
-// 目录恢复只写浏览器本地，不触发全量用户云端 upsert。
-function _storeUsersDirectoryLocal(){
-  try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));}catch(e){}
-}
-
-// ★ Tiger 2026-12-30 V0.7.3h【岗位排除云端闸门】：云端合并/快照恢复/登录查询时，
-// 岗位被「无需使用本程序」排除的用户一律不复活。
-// 根因：排除岗位清理只删本地 USERS，云端行保留，启动时云端合并 if(!localData[uid]) 无条件复活，
-// 导致 Tiger 每次升级后都要重新执行排除导入。
 function _cloudUserPositionExcluded(u){
   try{
     if(!u)return false;
@@ -4971,160 +5026,6 @@ function _cloudUserPositionExcluded(u){
     if(typeof isRosterWorkerExcluded==='function')return isRosterWorkerExcluded(u);
   }catch(e){}
   return false;
-}
-
-// 用户数据云端同步：拉取
-// ★ V0.6.1.hs: 本地为空时从云端拉取作为主数据源（不再回退到 _DEFAULT_USERS）
-function syncUsersFromCloud(){
-  var snapshotPromise=_fetchUsersSnapshot();
-  (async function(){
-    try{
-      if(!supabase)throw new Error('supabase-not-loaded');
-      // ★ V0.7.1fv: limit 200→1000（云端已 231 用户，超出部分永不回同步——谭晨航权限丢失根因）
-      var resp=await _withUsersNetworkTimeout(
-        supabase.from(SUPABASE_USERS_TABLE).select('uid,user_data,updated_at').limit(1000),
-        'users-cloud-sync-timeout'
-      );
-      if(resp.error)throw new Error(resp.error.message);
-      if(!resp.data||resp.data.length===0)return;
-      var localSaved=localStorage.getItem('HWM_USER_SETTINGS');
-      if(localSaved){
-        // ★ 有本地数据：用云端更新本地（保持原有行为）
-        var localData=JSON.parse(localSaved);
-        var changed=false;
-        for(var i=0;i<resp.data.length;i++){
-          var row=resp.data[i];
-          if(!row.user_data||!row.user_data.name)continue;
-          var cloudUpd=row.updated_at||'';
-          if(!localData[row.uid]){
-            // ★ V0.7.3h：岗位排除云端闸门——被排除岗位的用户不复活
-            if(_cloudUserPositionExcluded(row.user_data)){console.log('[users] 跳过排除岗位用户(不复活):',row.user_data.name);continue;}
-            localData[row.uid]=row.user_data;
-            localData[row.uid]._cloudUpdated=cloudUpd;
-            changed=true;
-            continue;
-          }
-          var localUpd=localData[row.uid]._cloudUpdated||'';
-          if(cloudUpd>localUpd){
-            localData[row.uid]=row.user_data;
-            localData[row.uid]._cloudUpdated=cloudUpd;
-            changed=true;
-          }
-        }
-        if(changed){
-          try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(localData));}catch(e){}
-          USERS=loadUserSettingsFromLocal();
-          console.log('[users] 云端更新完成');
-          forceCleanShadowUsers(true);
-        }
-      } else {
-        // ★ V0.6.1.hs: 本地为空 → 从云端恢复全部用户到 USERS
-        console.log('[users] 本地无数据，从云端恢复 '+resp.data.length+' 个用户');
-        for(var j=0;j<resp.data.length;j++){
-          var cr=resp.data[j];
-          if(cr.user_data&&cr.user_data.name){
-            // ★ V0.7.3h：岗位排除云端闸门——被排除岗位的用户不复活
-            if(_cloudUserPositionExcluded(cr.user_data))continue;
-            USERS[cr.uid]=cr.user_data;
-            // ★ V0.7.1fv: 恢复时盖时间戳，避免之后每次登录都被云端无意义覆盖
-            USERS[cr.uid]._cloudUpdated=cr.updated_at||'';
-          }
-        }
-        // 目录恢复只写本地，避免把刚拉取的全量账号再次逐条 upsert。
-        _storeUsersDirectoryLocal();
-        forceCleanShadowUsers(true);
-        // 刷新系统维护表格（如果已打开）
-        if(typeof sysRenderUserTable==='function')setTimeout(sysRenderUserTable,500);
-      }
-    }catch(e){
-      console.warn('HWM: Users cloud sync error (non-critical)',e.message);
-      // 云端不可达时用同源快照补缺；本地已有记录保持不动，避免旧快照覆盖新设置。
-      snapshotPromise.then(function(snap){
-        if(!snap)return;
-        var hasLocalDirectory=!!localStorage.getItem('HWM_USER_SETTINGS');
-        var n=0;
-        for(var uid in snap.users){
-          if(hasLocalDirectory&&USERS[uid])continue;
-          // ★ V0.7.3h：岗位排除云端闸门——被排除岗位的用户不复活
-          if(snap.users[uid]&&snap.users[uid].name&&!_cloudUserPositionExcluded(snap.users[uid])){USERS[uid]=snap.users[uid];n++;}
-        }
-        if(n>0){
-          _storeUsersDirectoryLocal();
-          forceCleanShadowUsers(true);
-          console.log('[users] 已从离线快照补入 '+n+' 个缺失用户（快照时间 '+snap.fetched_at+'）');
-          if(typeof sysRenderUserTable==='function')setTimeout(sysRenderUserTable,500);
-        }
-      });
-    }
-  })();
-}
-
-// 纯本地读取（不触发云端同步，避免递归）
-function loadUserSettingsFromLocal(){
-  try{
-    var saved=localStorage.getItem('HWM_USER_SETTINGS');
-    if(saved){
-      var parsed=JSON.parse(saved);
-      var merged={};
-      for(var k in parsed){if(parsed.hasOwnProperty(k))merged[k]=parsed[k];}
-      // 不再自动注入 _DEFAULT_USERS：以 localStorage 为唯一权威来源
-      return merged;
-    }
-  }catch(e){}
-  return JSON.parse(JSON.stringify(_DEFAULT_USERS));
-}
-
-function saveUserSettings(){
-  try{
-    var count=Object.keys(USERS).length;
-    localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));
-    console.log('[saveUserSettings] 已保存 '+count+' 个用户到 localStorage');
-  }catch(e){console.warn('HWM: saveUserSettings failed',e);}
-  // 异步推送到 Supabase（静默，失败不影响使用）
-  syncUsersToCloud();
-}
-
-// 用户数据云端同步：推送
-function syncUsersToCloud(){
-  if(typeof supabase==='undefined'||!supabase||!supabase.from){
-    console.warn('HWM: Supabase not ready, skip users cloud push');
-    return;
-  }
-  (async function(){
-    try{
-      var now=new Date().toISOString();
-      var hasError=false;
-      // 逐用户 upsert（数据量小，通常 <50 人）
-      for(var uid in USERS){
-        if(!USERS.hasOwnProperty(uid))continue;
-        var userData=JSON.parse(JSON.stringify(USERS[uid]));
-        delete userData._cloudUpdated; // 不存元数据
-        var resp=await supabase.from(SUPABASE_USERS_TABLE)
-          .upsert({uid:uid,user_data:userData,updated_at:now},{onConflict:'uid'});
-        if(resp.error){
-          console.error('HWM: Users cloud push failed for',uid,resp.error.message);
-          hasError=true;
-        }
-      }
-      if(hasError){
-        showToast('⚠️ 用户权限数据云端同步失败');
-      } else {
-        console.log('HWM: Users pushed to cloud');
-        // ★ V0.7.1fv: 推送成功后给本地盖 _cloudUpdated 时间戳——否则下次登录云端必覆盖本地（时间戳永远过期）
-        try{
-          var stamped=false;
-          for(var uid2 in USERS){
-            if(!USERS.hasOwnProperty(uid2))continue;
-            if(USERS[uid2]._cloudUpdated!==now){USERS[uid2]._cloudUpdated=now;stamped=true;}
-          }
-          if(stamped)localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));
-        }catch(e2){}
-      }
-    }catch(e){
-      console.error('HWM: Users cloud push error',e.message);
-      showToast('⚠️ 用户权限数据云端同步失败');
-    }
-  })();
 }
 
 // 检查当前用户是否有某模块权限
@@ -5158,121 +5059,12 @@ var currentUser=null;
 
 
 
-(function initAuth(){
-  // Safari 无痕模式兼容：sessionStorage 可能不可用
-  var isAuthed = false;
-  var uid='', u='', r='', c='', dept='', orgCenter='', orgRole='';
-  try {
-    isAuthed = sessionStorage.getItem(AUTH_SESSION_KEY)==='1';
-    if(isAuthed) {
-      uid=sessionStorage.getItem(AUTH_UID_KEY)||'';
-      u=sessionStorage.getItem(AUTH_USER_KEY)||'';
-      r=sessionStorage.getItem(AUTH_ROLE_KEY)||'';
-      c=sessionStorage.getItem(AUTH_CENTER_KEY)||'';
-      dept=sessionStorage.getItem(AUTH_DEPT_KEY)||'';
-      orgCenter=sessionStorage.getItem(AUTH_ORG_CENTER_KEY)||'';
-      orgRole=sessionStorage.getItem(AUTH_ORG_ROLE_KEY)||'';
-    }
-  } catch(e) {
-    // Safari 无痕模式：从内存 fallback 读取
-    isAuthed = window.__HWM_AUTH && window.__HWM_AUTH.key === AUTH_SESSION_KEY;
-    if(isAuthed && window.__HWM_AUTH) {
-      uid = window.__HWM_AUTH.uid||'';
-      u = window.__HWM_AUTH.user||'';
-      r = window.__HWM_AUTH.role||'';
-      c = window.__HWM_AUTH.center||'';
-      dept = window.__HWM_AUTH.dept||'';
-      orgCenter = window.__HWM_AUTH.orgCenter||'';
-      orgRole = window.__HWM_AUTH.orgRole||'';
-    }
-  }
-  if(isAuthed){
-    // ★ 自动登录时也要清除 WP 查看状态
-    _wpViewingSubordinate=null;
-    _wpViewingDeptMember=null;
-    // 同步收藏数据从云端（★ V0.7.1gu: typeof 防御——policies.js 加载时序晚时不阻断登录）
-    if(typeof syncFavoritesFromCloud==='function')syncFavoritesFromCloud();
-    // 兼容旧版登录：如果 uid 为空，通过 name 反查 USERS
-    if(!uid&&u){for(var uk in USERS){if(USERS.hasOwnProperty(uk)&&USERS[uk].name===u){uid=uk;try{sessionStorage.setItem(AUTH_UID_KEY,uid);}catch(e){}break;}}}
-    // 从 USERS 对象获取完整用户信息（含 center/dept/org_role/position）
-    var uobj = USERS[uid] || {};
-    currentUser={_uid:uid,name:uobj.name||u,role:r||uobj.role||'',org_role:uobj.org_role||orgRole,centerKeyword:c,center:uobj.center||orgCenter,dept:uobj.dept||dept||(_DEFAULT_USERS[uid]&&_DEFAULT_USERS[uid].dept)||'',position:uobj.position||''};
-    document.getElementById('passwordGate').style.display='none';
-    document.getElementById('appView').style.display='none';
-    document.getElementById('hrPoliciesView').style.display='none';
-    document.getElementById('guideView').style.display='flex'; // ★ V0.7.1gq: 自动登录落地导引页（原工作台首页已移除）
-    applyRoleUI();
-  renderGuideView();
-  }
-})();
-
 function verifyLogin(){
-  var username=document.getElementById('loginUser').value.trim();
-  var pwdInput=document.getElementById('pwdInput').value.trim();
-  var err=document.getElementById('pwdError');
-  err.style.color='var(--danger)';
-  err.textContent='';
-
-  if(!username){err.textContent='请输入用户名';return;}
-  if(!pwdInput){err.textContent='请输入密码';return;}
-
-  // 三级查找：本地 USERS → _DEFAULT_USERS 兜底 → Supabase 云端
-  var user=USERS[username];
-
-  if(user){
-    // ① 本地找到用户，直接验证
-    doLogin(username, user, pwdInput, err);
-  } else if(_DEFAULT_USERS[username]){
-    // ② 本地没有，但 _DEFAULT_USERS 有 → 用默认值兜底（防止 localStorage 缺失导致登录失败）
-    var defUser=_DEFAULT_USERS[username];
-    USERS[username]=defUser;
-    try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));}catch(e){}
-    console.log('[login] 从 DEFAULT_USERS 兜底找到:',username);
-    doLogin(username, defUser, pwdInput, err);
-  } else {
-    // ③ 默认也没有 → 从 Supabase 实时查询（跨设备登录场景，管理员新增的用户）
-    err.style.color='var(--primary)';
-    err.textContent='正在验证...';
-    var snapshotPromise=_fetchUsersSnapshot();
-    (async function(){
-      try{
-        if(!supabase)throw new Error('supabase-not-loaded'); // ★ V0.7.1gp: 库不可用时直接走快照，不做无谓云端请求
-        var resp=await _withUsersNetworkTimeout(
-          supabase.from(SUPABASE_USERS_TABLE).select('uid,user_data').eq('uid',username).limit(1),
-          'users-cloud-login-timeout'
-        );
-        if(resp.error)throw new Error(resp.error.message); // ★ 云端报错（含网络失败）不能误报成"密码错误"，转快照兜底
-        if(resp.data&&resp.data.length>0&&!(typeof _cloudUserPositionExcluded==='function'&&_cloudUserPositionExcluded(resp.data[0].user_data))){
-          var cloudUser=resp.data[0].user_data;
-          USERS[username]=cloudUser;
-          try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));}catch(e){}
-          doLogin(username, cloudUser, pwdInput, err);
-        }else{
-          err.style.color='var(--danger)';
-          err.textContent='用户名或密码错误';
-        }
-      }catch(e){
-        console.warn('HWM: Cloud login lookup failed',e);
-        // ★ V0.7.1gn: 云端不可达 → 尝试同源离线快照验证（国内网络封锁期间兜底）
-        snapshotPromise.then(function(snap){
-          var su=snap&&snap.users?snap.users[username]:null;
-          if(su&&su.name){
-            USERS[username]=su;
-            try{localStorage.setItem('HWM_USER_SETTINGS',JSON.stringify(USERS));}catch(e2){}
-            console.log('[login] 云端不可达，已从离线快照验证:',username);
-            doLogin(username, su, pwdInput, err);
-          }else{
-            err.style.color='var(--danger)';
-            err.textContent=snap?'用户名或密码错误':'登录验证失败，请检查网络后重试';
-          }
-        });
-      }
-    })();
-  }
+  if(window.HwmSession)return HwmSession.verify();
+  document.getElementById('pwdError').textContent='登录组件正在加载，请稍后重试。';
 }
-
-function doLogin(username, user, pwdInput, err){
-  if(pwdInput===user.pwd){
+function finishVerifiedLogin(username,user){
+  if(!window.HwmSession || !HwmSession.active() || !hwmPlans || hwmPlans.viewer!==username)return;
     try {
       sessionStorage.setItem(AUTH_SESSION_KEY,'1');
       sessionStorage.setItem(AUTH_UID_KEY,username);
@@ -5297,14 +5089,7 @@ function doLogin(username, user, pwdInput, err){
     applyRoleUI();
     renderGuideView();
     loadJobDescsFromDB(function(){console.log('HWM: job descs reloaded after login');});
-  }else{
-    err.style.color='var(--danger)';
-    err.textContent='用户名或密码错误';
-    document.getElementById('pwdInput').value='';
-    document.getElementById('pwdInput').focus();
-  }
 }
-
 
 function unlockApp(){
   // 保留兼容，不再使用
@@ -6140,7 +5925,7 @@ function _refreshPortalData(){
   // --- 本月未完成任务统计 (V0.7.1cx: 来源=当月所有周计划) ---
   try {
     var user = (typeof currentUser!=='undefined'&&currentUser&&currentUser.name)||'';
-    var wpKey = 'hwm_workplans_'+user;
+    var wpKey = (window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_')+user;
     var raw = localStorage.getItem(wpKey);
     var wpData = raw ? JSON.parse(raw) : {};
     var todayStr = now.toISOString().slice(0,10);
@@ -6424,7 +6209,7 @@ window.addEventListener('workplan-changed', function(){
 var _origSetItem = localStorage.setItem;
 localStorage.setItem = function(k, v){
   _origSetItem.call(this, k, v);
-  if(k && (k.indexOf('hwm_workplans_')===0 || k.indexOf('hwm_pm_')===0)){
+  if(k && (k.indexOf((window.hwmPlans?hwmPlans.weekPrefix:'hwm_workplans_'))===0 || k.indexOf('hwm_pm_')===0)){
     try { window.dispatchEvent(new Event('workplan-changed')); } catch(e){}
   }
 };
@@ -6626,10 +6411,11 @@ function moduleBuilding(mod){
 }
 
 </script>
-<script src="js/modules/community.js?v=72h"></script>
-<script src="js/modules/kpi.js?v=73g"></script>
+<script src="js/modules/community.js?v=74q"></script>
+<script src="js/modules/kpi.js?v=74q"></script>
 <script>
 function logout(){
+  if(window.HwmSession)HwmSession.exit();
   try {
     sessionStorage.removeItem(AUTH_SESSION_KEY);
     sessionStorage.removeItem(AUTH_UID_KEY);
@@ -7282,74 +7068,15 @@ function applyPhotos(emps){
 }
 
 async function initApp(){
-  console.log('[v9] initApp starting');
+  if(!window.HwmSession||!HwmSession.active())return;
   try{
-    await openDB();
-    var dbData=[];
-    // 0. 检测数据版本号，如果版本不一致则强制从预加载数据刷新
-    var currentVer=window.__DATA_VERSION__||'';
-    var savedVer=localStorage.getItem('hwm_data_version')||'';
-    if(currentVer&&savedVer!==currentVer){
-      console.log('[v12] Data version changed: '+savedVer+' → '+currentVer+', clearing IndexedDB...');
-      var clrTx=db.transaction(STORE_NAME,'readwrite');
-      clrTx.objectStore(STORE_NAME).clear();
-      await new Promise(function(res,rej){clrTx.oncomplete=res;clrTx.onerror=rej;});
-      dbData=[];
-      localStorage.setItem('hwm_data_version',currentVer);
-    }
-    // 1. 优先从 IndexedDB 加载
-    if(dbData.length===0) dbData=await loadAllFromDB();
-    if(dbData.length>0){
-      console.log('[v9] Loaded '+dbData.length+' from IndexedDB (先用本地缓存快速渲染)');
-      // ★ V0.7.2b: 花名册以 Supabase 为权威源，双向收敛保证手机/PC多端一致：
-      //   云端记录≥本地 → 云端权威覆盖本地（拉到最新）；
-      //   云端为空或云端<本地 → 本地更全/更新 → 推本地到云端（播种/补齐，让其他端能拉到）。
-      // （原逻辑"只合状态status+后台把本地反推云端"会让旧缓存覆盖云端新数据，导致手机端显示旧数据、多端不一致）
-      _pullFullRosterFromCloud().then(function(cloudData){
-        var localCount=dbData.length;
-        var cloudCount=(cloudData&&cloudData.length)||0;
-        if(cloudCount===0){
-          console.log('[v14] 云端花名册为空，推送本地 '+localCount+' 条到云端（播种，建立权威源）');
-          syncAllToSupabase(dbData).catch(function(e){console.warn('[v14] 云端播种失败',e);});
-        }else if(cloudCount<localCount){
-          console.log('[v14] 云端('+cloudCount+')少于本地('+localCount+')，推送本地到云端补齐');
-          syncAllToSupabase(dbData).catch(function(e){console.warn('[v14] 云端补齐失败',e);});
-        }else{
-          saveAllToDB(cloudData).then(function(){
-            allEmployees=applyPhotos(cloudData);
-            window.dbData=cloudData;
-            if(typeof renderAll==='function')renderAll();
-            if(typeof _refreshPortalData==='function')_refreshPortalData();
-            console.log('[v14] 已从云端同步最新花名册 '+cloudCount+' 条（覆盖本地缓存）');
-          });
-        }
-      }).catch(function(e){console.warn('[v14] 云端花名册同步失败（沿用本地缓存）',e);});
-    } else {
-      // 本地无数据，优先从预加载数据恢复（最快最可靠）
-      var preloaded=window.__PRELOADED_EMPLOYEES__;
-      if(preloaded&&preloaded.length>0){
-        dbData=ensureHRFields(cleanData(preloaded));
-        window.__PRELOADED_EMPLOYEES__ = dbData;
-        await saveAllToDB(dbData);
-        var cv=window.__DATA_VERSION__||'';
-        if(cv)localStorage.setItem('hwm_data_version',cv);
-        console.log('[v12] 从预加载数据恢复：'+dbData.length+' 条');
-        // 后台同步到 Supabase
-        syncAllToSupabase(dbData).then(function(){
-          return cleanSupabaseStaleRecords(dbData);
-        }).catch(function(e){console.warn('[v12] Post-push cleanup failed',e);});
-      } else {
-        // 预加载数据也没有，从 Supabase 拉取
-        try{
-          var r=await supabase.from(SUPABASE_TABLE).select('*',{count:'exact'});
-          if(r.data&&r.data.length>0){
-            dbData=ensureHRFields(normFromSB(r.data));
-            window.__PRELOADED_EMPLOYEES__ = dbData;
-            await saveAllToDB(dbData);
-            console.log('[v9] Loaded '+dbData.length+' from Supabase (new device)');
-          }
-        }catch(e){console.warn('[v9] Supabase load failed',e);}
-      }
+    var cloud=await _pullFullRosterFromCloud();
+    if(!Array.isArray(cloud))throw Error('roster unavailable');
+    var dbData=ensureHRFields(cloud);
+    if(!HwmSession.active())return;
+    // Never publish a stale roster or clear the previous local original on an empty response.
+    if(dbData.length&&typeof saveAllToDB==='function'){
+      try{await saveAllToDB(dbData);}catch(e){console.warn('离线花名册缓存不可用');}
     }
     if(dbData.length>0){
       allEmployees=applyPhotos(dbData);
@@ -9268,7 +8995,7 @@ function _showAlert(message,title,autoCloseMs){
   });
 }
 
-window.addEventListener('DOMContentLoaded',initApp);
+// Load the cloud roster only after the authenticated directory is ready.
 
 // 防止误刷新丢失编辑
 var __hasUnsavedEdits=false;
@@ -9579,15 +9306,23 @@ if('serviceWorker' in navigator){
 <script src="js/modules/policies.js"></script>
 <script>
 </script>
-<script src="js/modules/mbo.js?v=73g"></script>
-<script src="js/modules/period-plan.js?v=74k"></script>
-<script src="js/modules/annual-priorities.js?v=73i"></script>
-<script src="js/modules/rd-template.js?v=1"></script>
-<script src="js/modules/pm.js?v=13"></script>
-<script src="js/modules/rdpm.js?v=11"></script>
-<script src="js/modules/system.js?v=73h"></script>
-<script src="js/modules/dashboard.js?v=73g"></script>
-<script src="js/modules/learning.js?v=72h"></script>
+<script src="js/modules/mbo.js?v=74q"></script>
+<script src="js/modules/quarter-overview.js?v=74q"></script>
+<script src="js/modules/quarter-indicators.js?v=74q"></script>
+<script src="js/modules/quarter-months.js?v=74q"></script>
+<script src="js/modules/quarter-review.js?v=74q"></script>
+<script src="js/modules/quarter-business.js?v=74q"></script>
+<script src="js/modules/quarter-page.js?v=74q"></script>
+<script src="js/modules/period-plan.js?v=74q"></script>
+<script src="js/modules/annual-priorities.js?v=74q"></script>
+<script src="js/modules/rd-template.js?v=74q"></script>
+<script src="js/modules/pm.js?v=74q"></script>
+<script src="js/modules/rdpm.js?v=74q"></script>
+<script src="js/modules/system.js?v=74q"></script>
+<script src="js/modules/dashboard.js?v=74q"></script>
+<script src="js/modules/learning.js?v=74q"></script>
+<script src="js/modules/period-cloud.js?v=74q"></script>
+<script src="js/modules/secure-session.js?v=74q"></script>
 <script>
 // PWA Service Worker Registration — V0.1.52 永久根治缓存
 if('serviceWorker' in navigator){
