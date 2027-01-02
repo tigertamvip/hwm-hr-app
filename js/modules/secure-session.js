@@ -116,8 +116,12 @@ var HwmSession=(function(){
   }
   async function exit(){
     ++epoch;live=false;clearInterval(poll);
-    if(hwmPlans)hwmPlans.close();hwmPlans=null;
-    if(db)await db.auth.signOut({scope:'local'}).catch(()=>{});
+    if(hwmPlans)hwmPlans.close();
+    // Never re-enter legacy local storage during asynchronous sign-out.
+    if(typeof _ppState!=='undefined'){_ppState.plan=null;_ppState.editCell=null;}
+    if(typeof _wpCurrent!=='undefined'&&_wpCurrent)_wpCurrent.plan=null;
+    byId('loginSubmit').disabled=true;byId('activationToggle').disabled=true;
+    if(db)await Promise.race([db.auth.signOut({scope:'local'}).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,5000))]);
     sessionStorage.removeItem('hwm-session-v2');location.reload();
   }
   async function pushUsers(){
@@ -188,4 +192,7 @@ var HwmSession=(function(){
   }
   return {notes,saveNote,start,exit,verify,mode,invite,pushUsers,users,businessRead,businessSave,active:()=>live};
 })();
-window.addEventListener('DOMContentLoaded',()=>HwmSession.start());
+// The sign-in form and all work-plan modules are above this script.
+// The optional document libraries must not delay authentication.
+if(document.getElementById('loginSubmit'))HwmSession.start();
+else window.addEventListener('DOMContentLoaded',()=>HwmSession.start(),{once:true});

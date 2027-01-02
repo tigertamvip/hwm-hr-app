@@ -9,10 +9,10 @@ var QuarterReview = (function () {
   var drafts = new Map();
   var manager = [['strengths','亮点与进步'],['expectations','新的期望']];
   function own(p) {
-    return p && p.mode === 'quarter' && !_ppState.viewingSub && !_ppState.viewingShared && p.name === _ppUserName();
+    return !!(currentUser && currentUser._uid) && p && p.mode === 'quarter' && !_ppState.viewingSub && !_ppState.viewingShared && p.name === _ppUserName();
   }
   function supervisor(p) {
-    if (!p || p.mode !== 'quarter' || _ppState.viewingSub !== p.name || _ppState.viewingShared || !isMySubordinate(p.name)) return false;
+    if (!currentUser || !currentUser._uid || !p || p.mode !== 'quarter' || _ppState.viewingSub !== p.name || _ppState.viewingShared || !isMySubordinate(p.name)) return false;
     var details = typeof getSubordinatesDetail === 'function' && currentUser && getSubordinatesDetail(currentUser._uid);
     return !(details && details[p.name] === 'indirect');
   }
@@ -20,7 +20,7 @@ var QuarterReview = (function () {
     return own(p) || supervisor(p);
   }
   function draftKey(p) {
-    return JSON.stringify([currentUser._uid,p.name,p.year,p.quarter]);
+    return JSON.stringify([currentUser && currentUser._uid,p.name,p.year,p.quarter]);
   }
   function pending(p) {
     return visible(p) && drafts.has(draftKey(p));

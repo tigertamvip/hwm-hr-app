@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" data-page-node-id="NC8v6uKaUQDG9FNFlzHIEB">
 <meta http-equiv="Pragma" content="no-cache" data-page-node-id="Ln6kSFsdED8qWcviiBCPd8">
 <meta http-equiv="Expires" content="0" data-page-node-id="2NipHshsCoa5XDoJoBwfDG">
-<meta name="version" content="V0.7.4q" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
+<meta name="version" content="V0.7.4r" data-page-node-id="wIVx4Ldqk6PVQph1A4CPmc">
 <!-- cache-bust: 2027-01-02-09-30 -->
 <meta name="theme-color" content="#02314D" data-page-node-id="ggKwnJKgAgeRSAVH3KZkHF">
 <link rel="manifest" href="manifest.json?v=71gt" data-page-node-id="CDqt7vutzPDpR4etXTpBDM">
@@ -4740,15 +4740,15 @@ function togglePortalTips(){
 @media(max-width:640px){.sys-rel-option{min-width:48px;padding:0 5px}.sys-sub-stat{padding:2px 6px}}
 </style>
 <script src="xlsx-js-style.min.js" defer onerror="console.warn('xlsx-js-style load failed')"></script>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="lib/supabase.min.js"></script>
 <script src="config.js?v=71ia"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="stheiti-font.js?v=2" defer onerror="console.warn('stheiti-font load failed')"></script>
-<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 console.log('HWM HR v20260712-drawer-v6 loaded');
 // ===== pdf.js worker 配置 =====
@@ -4810,7 +4810,7 @@ function renderModuleDateBars(){
   var link=document.querySelector("link[rel='apple-touch-icon']");
   if(link)link.href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%2302314D' width='100' height='100' rx='20'/><text x='50' y='65' text-anchor='middle' fill='white' font-size='45' font-family='Arial'>"+text+"</text></svg>";
 })();
-if(typeof pdfjsLib!=='undefined')pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+window.addEventListener('DOMContentLoaded',function(){if(typeof pdfjsLib!=='undefined')pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';});
 // ===== Supabase 初始化（配置来自 config.js） =====
 // ★ V0.7.1gp: 防御式初始化——库加载失败/CDN 被墙时绝不能让整个脚本块崩掉
 // （此前 createClient 抛错会中断后续所有初始化：USERS 未定义 → 点登录按钮毫无反应）
@@ -4841,15 +4841,7 @@ window.supabaseClient=supabase;  // 暴露给模块访问
   r.setProperty('--brand-accent-rgb',hexToRgb(c.accent));
 })();
 
-// ===== Supabase 连接验证 =====
-(async function(){
-  try{
-    var r=await supabase.from(SUPABASE_TABLE).select('count',{count:'exact',head:true});
-    if(r.error)console.error('HWM: Supabase connection FAILED',r.error);
-    else console.log('HWM: Supabase connected, employees:',r.count);
-  }catch(e){console.error('HWM: Supabase init error',e);}
-})();
-
+// 身份验证完成后按权限加载花名册，不在登录前访问人员数据。
 // Supabase小写→JS驼峰映射
 var SB2JS={empid:'empId',entrydate:'entryDate',idcard:'idCard',birthdate:'birthDate',politicalstatus:'politicalStatus',regulardate:'regularDate',householdtype:'householdType',resigndate:'resignDate',workyears:'workYears'};
 var JS2SB={};Object.keys(SB2JS).forEach(function(k){JS2SB[SB2JS[k]]=k;});
@@ -9310,7 +9302,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/quarter-overview.js?v=74q"></script>
 <script src="js/modules/quarter-indicators.js?v=74q"></script>
 <script src="js/modules/quarter-months.js?v=74q"></script>
-<script src="js/modules/quarter-review.js?v=74q"></script>
+<script src="js/modules/quarter-review.js?v=74r"></script>
 <script src="js/modules/quarter-business.js?v=74q"></script>
 <script src="js/modules/quarter-page.js?v=74q"></script>
 <script src="js/modules/period-plan.js?v=74q"></script>
@@ -9322,7 +9314,7 @@ if('serviceWorker' in navigator){
 <script src="js/modules/dashboard.js?v=74q"></script>
 <script src="js/modules/learning.js?v=74q"></script>
 <script src="js/modules/period-cloud.js?v=74q"></script>
-<script src="js/modules/secure-session.js?v=74q"></script>
+<script src="js/modules/secure-session.js?v=74r"></script>
 <script>
 // PWA Service Worker Registration — V0.1.52 永久根治缓存
 if('serviceWorker' in navigator){
